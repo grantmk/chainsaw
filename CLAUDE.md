@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-chainsaw is a reusable starter for shipping one app to iOS, Android, web, Mac App Store and Microsoft Store, with a Node/Express/Postgres backend. Each new app starts as a copy of it.
+chainsaw is a reusable starter for shipping one app through the App Store, Google Play, Mac App Store, Microsoft Store and signed Mac/Windows downloads from our website, with a Node/Express/Postgres backend on a single VPS. Each new app starts as a copy of it, and an AI agent sets up every service from the owner's bootstrap API keys (`docs/PROVISIONING.md`).
 
 ## Docs are the source of truth. Keep them current.
 

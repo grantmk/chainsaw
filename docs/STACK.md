@@ -31,7 +31,8 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Environments | `local` → `development` → `staging` → `production`; three Compose projects on the VPS | ✅ | [0013](decisions/0013-environments-and-automatic-promotion.md) |
 | Promotion | Automatic: build once, promote the same artifact; tests + soak + health-check gates; scheduled release trains; staged rollouts with auto-rollback; policy in `promotion.config.ts` | ✅ · 🟡 defaults | [0013](decisions/0013-environments-and-automatic-promotion.md) |
 | Provisioning | AI agent runs a `chainsaw` CLI (TypeScript) + Pulumi from high-privilege bootstrap keys; approval gates; resumable | ✅ goal · 🟡 tooling | [0012](decisions/0012-agent-driven-provisioning.md) |
-| Secrets manager | Holds bootstrap keys + generated secrets, injected at runtime (default: 1Password) | ❓ | [0012](decisions/0012-agent-driven-provisioning.md) |
+| Secrets manager | **Infisical** (open source, MIT), Infisical Cloud to start; injected at runtime via `infisical run`; offline `age`-encrypted backup | 🟡 | [0012](decisions/0012-agent-driven-provisioning.md) |
+| Content data | `content` schema authored in development, promoted as immutable releases (R2) to staging → production; media on `media.<domain>` | 🟡 | [0014](decisions/0014-content-data-promotion.md) |
 | CI/CD | GitHub Actions + EAS Build/Submit/Update (mobile) + tauri-action (desktop) | 🟡 | [PUBLISHING](PUBLISHING.md) |
 
 ## App client detail

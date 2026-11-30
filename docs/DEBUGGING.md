@@ -20,6 +20,7 @@ Debuggability is the main reason chainsaw exists. Everything here gets built int
 | `requestId` | Client, per request (`x-request-id`) | API logs, error responses, PostHog exceptions |
 | `sessionId` | PostHog SDK | Session replay, events, exceptions |
 | `GIT_SHA` / `APP_VERSION` | CI at build time | Every event, every error, `/health` |
+| `CONTENT_VERSION` | Content release applied to the environment | `/health`, every event (so "wrong article text" bugs can be traced to a release) |
 | `DISTRIBUTION_CHANNEL` | CI at build time (`mac-direct`, `windows-store`, …) | Every event, every error, `x-app-channel` header |
 
 Rule: call `posthog.identify(userId)` right after login, and `posthog.reset()` on logout. Without this, nothing else connects.

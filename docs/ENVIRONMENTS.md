@@ -33,6 +33,7 @@ What gets tested in staging should be **exactly** what reaches production, not a
 | Mobile, native change | All three profiles built from the same commit: `development` (dev client, `.dev` bundle ID), `staging` (internal distribution, `.staging` bundle ID), `production` | The dev/staging variants are installed by testers. The **production binary** is uploaded to TestFlight / the Play internal track during staging, and that exact binary is submitted / promoted to production |
 | Desktop | Per-environment variants from the same commit (`.dev` / `.staging` identifiers, direct download only); production variants for all four channels ([ADR 0010](decisions/0010-desktop-direct-distribution.md)) | Production installers are built at candidate time and parked in R2 under `candidates/<version>/`. Promotion copies them to the locked version folder, publishes the update feeds and submits to the stores |
 | Database schema | Migrations in the commit | Run on development → staging → production in order. Expand/contract only ([ADR 0003](decisions/0003-backend-express-postgres-drizzle.md)) |
+| Content data | A content release (NDJSON snapshot + manifest) cut in development | The same release is applied to staging, then production. It requires the target environment's migrations to be at or past its minimum ([ADR 0014](decisions/0014-content-data-promotion.md)) |
 
 ## The pipeline
 
@@ -90,9 +91,11 @@ export default {
     binaries: { schedule: "weekly mon 10:00 Europe/London",
                 ios: "phased", android: [5, 20, 50, 100] },
     desktop:  { schedule: "weekly mon 10:00 Europe/London" },
+    content:  { schedule: "daily 10:00 Europe/London", soak: "1h", maxArchivedShare: 0.1 },
   },
   health: { maxNewErrorGroups: 0, maxErrorRateIncrease: 0.2 },
-  manualApprovalFor: ["destructive-migrations"],   // migrations tagged `-- chainsaw:destructive`
+  manualApprovalFor: ["destructive-migrations",   // migrations tagged `-- chainsaw:destructive`
+                      "large-content-removals"],  // content releases over maxArchivedShare
 };
 ```
 
@@ -116,11 +119,15 @@ export default {
 | SES email | **Recipient allowlist enforced in code** (only your domain + test addresses) | Same allowlist | Everyone |
 | Auth (Apple/Google sign-in) | Own redirect URIs / Services IDs per environment | Same | Same |
 | R2 downloads | `dev/` feeds | `staging/` feeds | Production paths + `candidates/` |
+| Content (`content` schema) | **Authored here** (editable) | Read-only; receives content releases | Read-only; receives content releases |
 | Secrets | GitHub Environment `development` | `staging` | `production` (deploys only from `main`) |
 | EAS | Channel + branch `development` | `staging` | `production` |
 | App stores | Not used (internal distribution) | TestFlight internal, Play internal track | Store releases |
 
-**Data never flows upward from production.** Development and staging use synthetic seed data. A scrubbed copy of production in staging is possible later, but needs PII scrubbing designed first.
+## Two kinds of data
+
+- **Customer data** (accounts, anything users create, anything about a person, in the `app` schema) **never leaves its environment**. Development and staging use synthetic seed data. A scrubbed copy of production in staging is possible later, but needs PII scrubbing designed first.
+- **Content data** (what the app itself provides: articles, catalogues, reference data, in the `content` schema) is **authored in development and promoted like code**: development → staging → production as immutable, versioned **content releases**. Staging and production are read-only for content. Releases are validated, applied atomically, rolled back by re-applying the previous release, and have their own train in `promotion.config.ts`. A release that would archive a large share of rows waits for approval. Media files live once on `media.<domain>`, named by content hash, and are shared by all environments. Full design: [ADR 0014](decisions/0014-content-data-promotion.md).
 
 ## Provisioning
 

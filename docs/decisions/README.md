@@ -17,6 +17,7 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0011](0011-cloudflare-r2-instead-of-s3.md) | Cloudflare R2 instead of Amazon S3 for downloads and backups | Accepted |
 | [0012](0012-agent-driven-provisioning.md) | Agent-driven provisioning from high-privilege bootstrap keys | Accepted (guardrails), Proposed (tooling) |
 | [0013](0013-environments-and-automatic-promotion.md) | Development, staging and production with automatic promotion | Accepted (defaults proposed) |
+| [0014](0014-content-data-promotion.md) | Content data: authored in development, promoted as releases | Proposed |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

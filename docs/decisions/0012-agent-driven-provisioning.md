@@ -32,7 +32,9 @@ Two hard facts shape the design:
   - PostHog API
 
   Each step declares: the keys it needs, the outputs it produces, and its kind (🤖 / 🤝 / 🧍 / gated).
-- **Secrets manager:** open decision. The default is **1Password** (service account + `op run`), because it doubles as the human backup for unrecoverable keys. Alternatives: Bitwarden Secrets Manager, Doppler, Infisical.
+- **Secrets manager:** **Infisical** (open source: MIT-licensed core and CLI). Use Infisical Cloud to start; self-hosting is possible later, but **not on the app VPS**, because rebuilding a dead VPS needs the secrets. Machine identities give the agent and CI access scoped per environment, and `infisical run` injects secrets as environment variables. An **offline backup** (a periodic export encrypted with `age`, kept by the owner outside Infisical and Cloudflare) protects keys that can't be recovered if lost.
+  - Alternatives: SOPS + age (fully open source, encrypted files in git, no server; but no audit log or per-identity access).
+  - Also considered: 1Password (proprietary), Bitwarden Secrets Manager (source-available Bitwarden License, not open source), Doppler (proprietary).
 
 ## Alternatives considered
 - **Agent improvises API calls each time:** fastest to start, but not reviewable, not repeatable, and the easiest to manipulate. Rejected.

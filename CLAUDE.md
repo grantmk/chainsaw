@@ -35,6 +35,7 @@ When you hold the owner's service keys (see `docs/PROVISIONING.md`):
 - Build once, promote the same artifact. Don't add build-time environment config where runtime config would work.
 - Changing `promotion.config.ts` or marking a migration `-- chainsaw:destructive` needs the owner's approval.
 - Non-production environments must never email real users or hold real user data.
+- Content data (`content` schema) is only written in development and moves by content release (`chainsaw content release/apply`). Never edit content in staging/production, never put personal data in it, and never move customer data (`app` schema) between environments.
 
 ## Rules
 

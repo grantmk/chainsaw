@@ -1,6 +1,6 @@
 # 0013. Development, staging and production with automatic promotion
 
-- **Status:** Accepted (structure and automatic promotion) · Proposed (default soak windows and train schedules)
+- **Status:** Accepted (structure and automatic promotion) · Proposed (default soak windows and train schedules). Content data promotion added by [0014](0014-content-data-promotion.md)
 - **Date:** 2026-11-30
 - **Extends:** [0008](0008-hosting.md) (staging-only → development + staging + production on the VPS). **Refines:** [0012](0012-agent-driven-provisioning.md) (how its production approval gates apply to the release pipeline)
 

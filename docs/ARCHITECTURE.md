@@ -71,7 +71,7 @@ chainsaw/
 ├── packages/
 │   ├── shared/         # Zod schemas, types, constants: the contract between client and server
 │   ├── api-client/     # Typed fetch client built on the shared schemas (used by app + admin)
-│   ├── db/             # Drizzle schema, migrations, seed scripts
+│   ├── db/             # Drizzle schema (`app` + `content` schemas), migrations, seed scripts
 │   ├── emails/         # React Email templates
 │   ├── telemetry/      # Wrapper around PostHog: typed event names, identify, captureException
 │   ├── ui/             # (later) shared design tokens / NativeWind preset
@@ -89,6 +89,14 @@ chainsaw/
 ├── docs/               # You are here
 └── CLAUDE.md           # Rules for AI agents working in this repo
 ```
+
+### Two kinds of data
+
+The database has two schemas:
+- `app`: customer data. Written by each environment's users; never moves between environments.
+- `content`: app-provided content. Written only in development; promoted as releases ([ADR 0014](decisions/0014-content-data-promotion.md)).
+
+Customer data may reference content by stable UUID. Content never references customer data.
 
 ### Dependency rules
 

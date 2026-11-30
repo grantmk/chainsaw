@@ -66,6 +66,12 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] Manual workflows: pause, promote now, rollback, hotfix
 - [ ] CI check that blocks untagged destructive migrations; approval step for tagged ones
 - [ ] Non-production email recipient allowlist
+- [ ] Content data ([ADR 0014](decisions/0014-content-data-promotion.md)):
+  - `content` schema + DB roles (read-only for the API outside development, `content_importer`)
+  - `chainsaw content release` / `apply` / `pull`
+  - content R2 bucket + `media.<domain>`
+  - admin content editor (development only)
+  - content train + large-removal safety check
 
 ## Phase 7: Agent-driven provisioning ([PROVISIONING.md](PROVISIONING.md), [ADR 0012](decisions/0012-agent-driven-provisioning.md))
 _Build alongside phases 2–6: each phase's infrastructure becomes a provisioning step as soon as it exists._
@@ -93,7 +99,7 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 | 4 | Is the Tauri desktop experience good enough, or does an app need truly native desktop? ([ADR 0002](decisions/0002-app-client-expo-plus-tauri.md)) | Tauri; decide per app |
 | 5 | PostHog US vs EU cloud | Pick based on where most users are |
 | 6 | Windows signing route: Azure Artifact Signing (needs an organization, or an individual in USA/Canada) or an OV certificate | Artifact Signing if eligible |
-| 8 | Secrets manager for bootstrap keys ([ADR 0012](decisions/0012-agent-driven-provisioning.md)) | 1Password (service account + `op run`) |
+| 8 | Secrets manager for bootstrap keys ([ADR 0012](decisions/0012-agent-driven-provisioning.md)) | Infisical Cloud (open source, MIT); SOPS + age if you want no service at all |
 | 9 | Pulumi (TypeScript) vs OpenTofu for infrastructure | Pulumi, to keep one language |
 | 10 | Soak windows and release-train schedules ([ADR 0013](decisions/0013-environments-and-automatic-promotion.md)) | Server/mobile JS daily after 2–4h soak; binaries + desktop weekly after 48h |
 | 7 | Is there still a public **web app** (`app.<domain>`)? It's not in the delivery-channel list | Keep it until decided |

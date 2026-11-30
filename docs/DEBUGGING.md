@@ -40,7 +40,7 @@ Rule: call `posthog.identify(userId)` right after login, and `posthog.reset()` o
 - **Error tracking with readable stack traces:** CI uploads source maps (JS) and native debug symbols (iOS dSYMs, Android R8/ProGuard mappings) for every build. Without them, stack traces are unreadable.
 - **Hidden debug menu** (only in non-production builds, or for admin users):
   - current env, version, sha, `userId`, `sessionId`
-  - environment switcher (local / staging / production API)
+  - environment switcher (local / development / staging / production API)
   - feature flag overrides
   - recent network requests with their `requestId`s
   - "Copy diagnostics" button (puts all of the above on the clipboard for bug reports)
@@ -63,8 +63,11 @@ Gate risky features behind PostHog feature flags. A flag can turn off a broken f
 
 1. **Get an ID.** Error code, `requestId`, user email, or the "Copy diagnostics" output.
 2. **Find the trace.** Admin → user → recent errors / PostHog person → replay of the session. Logs filtered by `requestId`.
-3. **Identify the build.** Check `APP_VERSION` / `GIT_SHA` / `DISTRIBUTION_CHANNEL` on the event. Is the bug already fixed in a newer build? Is it only in one channel (sandbox, signing, updater)?
-4. **Stop the damage if needed.** Turn off the feature flag, or ship an EAS Update / web deploy hotfix.
+3. **Identify the build and environment.** Check `APP_ENV` / `APP_VERSION` / `GIT_SHA` / `DISTRIBUTION_CHANNEL` on the event. Each environment has its own PostHog project.
+   - Is the bug already fixed in a newer build?
+   - Is it only in one channel (sandbox, signing, updater)?
+   - Did it show up in development or staging first? The candidate's history is in the pipeline run.
+4. **Stop the damage if needed.** Turn off the feature flag, run the **rollback** workflow, or pause promotion. Fixes go through the pipeline as a `hotfix` (shortened soak, all gates still run).
 5. **Reproduce locally.** Seed or copy the relevant state. Write a **failing test** (Vitest/Supertest for API logic, Playwright for web flows, Maestro for mobile flows).
 6. **Fix, then watch the test pass.**
 7. **Ship and verify.** Watch PostHog for the error going quiet on the new version.

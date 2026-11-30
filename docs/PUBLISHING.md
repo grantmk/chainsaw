@@ -107,18 +107,21 @@ All three are static builds, copied to the VPS by the deploy workflow and served
 - **Admin:** Vite static build → `admin.<domain>`, with access limited to admins by the API (and optionally Cloudflare Access).
 - **Gotchas:** set long-cache headers on hashed assets and no-cache on `index.html`; upload source maps to PostHog but don't serve them publicly.
 
-## Release checklist (each release)
+## Releases are automatic
 
-1. [ ] `main` is green (lint, typecheck, unit + integration tests, Playwright).
-2. [ ] Bump `APP_VERSION` (semver). Build numbers auto-increment.
-3. [ ] Run DB migrations on staging, then smoke-test staging.
-4. [ ] Maestro critical flows pass on iOS + Android staging builds.
-5. [ ] Build all targets in CI (iOS, Android, `mac-app-store`, `mac-direct`, `windows-store`, `windows-direct`). Confirm source maps and native symbols were uploaded, the Mac DMG is notarized, and Windows installers are signed.
-6. [ ] Run production DB migrations (backwards-compatible: expand first, contract in a later release, because old app versions stay installed for months).
-7. [ ] Deploy the API (new image on the VPS), then web/admin, then submit to the stores. Rollback = redeploy the previous sha.
-8. [ ] Publish desktop update feeds (`updates/*/latest.json`) last, after all files are on R2. Windows Store: submit the new installer URL in Partner Center.
-9. [ ] Watch the PostHog errors dashboard filtered by the new version (and by `channel`) for 24–48h.
-10. [ ] Tag the release in git (`vX.Y.Z`), write release notes.
+Releases flow through the pipeline in [ENVIRONMENTS.md](ENVIRONMENTS.md): merge to `main` → development → staging → production by release train, with tests, soak windows, health checks, staged rollouts and automatic rollback. Production artifacts are the ones tested in staging. Store submissions, Play track promotion, phased releases, EAS Update rollouts, desktop feeds and Partner Center submissions are all done by the pipeline.
+
+**What still needs a human:**
+- Approving **destructive migrations** (tagged `-- chainsaw:destructive`).
+- Changing `promotion.config.ts` (soak windows, schedules, rollout steps).
+- Responding to **store review rejections** (the pipeline reports them and stops that target's train).
+- Store-side one-off steps listed in [PROVISIONING.md](PROVISIONING.md) (e.g. new Apple agreements).
+
+**Each release still requires (enforced by CI, not by hand):**
+- Version bumped (semver), build numbers auto-incremented, release tagged `vX.Y.Z` with generated notes.
+- Source maps + native symbols uploaded; Mac DMG notarized; Windows installers signed.
+- Migrations backwards-compatible (expand first, contract in a later release).
+- Desktop update feeds published last, after every file is on R2.
 
 ## Backwards compatibility rule
 

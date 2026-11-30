@@ -78,13 +78,14 @@ chainsaw/
 │   └── config/         # tsconfig, eslint, env schema helpers
 ├── infra/
 │   ├── docker-compose.yml        # Local dev: Postgres + Mailpit
-│   ├── docker-compose.prod.yml   # VPS: caddy, api, worker, postgres, backup
+│   ├── docker-compose.prod.yml   # VPS: caddy + per-env api, worker, postgres (dev/staging/production projects), backup
 │   ├── Caddyfile                 # Subdomain routing + static sites
 │   └── vps/                      # Provisioning/hardening, backup + restore scripts
 ├── .github/workflows/  # CI, release pipelines
 ├── tools/
 │   └── chainsaw/       # Provisioning CLI: `chainsaw provision` (orchestrates Pulumi + store/EAS/PostHog API steps)
 ├── chainsaw.config.ts  # App identity: name, slug, bundle IDs, domains, colours
+├── promotion.config.ts # Promotion policy: soak windows, release trains, rollout steps, health thresholds
 ├── docs/               # You are here
 └── CLAUDE.md           # Rules for AI agents working in this repo
 ```
@@ -143,12 +144,13 @@ Details: [PUBLISHING.md](PUBLISHING.md), [ADR 0010](decisions/0010-desktop-direc
 
 ## Environments
 
-| Env | API | Database | Mobile channel | Purpose |
+| Env (`APP_ENV`) | API | Database | EAS channel | Gets |
 | --- | --- | --- | --- | --- |
-| `local` | `localhost:3000` | Docker Postgres | dev client | Day-to-day work; Mailpit catches all email |
-| `staging` | `api-staging.<domain>` | Separate Postgres container, same VPS (second Compose project) | EAS `preview` channel | TestFlight / internal testing / store review builds can point here |
-| `production` | `api.<domain>` | Postgres container on the VPS; nightly backups to Cloudflare R2 | EAS `production` channel | Real users |
+| `local` | `localhost:3000` | Docker Postgres | dev client | Your working copy; Mailpit catches all email |
+| `development` | `api.dev.<domain>` | Own Postgres (Compose project on the VPS) | `development` | Every merge to `main` |
+| `staging` | `api.staging.<domain>` | Own Postgres (Compose project on the VPS) | `staging` | Development builds that pass smoke tests; TestFlight / Play internal |
+| `production` | `api.<domain>` | Own Postgres; nightly backups to Cloudflare R2 | `production` | Staging candidates promoted by the release train |
 
-All server-side pieces run on **one VPS** ([ADR 0008](decisions/0008-hosting.md)). Staging and production are separate Compose projects with memory limits, so staging can't starve production.
+All three deployed environments run on **one VPS** ([ADR 0008](decisions/0008-hosting.md)) as separate Compose projects with memory limits, so dev/staging can't starve production. Promotion between them is automatic: see **[ENVIRONMENTS.md](ENVIRONMENTS.md)** ([ADR 0013](decisions/0013-environments-and-automatic-promotion.md)).
 
 Each build embeds `APP_ENV`, `APP_VERSION`, `GIT_SHA` and `DISTRIBUTION_CHANNEL`. These go out with every analytics event and error. The API's `GET /health` returns the same three, so you can always tell which code you're looking at.

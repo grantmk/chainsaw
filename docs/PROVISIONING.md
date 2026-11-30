@@ -55,14 +55,14 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | --- | --- |
 | Account, bootstrap token | 🧍 |
 | Create the app repo from the chainsaw template, add `upstream` remote | 🤖 |
-| Branch protection, environments (staging/production), Actions secrets and variables | 🤖 |
+| Branch protection, GitHub Environments (development/staging/production), Actions secrets and variables | 🤖 |
 | GHCR package permissions | 🤖 |
 
 ### PostHog: 🤖 entirely after the account
 | Task | Kind |
 | --- | --- |
 | Account, choose US/EU cloud, personal API key | 🧍 |
-| Create staging + production projects, read their project keys | 🤖 |
+| Create development, staging and production projects, read their project keys | 🤖 |
 | Turn on error tracking / session replay, set input masking | 🤖 |
 | Default dashboards, feature flags (kill switches) | 🤖 |
 
@@ -165,7 +165,7 @@ These are the high-privilege keys you provide. Each one is used to **mint narrow
 
 The agent **must stop and ask** before any action that is costly, public, or hard to undo:
 - **Spending money:** creating servers, buying certificates, paid plan upgrades.
-- **Going public:** submitting to any store for review, releasing/promoting to production, increasing rollout %, publishing an OTA update to production, publishing a desktop update feed.
+- **Going public outside the pipeline:** submitting to any store, releasing to production, changing rollout %, publishing a production OTA update or desktop feed **by hand**. Releases through the automated pipeline are pre-approved by `promotion.config.ts` ([ENVIRONMENTS.md](ENVIRONMENTS.md), [ADR 0013](decisions/0013-environments-and-automatic-promotion.md)). Changing that file is the approval.
 - **Permanent:** R2 bucket locks, deleting anything, rotating a key that's in use.
 - **Production DNS:** changing records on a live domain.
 - **Real people:** sending email to real users or testers.
@@ -194,8 +194,9 @@ The design therefore assumes keys **will** be targeted.
 ## How a provisioning run works
 
 ```
-pnpm chainsaw provision --env staging           # preview: what exists, what will change, what needs you
-pnpm chainsaw provision --env staging --apply   # do it, stopping at gates and human steps
+pnpm chainsaw provision --env development           # preview: what exists, what will change, what needs you
+pnpm chainsaw provision --env development --apply   # do it, stopping at gates and human steps
+# then the same for --env staging and --env production
 ```
 
 1. Read `chainsaw.config.ts` (app identity) and check which bootstrap keys are available.

@@ -15,7 +15,7 @@ TypeScript everywhere, in one pnpm + Turborepo monorepo.
 **Node.js + Express + PostgreSQL (Drizzle)** run the backend, with **Better Auth** for sign-in and **Amazon SES** for email.
 **PostHog** covers product analytics, session replay, feature flags and error/crash tracking.
 The admin dashboard is **React + Vite**. The marketing site is **Astro**.
-It all runs on **one VPS** with Docker Compose and Caddy to start.
+It all runs on **one VPS** with Docker Compose and Caddy to start, as **development → staging → production** environments with automatic promotion.
 
 Full detail: **[docs/STACK.md](docs/STACK.md)**
 
@@ -25,6 +25,7 @@ Full detail: **[docs/STACK.md](docs/STACK.md)**
 | --- | --- |
 | [docs/STACK.md](docs/STACK.md) | What each layer uses, and the status of each choice. **Start here.** |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the pieces connect, the repo layout, environments, and how to start a new app from chainsaw |
+| [docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md) | Development, staging, production, and how changes promote automatically between them |
 | [docs/PROVISIONING.md](docs/PROVISIONING.md) | What the agent automates per service, which keys it needs, what stays human, and the security guardrails |
 | [docs/DEBUGGING.md](docs/DEBUGGING.md) | The debugging tools built in from day one, and the playbook for a bug report |
 | [docs/PUBLISHING.md](docs/PUBLISHING.md) | Accounts, signing and store requirements per target, with a release checklist |

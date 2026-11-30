@@ -28,6 +28,8 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Deploys | GitHub Actions → image in GHCR (tagged by git sha) → SSH → `docker compose up -d` | ✅ | [0008](decisions/0008-hosting.md) |
 | Backups | Nightly `pg_dump` to a private **Cloudflare R2** bucket + VPS provider snapshots; monthly restore drill | ✅ | [0008](decisions/0008-hosting.md), [0011](decisions/0011-cloudflare-r2-instead-of-s3.md) |
 | Desktop downloads + update feeds | Public **Cloudflare R2** bucket on `downloads.<domain>`, one locked path per version (not on the VPS) | ✅ | [0010](decisions/0010-desktop-direct-distribution.md), [0011](decisions/0011-cloudflare-r2-instead-of-s3.md) |
+| Environments | `local` → `development` → `staging` → `production`; three Compose projects on the VPS | ✅ | [0013](decisions/0013-environments-and-automatic-promotion.md) |
+| Promotion | Automatic: build once, promote the same artifact; tests + soak + health-check gates; scheduled release trains; staged rollouts with auto-rollback; policy in `promotion.config.ts` | ✅ · 🟡 defaults | [0013](decisions/0013-environments-and-automatic-promotion.md) |
 | Provisioning | AI agent runs a `chainsaw` CLI (TypeScript) + Pulumi from high-privilege bootstrap keys; approval gates; resumable | ✅ goal · 🟡 tooling | [0012](decisions/0012-agent-driven-provisioning.md) |
 | Secrets manager | Holds bootstrap keys + generated secrets, injected at runtime (default: 1Password) | ❓ | [0012](decisions/0012-agent-driven-provisioning.md) |
 | CI/CD | GitHub Actions + EAS Build/Submit/Update (mobile) + tauri-action (desktop) | 🟡 | [PUBLISHING](PUBLISHING.md) |

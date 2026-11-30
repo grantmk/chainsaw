@@ -43,10 +43,10 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] `apps/site`: Astro landing page, privacy policy, terms, support page
 
 ## Phase 6: Release pipelines
-- [ ] EAS Build/Submit/Update profiles (development, preview, production)
+- [ ] EAS Build/Submit/Update profiles + channels (development, staging, production)
 - [ ] Desktop release workflows: macOS runner (App Store `.pkg` + Developer ID notarized `.dmg`), Windows runner (Store + direct signed `.exe`), upload to R2, then publish update feeds
 - [ ] VPS provisioning + hardening script (deploy user, SSH keys only, ufw, unattended upgrades, Docker)
-- [ ] `docker-compose.prod.yml` + Caddyfile; staging and production Compose projects
+- [ ] `docker-compose.prod.yml` + Caddyfile; development, staging and production Compose projects with memory limits; Cloudflare Access on dev/staging web
 - [ ] Deploy workflow: build image → GHCR (sha tag) → SSH → migrate → `compose up -d`; rollback by sha
 - [ ] Static site deploys (web app, admin, marketing) to the VPS
 - [ ] R2 buckets (`downloads` public on `downloads.<domain>` with bucket locks on version folders; `backups` private with 30-day lifecycle) + scoped API tokens
@@ -54,6 +54,18 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] External uptime check on `/health`; disk/CPU/memory alerts
 - [ ] Source map + native symbol upload to PostHog
 - [ ] `pnpm chainsaw:init` script for starting a new app
+
+## Phase 6b: Automatic promotion ([ENVIRONMENTS.md](ENVIRONMENTS.md), [ADR 0013](decisions/0013-environments-and-automatic-promotion.md))
+- [ ] Runtime config: per-environment `/config.json` for web; channel-based config for EAS Update; env-agnostic API image
+- [ ] Build-once workflow on merge to `main`: image (sha/digest), web bundles, EAS update or fingerprint-triggered builds, desktop variants + production candidates
+- [ ] Auto-deploy to development; smoke-test suite; auto-promote to staging
+- [ ] Full Playwright + Maestro suites on staging; soak tracking
+- [ ] `chainsaw release check`: PostHog-based release health check
+- [ ] `promotion.config.ts` + release-train scheduler (server, mobile JS, binaries, desktop)
+- [ ] Production rollouts: API digest rollback, web symlink switch, EAS Update %, iOS phased release, Play staged rollout, desktop feed publish/revert; automatic halt/rollback
+- [ ] Manual workflows: pause, promote now, rollback, hotfix
+- [ ] CI check that blocks untagged destructive migrations; approval step for tagged ones
+- [ ] Non-production email recipient allowlist
 
 ## Phase 7: Agent-driven provisioning ([PROVISIONING.md](PROVISIONING.md), [ADR 0012](decisions/0012-agent-driven-provisioning.md))
 _Build alongside phases 2–6: each phase's infrastructure becomes a provisioning step as soon as it exists._
@@ -83,4 +95,5 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 | 6 | Windows signing route: Azure Artifact Signing (needs an organization, or an individual in USA/Canada) or an OV certificate | Artifact Signing if eligible |
 | 8 | Secrets manager for bootstrap keys ([ADR 0012](decisions/0012-agent-driven-provisioning.md)) | 1Password (service account + `op run`) |
 | 9 | Pulumi (TypeScript) vs OpenTofu for infrastructure | Pulumi, to keep one language |
+| 10 | Soak windows and release-train schedules ([ADR 0013](decisions/0013-environments-and-automatic-promotion.md)) | Server/mobile JS daily after 2–4h soak; binaries + desktop weekly after 48h |
 | 7 | Is there still a public **web app** (`app.<domain>`)? It's not in the delivery-channel list | Keep it until decided |

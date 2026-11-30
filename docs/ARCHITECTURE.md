@@ -14,10 +14,12 @@ flowchart LR
     SITE[Marketing site<br/>Astro]
   end
 
-  subgraph Backend
+  subgraph VPS["Single VPS (Docker Compose)"]
+    CADDY[Caddy<br/>HTTPS · routing · static files]
     API[API<br/>Node + Express]
     JOBS[Job worker<br/>pg-boss]
     DB[(PostgreSQL)]
+    BAK[Backup job<br/>nightly pg_dump]
   end
 
   subgraph SaaS
@@ -25,11 +27,16 @@ flowchart LR
     SNS[AWS SNS<br/>bounces/complaints]
     PH[PostHog<br/>analytics · replay · flags · errors]
     EAS[Expo EAS<br/>build · submit · update]
+    S3[(AWS S3<br/>backups)]
   end
 
-  IOS & AND & WEB & MAC & WIN -->|REST + session| API
-  ADM -->|REST, admin role| API
+  IOS & AND & WEB & MAC & WIN -->|REST + session| CADDY
+  ADM -->|REST, admin role| CADDY
+  CADDY --> API
+  CADDY -.->|serves static builds of| WEB & ADM & SITE
   API --> DB
+  BAK --> DB
+  BAK --> S3
   JOBS --> DB
   JOBS --> SES
   SES --> SNS -->|webhook| API
@@ -39,6 +46,7 @@ flowchart LR
 
 ### How a request moves
 
+0. Caddy terminates HTTPS and forwards `api.<domain>` traffic to the API container.
 1. The client generates a `requestId` (UUID) and sends it as the `x-request-id` header.
 2. Express middleware attaches `requestId` and `userId` to the request logger. Every log line for that request carries both.
 3. Zod validates input against the schema in `packages/shared`. A failure returns `400` with field errors.
@@ -66,7 +74,10 @@ chainsaw/
 │   ├── ui/             # (later) shared design tokens / NativeWind preset
 │   └── config/         # tsconfig, eslint, env schema helpers
 ├── infra/
-│   └── docker-compose.yml   # Postgres + Mailpit for local dev
+│   ├── docker-compose.yml        # Local dev: Postgres + Mailpit
+│   ├── docker-compose.prod.yml   # VPS: caddy, api, worker, postgres, backup
+│   ├── Caddyfile                 # Subdomain routing + static sites
+│   └── vps/                      # Provisioning/hardening, backup + restore scripts
 ├── .github/workflows/  # CI, release pipelines
 ├── chainsaw.config.ts  # App identity: name, slug, bundle IDs, domains, colours
 ├── docs/               # You are here
@@ -113,7 +124,9 @@ The Expo `app.config.ts`, `tauri.conf.json` (generated), the Astro site, the ema
 | Env | API | Database | Mobile channel | Purpose |
 | --- | --- | --- | --- | --- |
 | `local` | `localhost:3000` | Docker Postgres | dev client | Day-to-day work; Mailpit catches all email |
-| `staging` | `api-staging.<domain>` | Separate managed DB | EAS `preview` channel | TestFlight / internal testing / store review builds can point here |
-| `production` | `api.<domain>` | Managed DB with backups + point-in-time restore | EAS `production` channel | Real users |
+| `staging` | `api-staging.<domain>` | Separate Postgres container, same VPS (second Compose project) | EAS `preview` channel | TestFlight / internal testing / store review builds can point here |
+| `production` | `api.<domain>` | Postgres container on the VPS; nightly backups to S3 | EAS `production` channel | Real users |
+
+All server-side pieces run on **one VPS** ([ADR 0008](decisions/0008-hosting.md)). Staging and production are separate Compose projects with memory limits, so staging can't starve production.
 
 Each build embeds `APP_ENV`, `APP_VERSION` and `GIT_SHA`. These go out with every analytics event and error. The API's `GET /health` returns the same three, so you can always tell which code you're looking at.

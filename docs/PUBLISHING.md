@@ -12,6 +12,7 @@ Per-target requirements and a release checklist. Store rules change often, so **
 | Expo (EAS) | Cloud builds, submit, OTA updates | Free tier → paid | Builds iOS without owning a Mac |
 | AWS | SES (+ SNS) | Pay per use | SES starts in sandbox mode; request production access early (takes days) |
 | PostHog | Analytics, errors | Generous free tier | Use EU or US cloud depending on where your users are (affects GDPR) |
+| VPS provider | API, worker, Postgres, static sites | ~$10–40/mo | One server to start ([ADR 0008](decisions/0008-hosting.md)) |
 | Domain + DNS | Everything | ~$10–20/yr | Cloudflare recommended. SES needs DKIM, SPF and DMARC records |
 
 ## Requirements every target shares
@@ -56,13 +57,15 @@ Per-target requirements and a release checklist. Store rules change often, so **
   - The WebView2 install mode must be **offline** (embedded) for Store builds.
   - The installer must support **silent install** (NSIS: `/S`).
   - Code-sign the installer (e.g. Azure Trusted Signing, or a standard code-signing certificate).
-- **Gotchas:** the store links to your hosted installer URL, so it must be stable and versioned. Store builds don't self-update; the store handles updates.
+- **Gotchas:** the store links to your hosted installer URL (served by Caddy on the VPS, or GitHub Releases), so it must be stable and versioned. Store builds don't self-update; the store handles updates.
 
 ## Web
 
-- **App:** `expo export -p web` → static output → deploy to the CDN (see [ADR 0008](decisions/0008-hosting.md)) at `app.<domain>`. Add a PWA manifest and icons.
-- **Marketing site:** Astro static build → CDN at `<domain>`.
-- **Admin:** Vite static build → CDN at `admin.<domain>`, with access limited to admins by the API (and optionally Cloudflare Access).
+All three are static builds, copied to the VPS by the deploy workflow and served by Caddy (see [ADR 0008](decisions/0008-hosting.md)).
+
+- **App:** `expo export -p web` → `app.<domain>`. Add a PWA manifest and icons.
+- **Marketing site:** Astro static build → `<domain>`.
+- **Admin:** Vite static build → `admin.<domain>`, with access limited to admins by the API (and optionally Cloudflare Access).
 - **Gotchas:** set long-cache headers on hashed assets and no-cache on `index.html`; upload source maps to PostHog but don't serve them publicly.
 
 ## Release checklist (each release)
@@ -73,7 +76,7 @@ Per-target requirements and a release checklist. Store rules change often, so **
 4. [ ] Maestro critical flows pass on iOS + Android staging builds.
 5. [ ] Build all targets in CI. Confirm source maps and native symbols were uploaded.
 6. [ ] Run production DB migrations (backwards-compatible: expand first, contract in a later release, because old app versions stay installed for months).
-7. [ ] Deploy the API, then web/admin, then submit to the stores.
+7. [ ] Deploy the API (new image on the VPS), then web/admin, then submit to the stores. Rollback = redeploy the previous sha.
 8. [ ] Watch the PostHog errors dashboard filtered by the new version for 24–48h.
 9. [ ] Tag the release in git (`vX.Y.Z`), write release notes.
 

@@ -13,6 +13,7 @@ TypeScript everywhere, in one pnpm + Turborepo monorepo.
 **Node.js + Express + PostgreSQL (Drizzle)** run the backend, with **Better Auth** for sign-in and **Amazon SES** for email.
 **PostHog** covers product analytics, session replay, feature flags and error/crash tracking.
 The admin dashboard is **React + Vite**. The marketing site is **Astro**.
+It all runs on **one VPS** with Docker Compose and Caddy to start.
 
 Full detail: **[docs/STACK.md](docs/STACK.md)**
 

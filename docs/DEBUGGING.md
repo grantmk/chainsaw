@@ -30,7 +30,8 @@ Rule: call `posthog.identify(userId)` right after login, and `posthog.reset()` o
 - **`GET /health`:** reports DB connectivity, version and git sha. Used by uptime checks and by you.
 - **VS Code `launch.json`:** attach the debugger to the API (`node --inspect`) and to Vitest.
 - **Seed scripts:** `pnpm db:seed` creates realistic users and data, including edge cases (empty account, huge account, banned user).
-- **Production data reproduction:** if the Postgres host supports branching (e.g. Neon), create a short-lived branch of production to reproduce data-dependent bugs. Treat it as production data (PII) and delete it afterwards.
+- **Production data reproduction:** restore the latest nightly backup into a scratch database (`pnpm db:restore-scratch`, planned) to reproduce data-dependent bugs. This doubles as the backup restore drill. Treat it as production data (PII) and delete it afterwards.
+- **Production logs:** `ssh` to the VPS → `docker compose logs api --since 1h | jq 'select(.requestId=="...")'`.
 
 ### Clients (app, desktop, admin)
 

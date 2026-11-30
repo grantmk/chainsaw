@@ -21,7 +21,9 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Error / crash tracking | PostHog Error Tracking, behind a thin wrapper so Sentry can be swapped in | 🟡 | [0006](decisions/0006-analytics-and-errors-posthog.md) |
 | Admin dashboard | React + Vite + TanStack (Router/Query/Table) + shadcn/ui | 🟡 | [0007](decisions/0007-admin-dashboard.md) |
 | Marketing website | Astro (static, SEO-friendly) + Tailwind | 🟡 | [0002](decisions/0002-app-client-expo-plus-tauri.md) |
-| Hosting | API container on a PaaS, managed Postgres, static sites on a CDN | ❓ | [0008](decisions/0008-hosting.md) |
+| Hosting | **Single VPS**: Docker Compose runs API, worker, Postgres; Caddy handles HTTPS and serves static sites | ✅ | [0008](decisions/0008-hosting.md) |
+| Deploys | GitHub Actions → image in GHCR (tagged by git sha) → SSH → `docker compose up -d` | ✅ | [0008](decisions/0008-hosting.md) |
+| Backups | Nightly `pg_dump` to S3 + VPS provider snapshots; monthly restore drill | ✅ | [0008](decisions/0008-hosting.md) |
 | CI/CD | GitHub Actions + EAS Build/Submit/Update (mobile) + tauri-action (desktop) | 🟡 | [PUBLISHING](PUBLISHING.md) |
 
 ## App client detail
@@ -57,9 +59,10 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Unit / integration tests | Vitest |
 | Web / admin E2E | Playwright |
 | Mobile E2E | Maestro |
-| Local services | Docker Compose: Postgres + Mailpit |
-| Secrets | `.env` files never committed; `.env.example` lists every key; production secrets live in the host and in GitHub/EAS secrets |
+| Local services | Docker Compose: Postgres + Mailpit (production uses the same Compose setup plus Caddy) |
+| Uptime | External uptime check on `/health` + disk/CPU/memory alerts |
+| Secrets | `.env` files never committed; `.env.example` lists every key; production secrets live in GitHub/EAS secrets and are written to a root-only `.env` on the VPS at deploy time |
 
 ## Accounts this stack needs
 
-Apple Developer Program, Google Play Console, Microsoft Partner Center, AWS (SES, plus SNS for bounces), PostHog, Expo (EAS), GitHub, a hosting provider, and a domain/DNS provider (Cloudflare recommended). See [PUBLISHING.md](PUBLISHING.md) for each one.
+Apple Developer Program, Google Play Console, Microsoft Partner Center, AWS (SES, plus SNS for bounces), PostHog, Expo (EAS), GitHub, a VPS provider, and a domain/DNS provider (Cloudflare recommended). See [PUBLISHING.md](PUBLISHING.md) for each one.

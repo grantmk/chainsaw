@@ -41,7 +41,12 @@ How the template gets built, in order. Each phase ends with something that runs.
 ## Phase 6: Release pipelines
 - [ ] EAS Build/Submit/Update profiles (development, preview, production)
 - [ ] Desktop release workflows (macOS + Windows runners, signing secrets)
-- [ ] Web deploys; API deploy; migration step
+- [ ] VPS provisioning + hardening script (deploy user, SSH keys only, ufw, unattended upgrades, Docker)
+- [ ] `docker-compose.prod.yml` + Caddyfile; staging and production Compose projects
+- [ ] Deploy workflow: build image → GHCR (sha tag) → SSH → migrate → `compose up -d`; rollback by sha
+- [ ] Static site deploys (web app, admin, marketing) to the VPS
+- [ ] Nightly `pg_dump` → S3, provider snapshots on, restore-drill script
+- [ ] External uptime check on `/health`; disk/CPU/memory alerts
 - [ ] Source map + native symbol upload to PostHog
 - [ ] `pnpm chainsaw:init` script for starting a new app
 - [ ] An interactive setup guide for the human-only steps (store accounts, certificates, DNS, SES production access)
@@ -56,7 +61,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 ## Open decisions
 | # | Question | Default if no decision |
 | --- | --- | --- |
-| 1 | Hosting provider for API + Postgres ([ADR 0008](decisions/0008-hosting.md)) | Railway or Render + Neon; Cloudflare Pages for static |
+| 1 | Which VPS provider and region ([ADR 0008](decisions/0008-hosting.md)). The single-VPS approach itself is decided | Any mainstream host near your users and the SES region |
 | 2 | ESLint + Prettier vs Biome | ESLint + Prettier (most compatible with Expo) |
 | 3 | Is PostHog's native crash coverage enough, or add Sentry? ([ADR 0006](decisions/0006-analytics-and-errors-posthog.md)) | PostHog only; re-check after the first release |
 | 4 | Is the Tauri desktop experience good enough, or does an app need truly native desktop? ([ADR 0002](decisions/0002-app-client-expo-plus-tauri.md)) | Tauri; decide per app |

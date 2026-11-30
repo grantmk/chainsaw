@@ -6,8 +6,8 @@ Per-target requirements and a release checklist. Store rules change often, so **
 
 | Account | Covers | Cost (verify) | Notes |
 | --- | --- | --- | --- |
-| Apple Developer Program | iOS **and** Mac App Store | $99/yr | Enrol as an organisation (needs a D-U-N-S number) if you want a company name on the listing |
-| Google Play Console | Android | $25 one-time | **New personal accounts must run a closed test (12+ testers for 14 days) before production access.** Plan for this early. |
+| Apple Developer Program | iOS **and** Mac App Store | $99/yr | Enrol as an organisation (needs a D-U-N-S number) if you want a company name on the listing. **Get the D-U-N-S number early** (free, can take up to ~30 days); it unlocks organization accounts on both Apple and Google |
+| Google Play Console | Android | $25 one-time | **Use an organization account** (needs a legal entity + D-U-N-S number, same as Apple's organization account). Personal accounts created after 13 Nov 2023 must run a closed test with 12+ testers opted in for 14 consecutive days before production access; organization accounts are exempt (per Google scoping the rule to personal accounts; verify in Play Console when registering). |
 | Microsoft Partner Center | Microsoft Store | Check current fee | Register the app as an EXE/MSI app |
 | Expo (EAS) | Cloud builds, submit, OTA updates | Free tier → paid | Builds iOS without owning a Mac |
 | AWS | SES (+ SNS) | Pay per use | SES starts in sandbox mode; request production access early (takes days) |
@@ -39,7 +39,7 @@ Per-target requirements and a release checklist. Store rules change often, so **
 - **Build:** `eas build -p android --profile production` (AAB).
 - **Submit:** `eas submit -p android` → internal → closed → production tracks.
 - **Signing:** Play App Signing; EAS holds the upload key.
-- **Gotchas:** Play requires a minimum target API level that goes up every year, so stay on a current Expo SDK. Note the closed-testing requirement for new personal accounts (see table above).
+- **Gotchas:** Play requires a minimum target API level that goes up every year, so stay on a current Expo SDK. On a personal account, the 12-tester / 14-day closed test is required before production (see table above). Organization accounts skip it.
 
 ## macOS (Mac App Store)
 

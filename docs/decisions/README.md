@@ -12,6 +12,7 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0006](0006-analytics-and-errors-posthog.md) | Analytics + error tracking: PostHog | Accepted (analytics), Proposed (errors) |
 | [0007](0007-admin-dashboard.md) | Admin dashboard: custom React + Vite | Proposed |
 | [0008](0008-hosting.md) | Hosting: a single VPS (Docker Compose + Caddy) to start | Accepted |
+| [0009](0009-windows-installers-on-s3.md) | Windows Store installers hosted on S3, not the VPS | Accepted |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

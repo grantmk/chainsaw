@@ -40,7 +40,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 
 ## Phase 6: Release pipelines
 - [ ] EAS Build/Submit/Update profiles (development, preview, production)
-- [ ] Desktop release workflows (macOS + Windows runners, signing secrets)
+- [ ] Desktop release workflows (macOS + Windows runners, signing secrets); Windows installer upload to S3
 - [ ] VPS provisioning + hardening script (deploy user, SSH keys only, ufw, unattended upgrades, Docker)
 - [ ] `docker-compose.prod.yml` + Caddyfile; staging and production Compose projects
 - [ ] Deploy workflow: build image → GHCR (sha tag) → SSH → migrate → `compose up -d`; rollback by sha

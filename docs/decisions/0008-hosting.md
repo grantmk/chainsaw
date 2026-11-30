@@ -1,6 +1,6 @@
 # 0008. Hosting: a single VPS to start
 
-- **Status:** Accepted
+- **Status:** Accepted (installer hosting amended by [0009](0009-windows-installers-on-s3.md))
 - **Date:** 2026-11-30
 
 ## Context
@@ -16,7 +16,7 @@ Need somewhere to run the API + job worker (Node), PostgreSQL, and three static 
 | Job worker | `worker` container (same image, different entrypoint) |
 | Database | `postgres` container with its data on a named volume; **not exposed to the internet** (Docker network only) |
 | Web app, admin, marketing site | Static files built in CI, copied to the VPS, served by Caddy |
-| Desktop installers (Microsoft Store links) | Served by Caddy at a stable versioned URL (or GitHub Releases) |
+| Desktop installers (Microsoft Store links) | Served by Caddy at a stable versioned URL (or GitHub Releases). **Amended by [0009](0009-windows-installers-on-s3.md): hosted on S3 instead.** |
 | Staging | A second Compose project on the same VPS (`staging` subdomains, its own database) |
 
 **Deploys:** GitHub Actions builds the Docker image, tags it with the git sha, pushes it to GitHub Container Registry (GHCR), then SSHes in and runs migrations followed by `docker compose pull && docker compose up -d`. **Rollback** = redeploy the previous sha's image tag (migrations are backwards-compatible, per [0003](0003-backend-express-postgres-drizzle.md)).

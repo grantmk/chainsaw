@@ -57,7 +57,8 @@ Per-target requirements and a release checklist. Store rules change often, so **
   - The WebView2 install mode must be **offline** (embedded) for Store builds.
   - The installer must support **silent install** (NSIS: `/S`).
   - Code-sign the installer (e.g. Azure Trusted Signing, or a standard code-signing certificate).
-- **Gotchas:** the store links to your hosted installer URL (served by Caddy on the VPS, or GitHub Releases), so it must be stable and versioned. Store builds don't self-update; the store handles updates.
+- **Hosting the installer:** the Store doesn't host EXE/MSI files. It downloads yours from the URL you submit on every install. Upload each signed installer to S3 at a per-version path that never changes ([ADR 0009](decisions/0009-windows-installers-on-s3.md)). A new version means a new URL and a resubmission.
+- **Gotchas:** don't serve installers from the VPS (an outage would break Store installs), and don't use GitHub Releases on a private repo (files need a login). Store builds don't self-update; the store handles updates.
 
 ## Web
 

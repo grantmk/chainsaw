@@ -24,6 +24,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Hosting | **Single VPS**: Docker Compose runs API, worker, Postgres; Caddy handles HTTPS and serves static sites | ✅ | [0008](decisions/0008-hosting.md) |
 | Deploys | GitHub Actions → image in GHCR (tagged by git sha) → SSH → `docker compose up -d` | ✅ | [0008](decisions/0008-hosting.md) |
 | Backups | Nightly `pg_dump` to S3 + VPS provider snapshots; monthly restore drill | ✅ | [0008](decisions/0008-hosting.md) |
+| Windows Store installers | S3 bucket, one fixed path per version (not on the VPS) | ✅ | [0009](decisions/0009-windows-installers-on-s3.md) |
 | CI/CD | GitHub Actions + EAS Build/Submit/Update (mobile) + tauri-action (desktop) | 🟡 | [PUBLISHING](PUBLISHING.md) |
 
 ## App client detail

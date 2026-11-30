@@ -1,6 +1,6 @@
 # chainsaw
 
-A reusable starter repo for building an app, debugging it, and shipping it to **iOS, Android, macOS (Mac App Store), Windows (Microsoft Store), and the web**. It also includes the backend, an admin dashboard, and a marketing website.
+A reusable starter repo for building an app, debugging it, and shipping it through the **App Store (iOS), Google Play, Mac App Store, Microsoft Store, and signed macOS + Windows downloads from our own website**. It also includes the backend, an admin dashboard, and a marketing website.
 
 Each new app starts as a copy of chainsaw. The repo handles the parts every app repeats (auth, email, analytics, crash reporting, admin, CI, store submission), so the work goes into what makes the app different.
 
@@ -9,7 +9,7 @@ Each new app starts as a copy of chainsaw. The repo handles the parts every app 
 ## The stack in one breath
 
 TypeScript everywhere, in one pnpm + Turborepo monorepo.
-**Expo (React Native)** builds iOS, Android and web. **Tauri** wraps the web build for the Mac App Store and the Microsoft Store.
+**Expo (React Native)** builds iOS, Android and web. **Tauri** wraps the web build for macOS and Windows, both for the stores and as signed direct downloads with auto-update.
 **Node.js + Express + PostgreSQL (Drizzle)** run the backend, with **Better Auth** for sign-in and **Amazon SES** for email.
 **PostHog** covers product analytics, session replay, feature flags and error/crash tracking.
 The admin dashboard is **React + Vite**. The marketing site is **Astro**.

@@ -32,7 +32,11 @@ How the template gets built, in order. Each phase ends with something that runs.
 ## Phase 4: Desktop
 - [ ] `apps/desktop`: Tauri 2 shell bundling the Expo web export
 - [ ] Native menus, window state, deep links
-- [ ] Mac App Store sandbox entitlements; Microsoft Store config
+- [ ] Four flavours via overlay configs: `mac-app-store`, `mac-direct`, `windows-store`, `windows-direct`
+- [ ] `DISTRIBUTION_CHANNEL` build constant wired into telemetry and API headers
+- [ ] Mac App Store sandbox entitlements; matching entitlements for `mac-direct`
+- [ ] Tauri updater with one feed per channel; updater key generated and backed up
+- [ ] Website `/download` page reading the `latest.json` feeds
 
 ## Phase 5: Admin + marketing site
 - [ ] `apps/admin`: users table, user detail, impersonation, error lookup, generic table browser
@@ -40,7 +44,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 
 ## Phase 6: Release pipelines
 - [ ] EAS Build/Submit/Update profiles (development, preview, production)
-- [ ] Desktop release workflows (macOS + Windows runners, signing secrets); Windows installer upload to S3
+- [ ] Desktop release workflows: macOS runner (App Store `.pkg` + Developer ID notarized `.dmg`), Windows runner (Store + direct signed `.exe`), upload to S3, then publish update feeds
 - [ ] VPS provisioning + hardening script (deploy user, SSH keys only, ufw, unattended upgrades, Docker)
 - [ ] `docker-compose.prod.yml` + Caddyfile; staging and production Compose projects
 - [ ] Deploy workflow: build image → GHCR (sha tag) → SSH → migrate → `compose up -d`; rollback by sha
@@ -66,3 +70,5 @@ How the template gets built, in order. Each phase ends with something that runs.
 | 3 | Is PostHog's native crash coverage enough, or add Sentry? ([ADR 0006](decisions/0006-analytics-and-errors-posthog.md)) | PostHog only; re-check after the first release |
 | 4 | Is the Tauri desktop experience good enough, or does an app need truly native desktop? ([ADR 0002](decisions/0002-app-client-expo-plus-tauri.md)) | Tauri; decide per app |
 | 5 | PostHog US vs EU cloud | Pick based on where most users are |
+| 6 | Windows signing route: Azure Artifact Signing (needs an organization, or an individual in USA/Canada) or an OV certificate | Artifact Signing if eligible |
+| 7 | Is there still a public **web app** (`app.<domain>`)? It's not in the delivery-channel list | Keep it until decided |

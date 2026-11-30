@@ -2,15 +2,29 @@
 
 Per-target requirements and a release checklist. Store rules change often, so **check the current official guidelines before each first submission**. Everything here was accurate when written (late 2026) but may drift.
 
+## Delivery channels
+
+| Channel | Platform | Built by | Updates via |
+| --- | --- | --- | --- |
+| Apple App Store | iOS | EAS Build | App Store + EAS Update (JS hotfixes) |
+| Google Play | Android | EAS Build | Play + EAS Update (JS hotfixes) |
+| Mac App Store | macOS | Tauri, macOS runner | Mac App Store |
+| Microsoft Store | Windows | Tauri, Windows runner | Tauri in-app updater (the Store doesn't update EXE/MSI apps) |
+| Website download | macOS (signed + notarized DMG) | Tauri, macOS runner | Tauri in-app updater |
+| Website download | Windows (signed EXE) | Tauri, Windows runner | Tauri in-app updater |
+
+Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desktop-direct-distribution.md).
+
 ## Accounts (one-time)
 
 | Account | Covers | Cost (verify) | Notes |
 | --- | --- | --- | --- |
-| Apple Developer Program | iOS **and** Mac App Store | $99/yr | Enrol as an organisation (needs a D-U-N-S number) if you want a company name on the listing. **Get the D-U-N-S number early** (free, can take up to ~30 days); it unlocks organization accounts on both Apple and Google |
+| Apple Developer Program | iOS, Mac App Store **and** Developer ID (direct Mac downloads) | $99/yr | Enrol as an organisation (needs a D-U-N-S number) if you want a company name on the listing. **Get the D-U-N-S number early** (free, can take up to ~30 days); it unlocks organization accounts on both Apple and Google |
 | Google Play Console | Android | $25 one-time | **Use an organization account** (needs a legal entity + D-U-N-S number, same as Apple's organization account). Personal accounts created after 13 Nov 2023 must run a closed test with 12+ testers opted in for 14 consecutive days before production access; organization accounts are exempt (per Google scoping the rule to personal accounts; verify in Play Console when registering). |
 | Microsoft Partner Center | Microsoft Store | Check current fee | Register the app as an EXE/MSI app |
+| Windows code signing | Direct + Store Windows installers | ~$10/mo (Azure Artifact Signing) or OV cert (~$150–500/yr) | Artifact Signing: organizations, or individuals in USA/Canada only. Otherwise an OV certificate. EV no longer skips SmartScreen, so don't pay for it |
 | Expo (EAS) | Cloud builds, submit, OTA updates | Free tier → paid | Builds iOS without owning a Mac |
-| AWS | SES (+ SNS) | Pay per use | SES starts in sandbox mode; request production access early (takes days) |
+| AWS | SES (+ SNS), S3 (backups, desktop downloads + update feeds), CloudFront | Pay per use | SES starts in sandbox mode; request production access early (takes days) |
 | PostHog | Analytics, errors | Generous free tier | Use EU or US cloud depending on where your users are (affects GDPR) |
 | VPS provider | API, worker, Postgres, static sites | ~$10–40/mo | One server to start ([ADR 0008](decisions/0008-hosting.md)) |
 | Domain + DNS | Everything | ~$10–20/yr | Cloudflare recommended. SES needs DKIM, SPF and DMARC records |
@@ -43,22 +57,45 @@ Per-target requirements and a release checklist. Store rules change often, so **
 
 ## macOS (Mac App Store)
 
-- **Build:** `apps/desktop` → `tauri build --bundles app --target universal-apple-darwin`. Needs a macOS machine or a GitHub Actions `macos` runner.
+- **Build:** `apps/desktop` → `tauri build --bundles app --target universal-apple-darwin --config tauri.appstore.conf.json`. Needs a macOS machine or a GitHub Actions `macos` runner.
 - **Package and upload:** produce a signed `.pkg` from the `.app` and upload it with Transporter / `xcrun altool` (or the App Store Connect API).
 - **Signing:** "Apple Distribution" certificate for the app, "Mac Installer Distribution" certificate for the `.pkg`, plus a Mac App Store provisioning profile. Store these as CI secrets.
 - **Requirements:** App Sandbox entitlement is required; declare only the entitlements you use (network client, user-selected files, etc.).
-- **Gotchas:** Apple rejects apps that are "just a website" (Guideline 4.2), so the desktop app **bundles** the web build and should feel native: menus, keyboard shortcuts, window state. Store builds must not use Tauri's self-updater; the store handles updates.
+- **Updates:** through the Mac App Store only. The Tauri updater is **disabled** in this flavour (Apple doesn't allow self-updating store apps).
+- **Gotchas:** Apple rejects apps that are "just a website" (Guideline 4.2), so the desktop app **bundles** the web build and should feel native: menus, keyboard shortcuts, window state.
+
+## macOS (direct download from our website)
+
+- **Build:** same macOS runner, base config → universal `.dmg`.
+- **Signing:** **Developer ID Application** certificate (not the App Store certificates) + hardened runtime.
+- **Notarization:** submit to Apple's notary service (Tauri does this when `APPLE_API_KEY`/`APPLE_API_ISSUER` credentials are set; use an App Store Connect API key, not an Apple ID password), then staple the ticket. Un-notarized apps are blocked by Gatekeeper.
+- **Hosting:** `downloads.<domain>/mac/<version>/…dmg` on S3 ([ADR 0010](decisions/0010-desktop-direct-distribution.md)).
+- **Updates:** Tauri updater reads `updates/mac-direct/latest.json`. Every update file is signed with the Tauri updater key.
+- **Gotchas:** keep entitlements close to the sandboxed store build so both behave the same. Test the downloaded DMG on a clean Mac (or a fresh user account) before announcing: quarantine/Gatekeeper behaviour only shows up on a real download.
 
 ## Windows (Microsoft Store)
 
-- **Build:** `apps/desktop` → `tauri build` with `tauri.microsoftstore.conf.json` on a GitHub Actions `windows` runner.
+- **Build:** `apps/desktop` → `tauri build --config tauri.microsoftstore.conf.json` on a GitHub Actions `windows` runner.
 - **Package:** Tauri produces EXE (NSIS) or MSI installers, not MSIX. Register the Store product as an EXE/MSI app.
 - **Requirements:**
   - The WebView2 install mode must be **offline** (embedded) for Store builds.
   - The installer must support **silent install** (NSIS: `/S`).
-  - Code-sign the installer (e.g. Azure Trusted Signing, or a standard code-signing certificate).
+  - Code-sign the installer (see Windows code signing in the accounts table).
 - **Hosting the installer:** the Store doesn't host EXE/MSI files. It downloads yours from the URL you submit on every install. Upload each signed installer to S3 at a per-version path that never changes ([ADR 0009](decisions/0009-windows-installers-on-s3.md)). A new version means a new URL and a resubmission.
-- **Gotchas:** don't serve installers from the VPS (an outage would break Store installs), and don't use GitHub Releases on a private repo (files need a login). Store builds don't self-update; the store handles updates.
+- **Updates:** Microsoft's current guidance is that the Store **does not** update EXE/MSI apps for existing users; the app must update itself. So this flavour runs the Tauri updater against its **own** feed, `updates/windows-store/latest.json`. (Microsoft announced Store-delivered Win32 updates in 2025; re-check if that has shipped.)
+- **Gotchas:** don't serve installers from the VPS (an outage would break Store installs), and don't use GitHub Releases on a private repo (files need a login).
+
+## Windows (direct download from our website)
+
+- **Build:** same Windows runner, base config → NSIS `.exe` (WebView2 via the small download bootstrapper).
+- **Signing:** Authenticode, with Azure Artifact Signing or an OV certificate.
+- **Hosting:** `downloads.<domain>/windows/<version>/…exe` on S3.
+- **Updates:** Tauri updater reads `updates/windows-direct/latest.json`.
+- **Gotchas:** **SmartScreen shows "Windows protected your PC" on new downloads for the first few weeks** while reputation builds, even when signed. That's expected; say so on the download page. Reputation is tied to the signing identity, so don't change certificates casually.
+
+## Website download page
+
+`<domain>/download` (Astro) detects the visitor's OS and offers: the store badge(s) **and** the direct download. Version and file links come from the same `updates/*-direct/latest.json` the updater uses, so the website and the updater always agree on "latest".
 
 ## Web
 
@@ -75,12 +112,13 @@ All three are static builds, copied to the VPS by the deploy workflow and served
 2. [ ] Bump `APP_VERSION` (semver). Build numbers auto-increment.
 3. [ ] Run DB migrations on staging, then smoke-test staging.
 4. [ ] Maestro critical flows pass on iOS + Android staging builds.
-5. [ ] Build all targets in CI. Confirm source maps and native symbols were uploaded.
+5. [ ] Build all targets in CI (iOS, Android, `mac-app-store`, `mac-direct`, `windows-store`, `windows-direct`). Confirm source maps and native symbols were uploaded, the Mac DMG is notarized, and Windows installers are signed.
 6. [ ] Run production DB migrations (backwards-compatible: expand first, contract in a later release, because old app versions stay installed for months).
 7. [ ] Deploy the API (new image on the VPS), then web/admin, then submit to the stores. Rollback = redeploy the previous sha.
-8. [ ] Watch the PostHog errors dashboard filtered by the new version for 24–48h.
-9. [ ] Tag the release in git (`vX.Y.Z`), write release notes.
+8. [ ] Publish desktop update feeds (`updates/*/latest.json`) last, after all files are on S3. Windows Store: submit the new installer URL in Partner Center.
+9. [ ] Watch the PostHog errors dashboard filtered by the new version (and by `channel`) for 24–48h.
+10. [ ] Tag the release in git (`vX.Y.Z`), write release notes.
 
 ## Backwards compatibility rule
 
-Mobile and desktop users update slowly, so **the API must keep serving the oldest supported app version.** The API reads an `x-app-version` header and can return `426 Upgrade Required` below a minimum version. The client handles that by showing a "please update" screen.
+Mobile and desktop users update slowly, so **the API must keep serving the oldest supported app version.** The API reads an `x-app-version` header and can return `426 Upgrade Required` below a minimum version. The client handles that by showing a "please update" screen. Store builds link to their store page; direct desktop builds start the in-app updater.

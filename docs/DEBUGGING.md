@@ -5,7 +5,7 @@ Debuggability is the main reason chainsaw exists. Everything here gets built int
 ## Principles
 
 1. **Every event can be traced across systems.** A user, a request, a build and a session each have an ID, and those IDs appear everywhere: logs, PostHog, error reports, the admin dashboard.
-2. **Know exactly which code is running.** Every client and server reports `APP_ENV`, `APP_VERSION`, `GIT_SHA` and `platform`.
+2. **Know exactly which code is running.** Every client and server reports `APP_ENV`, `APP_VERSION`, `GIT_SHA`, `platform` and `DISTRIBUTION_CHANNEL`. The same version can behave differently in a sandboxed store build and a direct build.
 3. **Reproduce before fixing.** A bug becomes a failing test first, then gets fixed.
 4. **Local mirrors production.** Real Postgres, real email flow (caught by Mailpit), same migrations, realistic seed data.
 5. **Fail loudly at startup, not quietly at runtime.** Env config is validated by Zod when the process boots.
@@ -20,6 +20,7 @@ Debuggability is the main reason chainsaw exists. Everything here gets built int
 | `requestId` | Client, per request (`x-request-id`) | API logs, error responses, PostHog exceptions |
 | `sessionId` | PostHog SDK | Session replay, events, exceptions |
 | `GIT_SHA` / `APP_VERSION` | CI at build time | Every event, every error, `/health` |
+| `DISTRIBUTION_CHANNEL` | CI at build time (`mac-direct`, `windows-store`, …) | Every event, every error, `x-app-channel` header |
 
 Rule: call `posthog.identify(userId)` right after login, and `posthog.reset()` on logout. Without this, nothing else connects.
 
@@ -62,7 +63,7 @@ Gate risky features behind PostHog feature flags. A flag can turn off a broken f
 
 1. **Get an ID.** Error code, `requestId`, user email, or the "Copy diagnostics" output.
 2. **Find the trace.** Admin → user → recent errors / PostHog person → replay of the session. Logs filtered by `requestId`.
-3. **Identify the build.** Check `APP_VERSION` / `GIT_SHA` on the event. Is the bug already fixed in a newer build?
+3. **Identify the build.** Check `APP_VERSION` / `GIT_SHA` / `DISTRIBUTION_CHANNEL` on the event. Is the bug already fixed in a newer build? Is it only in one channel (sandbox, signing, updater)?
 4. **Stop the damage if needed.** Turn off the feature flag, or ship an EAS Update / web deploy hotfix.
 5. **Reproduce locally.** Seed or copy the relevant state. Write a **failing test** (Vitest/Supertest for API logic, Playwright for web flows, Maestro for mobile flows).
 6. **Fix, then watch the test pass.**

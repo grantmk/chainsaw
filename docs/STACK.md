@@ -12,6 +12,9 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Repo | pnpm workspaces + Turborepo monorepo | 🟡 | [0001](decisions/0001-typescript-monorepo.md) |
 | App client (iOS, Android, Web) | Expo (React Native) + Expo Router | 🟡 | [0002](decisions/0002-app-client-expo-plus-tauri.md) |
 | App client (macOS, Windows) | Tauri 2 shell around the Expo web build | 🟡 | [0002](decisions/0002-app-client-expo-plus-tauri.md) |
+| Delivery channels | App Store, Google Play, Mac App Store, Microsoft Store, signed Mac + Windows downloads from our website | ✅ | [0010](decisions/0010-desktop-direct-distribution.md) |
+| Desktop auto-update | Tauri updater, one feed per channel (direct builds + Windows Store; not Mac App Store) | ✅ | [0010](decisions/0010-desktop-direct-distribution.md) |
+| Desktop code signing | macOS: Developer ID + notarization (direct), App Store certs (store). Windows: Azure Artifact Signing or OV cert | ✅ | [0010](decisions/0010-desktop-direct-distribution.md) |
 | Backend runtime | Node.js (Active LTS, pinned in `.nvmrc`) + Express 5 | ✅ | [0003](decisions/0003-backend-express-postgres-drizzle.md) |
 | Database | PostgreSQL + Drizzle ORM / drizzle-kit migrations | ✅ Postgres · 🟡 Drizzle | [0003](decisions/0003-backend-express-postgres-drizzle.md) |
 | API contract | REST + shared Zod schemas, OpenAPI generated from them | 🟡 | [0003](decisions/0003-backend-express-postgres-drizzle.md) |
@@ -24,7 +27,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Hosting | **Single VPS**: Docker Compose runs API, worker, Postgres; Caddy handles HTTPS and serves static sites | ✅ | [0008](decisions/0008-hosting.md) |
 | Deploys | GitHub Actions → image in GHCR (tagged by git sha) → SSH → `docker compose up -d` | ✅ | [0008](decisions/0008-hosting.md) |
 | Backups | Nightly `pg_dump` to S3 + VPS provider snapshots; monthly restore drill | ✅ | [0008](decisions/0008-hosting.md) |
-| Windows Store installers | S3 bucket, one fixed path per version (not on the VPS) | ✅ | [0009](decisions/0009-windows-installers-on-s3.md) |
+| Desktop downloads + update feeds | S3 behind `downloads.<domain>`, one fixed path per version (not on the VPS) | ✅ | [0009](decisions/0009-windows-installers-on-s3.md), [0010](decisions/0010-desktop-direct-distribution.md) |
 | CI/CD | GitHub Actions + EAS Build/Submit/Update (mobile) + tauri-action (desktop) | 🟡 | [PUBLISHING](PUBLISHING.md) |
 
 ## App client detail

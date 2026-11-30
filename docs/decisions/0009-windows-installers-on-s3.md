@@ -1,6 +1,6 @@
 # 0009. Windows Store installers hosted on S3, not the VPS
 
-- **Status:** Accepted (amends the "Desktop installers" row of [0008](0008-hosting.md))
+- **Status:** Accepted (amends the "Desktop installers" row of [0008](0008-hosting.md); extended by [0010](0010-desktop-direct-distribution.md))
 - **Date:** 2026-11-30
 
 ## Context

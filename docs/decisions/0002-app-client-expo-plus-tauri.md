@@ -20,7 +20,7 @@ The two real candidates were **Flutter** and **React Native via Expo**.
 
 ## Decision
 - **Expo (React Native) + Expo Router** is the single UI codebase, shipping natively to **iOS and Android** and as a static **web** app.
-- **Tauri 2** is a thin desktop shell (`apps/desktop`) that **bundles the Expo web build** and ships it to the **Mac App Store** and **Microsoft Store**. Tauri uses the OS webview (small binaries, not a bundled Chromium) and has official guides for both stores.
+- **Tauri 2** is a thin desktop shell (`apps/desktop`) that **bundles the Expo web build** and ships it to the **Mac App Store** and **Microsoft Store**, and as **signed direct downloads** with a built-in auto-updater ([0010](0010-desktop-direct-distribution.md)). Tauri uses the OS webview (small binaries, not a bundled Chromium) and has official guides for both stores.
 - The **marketing site** is separate (**Astro**): static, fast and SEO-friendly, which the app's web build doesn't need to be.
 
 ## Alternatives considered

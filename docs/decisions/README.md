@@ -13,6 +13,7 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0007](0007-admin-dashboard.md) | Admin dashboard: custom React + Vite | Proposed |
 | [0008](0008-hosting.md) | Hosting: a single VPS (Docker Compose + Caddy) to start | Accepted |
 | [0009](0009-windows-installers-on-s3.md) | Windows Store installers hosted on S3, not the VPS | Accepted |
+| [0010](0010-desktop-direct-distribution.md) | Desktop: store builds plus signed direct downloads, Tauri updater, S3 downloads | Accepted |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

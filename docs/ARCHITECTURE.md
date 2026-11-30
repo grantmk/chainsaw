@@ -8,8 +8,8 @@ flowchart LR
     IOS[iOS app<br/>Expo]
     AND[Android app<br/>Expo]
     WEB[Web app<br/>Expo web export]
-    MAC[macOS app<br/>Tauri + web build]
-    WIN[Windows app<br/>Tauri + web build]
+    MAC[macOS app<br/>Tauri · store + direct]
+    WIN[Windows app<br/>Tauri · store + direct]
     ADM[Admin dashboard<br/>React + Vite]
     SITE[Marketing site<br/>Astro]
   end
@@ -28,6 +28,7 @@ flowchart LR
     PH[PostHog<br/>analytics · replay · flags · errors]
     EAS[Expo EAS<br/>build · submit · update]
     S3[(AWS S3<br/>backups)]
+    DL[(S3 + CloudFront<br/>downloads.domain<br/>installers · update feeds)]
   end
 
   IOS & AND & WEB & MAC & WIN -->|REST + session| CADDY
@@ -37,6 +38,8 @@ flowchart LR
   API --> DB
   BAK --> DB
   BAK --> S3
+  MAC & WIN -.->|auto-update| DL
+  SITE -.->|download links| DL
   JOBS --> DB
   JOBS --> SES
   SES --> SNS -->|webhook| API
@@ -61,7 +64,7 @@ See [DEBUGGING.md](DEBUGGING.md) for how this trace is used.
 chainsaw/
 ├── apps/
 │   ├── app/            # Expo app → iOS, Android, Web (one codebase)
-│   ├── desktop/        # Tauri 2 shell; bundles apps/app's web export → macOS, Windows
+│   ├── desktop/        # Tauri 2 shell; bundles apps/app's web export → macOS, Windows (store + direct overlay configs)
 │   ├── api/            # Express API + job worker (two entrypoints, same code)
 │   ├── admin/          # React + Vite admin dashboard
 │   └── site/           # Astro marketing site
@@ -119,6 +122,22 @@ The Expo `app.config.ts`, `tauri.conf.json` (generated), the Astro site, the ema
 4. Fill `.env` from `.env.example`. Run `pnpm dev`.
 5. Build app-specific features. Keep general improvements generic so they can go back upstream to chainsaw.
 
+## Distribution channels
+
+Each build bakes in a `DISTRIBUTION_CHANNEL`. It's attached to every analytics event, error and API request (`x-app-channel`), and it decides channel-specific behaviour (updater on/off, where "please update" points, payment path).
+
+| `DISTRIBUTION_CHANNEL` | Platform | Package | Updates |
+| --- | --- | --- | --- |
+| `ios-app-store` | iOS | EAS build | App Store + EAS Update |
+| `google-play` | Android | EAS build (AAB) | Play + EAS Update |
+| `mac-app-store` | macOS | Tauri `.pkg`, sandboxed | Mac App Store |
+| `mac-direct` | macOS | Tauri `.dmg`, Developer ID, notarized | Tauri updater |
+| `windows-store` | Windows | Tauri NSIS `.exe`, offline WebView2 | Tauri updater |
+| `windows-direct` | Windows | Tauri NSIS `.exe`, signed | Tauri updater |
+| `web` | Browser | Expo web export | Every deploy |
+
+Details: [PUBLISHING.md](PUBLISHING.md), [ADR 0010](decisions/0010-desktop-direct-distribution.md).
+
 ## Environments
 
 | Env | API | Database | Mobile channel | Purpose |
@@ -129,4 +148,4 @@ The Expo `app.config.ts`, `tauri.conf.json` (generated), the Astro site, the ema
 
 All server-side pieces run on **one VPS** ([ADR 0008](decisions/0008-hosting.md)). Staging and production are separate Compose projects with memory limits, so staging can't starve production.
 
-Each build embeds `APP_ENV`, `APP_VERSION` and `GIT_SHA`. These go out with every analytics event and error. The API's `GET /health` returns the same three, so you can always tell which code you're looking at.
+Each build embeds `APP_ENV`, `APP_VERSION`, `GIT_SHA` and `DISTRIBUTION_CHANNEL`. These go out with every analytics event and error. The API's `GET /health` returns the same three, so you can always tell which code you're looking at.

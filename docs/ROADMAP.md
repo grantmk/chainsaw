@@ -54,7 +54,16 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] External uptime check on `/health`; disk/CPU/memory alerts
 - [ ] Source map + native symbol upload to PostHog
 - [ ] `pnpm chainsaw:init` script for starting a new app
-- [ ] An interactive setup guide for the human-only steps (store accounts, certificates, DNS, SES production access)
+
+## Phase 7: Agent-driven provisioning ([PROVISIONING.md](PROVISIONING.md), [ADR 0012](decisions/0012-agent-driven-provisioning.md))
+_Build alongside phases 2–6: each phase's infrastructure becomes a provisioning step as soon as it exists._
+- [ ] Choose the secrets manager; define the bootstrap key list and the names they're stored under
+- [ ] `tools/chainsaw` CLI skeleton: step model (needs / produces / kind / gate), plan vs apply, resume, audit log
+- [ ] Pulumi project (state in R2) for Cloudflare, VPS, AWS SES/SNS/IAM, GitHub
+- [ ] Ensure-steps: PostHog projects, EAS project + credentials, App Store Connect (bundle IDs, certs, profiles, metadata, TestFlight), Play (listing, tracks, data safety), Partner Center (submission updates)
+- [ ] Human-step handling: exact instructions + drafted answers (privacy labels, data safety, content rating) + check through the API + resume
+- [ ] Mint scoped credentials and sync to GitHub/EAS/VPS; post-setup "rotate these bootstrap keys" report
+- [ ] Dry-run against a throwaway test app end to end
 
 ## Optional modules (add when an app needs them)
 - Push notifications (expo-notifications + a backend sender)
@@ -72,4 +81,6 @@ How the template gets built, in order. Each phase ends with something that runs.
 | 4 | Is the Tauri desktop experience good enough, or does an app need truly native desktop? ([ADR 0002](decisions/0002-app-client-expo-plus-tauri.md)) | Tauri; decide per app |
 | 5 | PostHog US vs EU cloud | Pick based on where most users are |
 | 6 | Windows signing route: Azure Artifact Signing (needs an organization, or an individual in USA/Canada) or an OV certificate | Artifact Signing if eligible |
+| 8 | Secrets manager for bootstrap keys ([ADR 0012](decisions/0012-agent-driven-provisioning.md)) | 1Password (service account + `op run`) |
+| 9 | Pulumi (TypeScript) vs OpenTofu for infrastructure | Pulumi, to keep one language |
 | 7 | Is there still a public **web app** (`app.<domain>`)? It's not in the delivery-channel list | Keep it until decided |

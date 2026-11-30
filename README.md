@@ -4,6 +4,8 @@ A reusable starter repo for building an app, debugging it, and shipping it throu
 
 Each new app starts as a copy of chainsaw. The repo handles the parts every app repeats (auth, email, analytics, crash reporting, admin, CI, store submission), so the work goes into what makes the app different.
 
+**The core idea:** you give an AI agent high-privilege API keys for every service, and it **sets up everything an API allows**: Cloudflare, the VPS, SES, GitHub, PostHog, Expo, App Store Connect, Google Play, Microsoft Partner Center. Where no API exists (accounts, legal and payment details, a few store forms), it prepares everything, tells you exactly what to do, checks the result, and carries on. See [docs/PROVISIONING.md](docs/PROVISIONING.md).
+
 > **Status:** stack defined, not built yet. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## The stack in one breath
@@ -23,6 +25,7 @@ Full detail: **[docs/STACK.md](docs/STACK.md)**
 | --- | --- |
 | [docs/STACK.md](docs/STACK.md) | What each layer uses, and the status of each choice. **Start here.** |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the pieces connect, the repo layout, environments, and how to start a new app from chainsaw |
+| [docs/PROVISIONING.md](docs/PROVISIONING.md) | What the agent automates per service, which keys it needs, what stays human, and the security guardrails |
 | [docs/DEBUGGING.md](docs/DEBUGGING.md) | The debugging tools built in from day one, and the playbook for a bug report |
 | [docs/PUBLISHING.md](docs/PUBLISHING.md) | Accounts, signing and store requirements per target, with a release checklist |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Build order and open decisions |

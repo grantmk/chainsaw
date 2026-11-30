@@ -15,6 +15,7 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0009](0009-windows-installers-on-s3.md) | Windows Store installers hosted on S3, not the VPS | Superseded by 0011 |
 | [0010](0010-desktop-direct-distribution.md) | Desktop: store builds plus signed direct downloads, Tauri updater, one feed per channel | Accepted (hosting superseded by 0011) |
 | [0011](0011-cloudflare-r2-instead-of-s3.md) | Cloudflare R2 instead of Amazon S3 for downloads and backups | Accepted |
+| [0012](0012-agent-driven-provisioning.md) | Agent-driven provisioning from high-privilege bootstrap keys | Accepted (guardrails), Proposed (tooling) |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

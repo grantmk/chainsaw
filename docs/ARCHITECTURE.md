@@ -82,6 +82,8 @@ chainsaw/
 │   ├── Caddyfile                 # Subdomain routing + static sites
 │   └── vps/                      # Provisioning/hardening, backup + restore scripts
 ├── .github/workflows/  # CI, release pipelines
+├── tools/
+│   └── chainsaw/       # Provisioning CLI: `chainsaw provision` (orchestrates Pulumi + store/EAS/PostHog API steps)
 ├── chainsaw.config.ts  # App identity: name, slug, bundle IDs, domains, colours
 ├── docs/               # You are here
 └── CLAUDE.md           # Rules for AI agents working in this repo
@@ -119,8 +121,9 @@ The Expo `app.config.ts`, `tauri.conf.json` (generated), the Astro site, the ema
 1. Create the new repo from chainsaw (GitHub template, or clone and re-point `origin`).
 2. Keep chainsaw as a git remote named `upstream`, so later improvements can be merged with `git fetch upstream && git merge upstream/main`.
 3. Edit `chainsaw.config.ts`, then run the init script (planned: `pnpm chainsaw:init`). It regenerates native config and checks the identifiers.
-4. Fill `.env` from `.env.example`. Run `pnpm dev`.
-5. Build app-specific features. Keep general improvements generic so they can go back upstream to chainsaw.
+4. Have the agent run `pnpm chainsaw provision --env staging` (then `production`) with the bootstrap keys available from the secrets manager. It sets up every service and walks you through the human-only steps ([PROVISIONING.md](PROVISIONING.md)).
+5. Run `pnpm dev` locally (local dev needs no cloud keys: Postgres and Mailpit run in Docker).
+6. Build app-specific features. Keep general improvements generic so they can go back upstream to chainsaw.
 
 ## Distribution channels
 

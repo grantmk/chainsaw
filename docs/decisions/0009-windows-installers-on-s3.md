@@ -1,6 +1,6 @@
 # 0009. Windows Store installers hosted on S3, not the VPS
 
-- **Status:** Accepted (amends the "Desktop installers" row of [0008](0008-hosting.md); extended by [0010](0010-desktop-direct-distribution.md))
+- **Status:** Superseded by [0011](0011-cloudflare-r2-instead-of-s3.md) (storage moved from S3 to Cloudflare R2; "not on the VPS" still stands). Originally amended [0008](0008-hosting.md); extended by [0010](0010-desktop-direct-distribution.md)
 - **Date:** 2026-11-30
 
 ## Context

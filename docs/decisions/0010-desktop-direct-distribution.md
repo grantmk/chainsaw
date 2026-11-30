@@ -1,6 +1,6 @@
 # 0010. Desktop: store builds plus signed direct downloads from our website
 
-- **Status:** Accepted (extends [0009](0009-windows-installers-on-s3.md) from Windows Store installers to all desktop downloads and update files)
+- **Status:** Accepted (extends [0009](0009-windows-installers-on-s3.md) from Windows Store installers to all desktop downloads and update files). Hosting section superseded by [0011](0011-cloudflare-r2-instead-of-s3.md): Cloudflare R2 + custom domain instead of S3 + CloudFront; same layout
 - **Date:** 2026-11-30
 
 ## Context

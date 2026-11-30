@@ -26,8 +26,8 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Marketing website | Astro (static, SEO-friendly) + Tailwind | 🟡 | [0002](decisions/0002-app-client-expo-plus-tauri.md) |
 | Hosting | **Single VPS**: Docker Compose runs API, worker, Postgres; Caddy handles HTTPS and serves static sites | ✅ | [0008](decisions/0008-hosting.md) |
 | Deploys | GitHub Actions → image in GHCR (tagged by git sha) → SSH → `docker compose up -d` | ✅ | [0008](decisions/0008-hosting.md) |
-| Backups | Nightly `pg_dump` to S3 + VPS provider snapshots; monthly restore drill | ✅ | [0008](decisions/0008-hosting.md) |
-| Desktop downloads + update feeds | S3 behind `downloads.<domain>`, one fixed path per version (not on the VPS) | ✅ | [0009](decisions/0009-windows-installers-on-s3.md), [0010](decisions/0010-desktop-direct-distribution.md) |
+| Backups | Nightly `pg_dump` to a private **Cloudflare R2** bucket + VPS provider snapshots; monthly restore drill | ✅ | [0008](decisions/0008-hosting.md), [0011](decisions/0011-cloudflare-r2-instead-of-s3.md) |
+| Desktop downloads + update feeds | Public **Cloudflare R2** bucket on `downloads.<domain>`, one locked path per version (not on the VPS) | ✅ | [0010](decisions/0010-desktop-direct-distribution.md), [0011](decisions/0011-cloudflare-r2-instead-of-s3.md) |
 | CI/CD | GitHub Actions + EAS Build/Submit/Update (mobile) + tauri-action (desktop) | 🟡 | [PUBLISHING](PUBLISHING.md) |
 
 ## App client detail
@@ -69,4 +69,4 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 
 ## Accounts this stack needs
 
-Apple Developer Program, Google Play Console, Microsoft Partner Center, AWS (SES, plus SNS for bounces), PostHog, Expo (EAS), GitHub, a VPS provider, and a domain/DNS provider (Cloudflare recommended). See [PUBLISHING.md](PUBLISHING.md) for each one.
+Apple Developer Program, Google Play Console, Microsoft Partner Center, AWS (SES + SNS only), Cloudflare (DNS + R2), PostHog, Expo (EAS), GitHub, and a VPS provider. See [PUBLISHING.md](PUBLISHING.md) for each one.

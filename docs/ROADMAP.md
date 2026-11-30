@@ -44,12 +44,13 @@ How the template gets built, in order. Each phase ends with something that runs.
 
 ## Phase 6: Release pipelines
 - [ ] EAS Build/Submit/Update profiles (development, preview, production)
-- [ ] Desktop release workflows: macOS runner (App Store `.pkg` + Developer ID notarized `.dmg`), Windows runner (Store + direct signed `.exe`), upload to S3, then publish update feeds
+- [ ] Desktop release workflows: macOS runner (App Store `.pkg` + Developer ID notarized `.dmg`), Windows runner (Store + direct signed `.exe`), upload to R2, then publish update feeds
 - [ ] VPS provisioning + hardening script (deploy user, SSH keys only, ufw, unattended upgrades, Docker)
 - [ ] `docker-compose.prod.yml` + Caddyfile; staging and production Compose projects
 - [ ] Deploy workflow: build image → GHCR (sha tag) → SSH → migrate → `compose up -d`; rollback by sha
 - [ ] Static site deploys (web app, admin, marketing) to the VPS
-- [ ] Nightly `pg_dump` → S3, provider snapshots on, restore-drill script
+- [ ] R2 buckets (`downloads` public on `downloads.<domain>` with bucket locks on version folders; `backups` private with 30-day lifecycle) + scoped API tokens
+- [ ] Nightly `pg_dump` → R2, provider snapshots on, restore-drill script
 - [ ] External uptime check on `/health`; disk/CPU/memory alerts
 - [ ] Source map + native symbol upload to PostHog
 - [ ] `pnpm chainsaw:init` script for starting a new app
@@ -58,7 +59,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 ## Optional modules (add when an app needs them)
 - Push notifications (expo-notifications + a backend sender)
 - Payments: RevenueCat for in-app purchases on iOS/Android/Mac/Windows; Stripe for web. Apple/Google require their own in-app purchase systems for digital goods.
-- File uploads (S3 + presigned URLs)
+- File uploads (Cloudflare R2 + presigned URLs, via the S3-compatible API)
 - i18n
 - Realtime (WebSockets / SSE)
 

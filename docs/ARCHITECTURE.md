@@ -27,8 +27,8 @@ flowchart LR
     SNS[AWS SNS<br/>bounces/complaints]
     PH[PostHog<br/>analytics · replay · flags · errors]
     EAS[Expo EAS<br/>build · submit · update]
-    S3[(AWS S3<br/>backups)]
-    DL[(S3 + CloudFront<br/>downloads.domain<br/>installers · update feeds)]
+    BKT[(Cloudflare R2<br/>private · backups)]
+    DL[(Cloudflare R2<br/>public · downloads.domain<br/>installers · update feeds)]
   end
 
   IOS & AND & WEB & MAC & WIN -->|REST + session| CADDY
@@ -37,7 +37,7 @@ flowchart LR
   CADDY -.->|serves static builds of| WEB & ADM & SITE
   API --> DB
   BAK --> DB
-  BAK --> S3
+  BAK --> BKT
   MAC & WIN -.->|auto-update| DL
   SITE -.->|download links| DL
   JOBS --> DB
@@ -144,7 +144,7 @@ Details: [PUBLISHING.md](PUBLISHING.md), [ADR 0010](decisions/0010-desktop-direc
 | --- | --- | --- | --- | --- |
 | `local` | `localhost:3000` | Docker Postgres | dev client | Day-to-day work; Mailpit catches all email |
 | `staging` | `api-staging.<domain>` | Separate Postgres container, same VPS (second Compose project) | EAS `preview` channel | TestFlight / internal testing / store review builds can point here |
-| `production` | `api.<domain>` | Postgres container on the VPS; nightly backups to S3 | EAS `production` channel | Real users |
+| `production` | `api.<domain>` | Postgres container on the VPS; nightly backups to Cloudflare R2 | EAS `production` channel | Real users |
 
 All server-side pieces run on **one VPS** ([ADR 0008](decisions/0008-hosting.md)). Staging and production are separate Compose projects with memory limits, so staging can't starve production.
 

@@ -24,10 +24,11 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 | Microsoft Partner Center | Microsoft Store | Check current fee | Register the app as an EXE/MSI app |
 | Windows code signing | Direct + Store Windows installers | ~$10/mo (Azure Artifact Signing) or OV cert (~$150–500/yr) | Artifact Signing: organizations, or individuals in USA/Canada only. Otherwise an OV certificate. EV no longer skips SmartScreen, so don't pay for it |
 | Expo (EAS) | Cloud builds, submit, OTA updates | Free tier → paid | Builds iOS without owning a Mac |
-| AWS | SES (+ SNS), S3 (backups, desktop downloads + update feeds), CloudFront | Pay per use | SES starts in sandbox mode; request production access early (takes days) |
+| AWS | SES (+ SNS) only | Pay per use | SES starts in sandbox mode; request production access early (takes days) |
+| Cloudflare | DNS + R2 (backups, desktop downloads + update feeds) | R2 free tier, then pay per GB stored; **no download fees** | Protect with hardware-key 2FA: it holds DNS, downloads and backups ([ADR 0011](decisions/0011-cloudflare-r2-instead-of-s3.md)) |
 | PostHog | Analytics, errors | Generous free tier | Use EU or US cloud depending on where your users are (affects GDPR) |
 | VPS provider | API, worker, Postgres, static sites | ~$10–40/mo | One server to start ([ADR 0008](decisions/0008-hosting.md)) |
-| Domain + DNS | Everything | ~$10–20/yr | Cloudflare recommended. SES needs DKIM, SPF and DMARC records |
+| Domain | Everything | ~$10–20/yr | DNS on Cloudflare. SES needs DKIM, SPF and DMARC records |
 
 ## Requirements every target shares
 
@@ -69,7 +70,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 - **Build:** same macOS runner, base config → universal `.dmg`.
 - **Signing:** **Developer ID Application** certificate (not the App Store certificates) + hardened runtime.
 - **Notarization:** submit to Apple's notary service (Tauri does this when `APPLE_API_KEY`/`APPLE_API_ISSUER` credentials are set; use an App Store Connect API key, not an Apple ID password), then staple the ticket. Un-notarized apps are blocked by Gatekeeper.
-- **Hosting:** `downloads.<domain>/mac/<version>/…dmg` on S3 ([ADR 0010](decisions/0010-desktop-direct-distribution.md)).
+- **Hosting:** `downloads.<domain>/mac/<version>/…dmg` on Cloudflare R2 ([ADR 0010](decisions/0010-desktop-direct-distribution.md), [ADR 0011](decisions/0011-cloudflare-r2-instead-of-s3.md)).
 - **Updates:** Tauri updater reads `updates/mac-direct/latest.json`. Every update file is signed with the Tauri updater key.
 - **Gotchas:** keep entitlements close to the sandboxed store build so both behave the same. Test the downloaded DMG on a clean Mac (or a fresh user account) before announcing: quarantine/Gatekeeper behaviour only shows up on a real download.
 
@@ -81,15 +82,15 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
   - The WebView2 install mode must be **offline** (embedded) for Store builds.
   - The installer must support **silent install** (NSIS: `/S`).
   - Code-sign the installer (see Windows code signing in the accounts table).
-- **Hosting the installer:** the Store doesn't host EXE/MSI files. It downloads yours from the URL you submit on every install. Upload each signed installer to S3 at a per-version path that never changes ([ADR 0009](decisions/0009-windows-installers-on-s3.md)). A new version means a new URL and a resubmission.
+- **Hosting the installer:** the Store doesn't host EXE/MSI files. It downloads yours from the URL you submit on every install. Upload each signed installer to the R2 downloads bucket at a per-version path that never changes (bucket-locked; [ADR 0011](decisions/0011-cloudflare-r2-instead-of-s3.md)). A new version means a new URL and a resubmission.
 - **Updates:** Microsoft's current guidance is that the Store **does not** update EXE/MSI apps for existing users; the app must update itself. So this flavour runs the Tauri updater against its **own** feed, `updates/windows-store/latest.json`. (Microsoft announced Store-delivered Win32 updates in 2025; re-check if that has shipped.)
-- **Gotchas:** don't serve installers from the VPS (an outage would break Store installs), and don't use GitHub Releases on a private repo (files need a login).
+- **Gotchas:** don't serve installers from the VPS (an outage would break Store installs), don't use GitHub Releases on a private repo (files need a login), and never use R2's rate-limited `r2.dev` URL; always use `downloads.<domain>`.
 
 ## Windows (direct download from our website)
 
 - **Build:** same Windows runner, base config → NSIS `.exe` (WebView2 via the small download bootstrapper).
 - **Signing:** Authenticode, with Azure Artifact Signing or an OV certificate.
-- **Hosting:** `downloads.<domain>/windows/<version>/…exe` on S3.
+- **Hosting:** `downloads.<domain>/windows/<version>/…exe` on Cloudflare R2 (the same file the Store listing points to).
 - **Updates:** Tauri updater reads `updates/windows-direct/latest.json`.
 - **Gotchas:** **SmartScreen shows "Windows protected your PC" on new downloads for the first few weeks** while reputation builds, even when signed. That's expected; say so on the download page. Reputation is tied to the signing identity, so don't change certificates casually.
 
@@ -115,7 +116,7 @@ All three are static builds, copied to the VPS by the deploy workflow and served
 5. [ ] Build all targets in CI (iOS, Android, `mac-app-store`, `mac-direct`, `windows-store`, `windows-direct`). Confirm source maps and native symbols were uploaded, the Mac DMG is notarized, and Windows installers are signed.
 6. [ ] Run production DB migrations (backwards-compatible: expand first, contract in a later release, because old app versions stay installed for months).
 7. [ ] Deploy the API (new image on the VPS), then web/admin, then submit to the stores. Rollback = redeploy the previous sha.
-8. [ ] Publish desktop update feeds (`updates/*/latest.json`) last, after all files are on S3. Windows Store: submit the new installer URL in Partner Center.
+8. [ ] Publish desktop update feeds (`updates/*/latest.json`) last, after all files are on R2. Windows Store: submit the new installer URL in Partner Center.
 9. [ ] Watch the PostHog errors dashboard filtered by the new version (and by `channel`) for 24–48h.
 10. [ ] Tag the release in git (`vX.Y.Z`), write release notes.
 

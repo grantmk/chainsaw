@@ -1,0 +1,37 @@
+# Architecture Decision Records
+
+Each significant choice gets a short record: the context, the decision, what was rejected, and the consequences. The aim is that, months from now, you (or an agent) can see *why* without re-arguing it.
+
+| # | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-typescript-monorepo.md) | TypeScript monorepo (pnpm + Turborepo) | Proposed |
+| [0002](0002-app-client-expo-plus-tauri.md) | App client: Expo for mobile + web, Tauri for desktop stores | Proposed |
+| [0003](0003-backend-express-postgres-drizzle.md) | Backend: Express + Postgres + Drizzle, REST with shared Zod schemas | Accepted (Express/Postgres), Proposed (Drizzle) |
+| [0004](0004-auth-better-auth.md) | Auth: Better Auth | Proposed |
+| [0005](0005-email-amazon-ses.md) | Email: Amazon SES + React Email | Accepted (SES) |
+| [0006](0006-analytics-and-errors-posthog.md) | Analytics + error tracking: PostHog | Accepted (analytics), Proposed (errors) |
+| [0007](0007-admin-dashboard.md) | Admin dashboard: custom React + Vite | Proposed |
+| [0008](0008-hosting.md) | Hosting | Open |
+
+**Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
+
+## Template
+
+```markdown
+# NNNN. Title
+
+- **Status:** Proposed | Accepted | Superseded by NNNN
+- **Date:** YYYY-MM-DD
+
+## Context
+What problem, what constraints.
+
+## Decision
+What we're doing.
+
+## Alternatives considered
+What else, and why not.
+
+## Consequences
+What gets easier, what gets harder, what to watch.
+```

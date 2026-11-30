@@ -1,2 +1,28 @@
 # chainsaw
-Get your app on android, iOS, windows, Mac, web + marketing website in a single starter repo
+
+A reusable starter repo for building an app, debugging it, and shipping it to **iOS, Android, macOS (Mac App Store), Windows (Microsoft Store), and the web**. It also includes the backend, an admin dashboard, and a marketing website.
+
+Each new app starts as a copy of chainsaw. The repo handles the parts every app repeats (auth, email, analytics, crash reporting, admin, CI, store submission), so the work goes into what makes the app different.
+
+> **Status:** stack defined, not built yet. See [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## The stack in one breath
+
+TypeScript everywhere, in one pnpm + Turborepo monorepo.
+**Expo (React Native)** builds iOS, Android and web. **Tauri** wraps the web build for the Mac App Store and the Microsoft Store.
+**Node.js + Express + PostgreSQL (Drizzle)** run the backend, with **Better Auth** for sign-in and **Amazon SES** for email.
+**PostHog** covers product analytics, session replay, feature flags and error/crash tracking.
+The admin dashboard is **React + Vite**. The marketing site is **Astro**.
+
+Full detail: **[docs/STACK.md](docs/STACK.md)**
+
+## Documentation map
+
+| Doc | What it answers |
+| --- | --- |
+| [docs/STACK.md](docs/STACK.md) | What each layer uses, and the status of each choice. **Start here.** |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the pieces connect, the repo layout, environments, and how to start a new app from chainsaw |
+| [docs/DEBUGGING.md](docs/DEBUGGING.md) | The debugging tools built in from day one, and the playbook for a bug report |
+| [docs/PUBLISHING.md](docs/PUBLISHING.md) | Accounts, signing and store requirements per target, with a release checklist |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Build order and open decisions |
+| [docs/decisions/](docs/decisions/) | Architecture Decision Records (ADRs): why each choice was made and what was rejected |

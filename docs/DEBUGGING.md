@@ -1,0 +1,82 @@
+# Debugging
+
+Debuggability is the main reason chainsaw exists. Everything here gets built into the template from day one, so it isn't bolted on later during a production incident.
+
+## Principles
+
+1. **Every event can be traced across systems.** A user, a request, a build and a session each have an ID, and those IDs appear everywhere: logs, PostHog, error reports, the admin dashboard.
+2. **Know exactly which code is running.** Every client and server reports `APP_ENV`, `APP_VERSION`, `GIT_SHA` and `platform`.
+3. **Reproduce before fixing.** A bug becomes a failing test first, then gets fixed.
+4. **Local mirrors production.** Real Postgres, real email flow (caught by Mailpit), same migrations, realistic seed data.
+5. **Fail loudly at startup, not quietly at runtime.** Env config is validated by Zod when the process boots.
+
+## Built-in debugging tools
+
+### IDs that tie everything together
+
+| ID | Created by | Appears in |
+| --- | --- | --- |
+| `userId` | API at signup | Logs, PostHog `distinct_id` (via `identify`), error reports, admin |
+| `requestId` | Client, per request (`x-request-id`) | API logs, error responses, PostHog exceptions |
+| `sessionId` | PostHog SDK | Session replay, events, exceptions |
+| `GIT_SHA` / `APP_VERSION` | CI at build time | Every event, every error, `/health` |
+
+Rule: call `posthog.identify(userId)` right after login, and `posthog.reset()` on logout. Without this, nothing else connects.
+
+### Server
+
+- **Structured logs (pino):** JSON in deployed environments, pretty-printed locally. Each request logs start and end with method, route, status, duration, `requestId` and `userId`.
+- **Error middleware:** one place turns thrown errors into `{ error, code, requestId }`. It reports unexpected errors (not 4xx validation errors) to PostHog with context.
+- **`GET /health`:** reports DB connectivity, version and git sha. Used by uptime checks and by you.
+- **VS Code `launch.json`:** attach the debugger to the API (`node --inspect`) and to Vitest.
+- **Seed scripts:** `pnpm db:seed` creates realistic users and data, including edge cases (empty account, huge account, banned user).
+- **Production data reproduction:** if the Postgres host supports branching (e.g. Neon), create a short-lived branch of production to reproduce data-dependent bugs. Treat it as production data (PII) and delete it afterwards.
+
+### Clients (app, desktop, admin)
+
+- **PostHog session replay:** see what the user did before the bug. Enabled on web and mobile; inputs masked by default.
+- **Error tracking with readable stack traces:** CI uploads source maps (JS) and native debug symbols (iOS dSYMs, Android R8/ProGuard mappings) for every build. Without them, stack traces are unreadable.
+- **Hidden debug menu** (only in non-production builds, or for admin users):
+  - current env, version, sha, `userId`, `sessionId`
+  - environment switcher (local / staging / production API)
+  - feature flag overrides
+  - recent network requests with their `requestId`s
+  - "Copy diagnostics" button (puts all of the above on the clipboard for bug reports)
+  - "Throw test error" and "Native test crash" buttons, to check the error pipeline end to end
+- **User-facing error codes:** error screens show a short code (derived from `requestId`). Users quote it, and you search for it.
+- **Dev tools:** React Native DevTools (Expo), the web inspector in Tauri dev builds, browser devtools for web/admin.
+
+### Admin dashboard
+
+- Look up a user by email or ID → see profile, sessions, recent errors, a link to their PostHog person page and replays.
+- Look up an error code / `requestId`.
+- **Impersonate user** (Better Auth admin plugin): see the app exactly as that user sees it. Every impersonation is recorded in an audit log.
+- Ban/unban, revoke sessions, resend verification email.
+
+### Feature flags and kill switches
+
+Gate risky features behind PostHog feature flags. A flag can turn off a broken feature in seconds, which beats waiting for app store review.
+
+## Playbook: from bug report to fix
+
+1. **Get an ID.** Error code, `requestId`, user email, or the "Copy diagnostics" output.
+2. **Find the trace.** Admin → user → recent errors / PostHog person → replay of the session. Logs filtered by `requestId`.
+3. **Identify the build.** Check `APP_VERSION` / `GIT_SHA` on the event. Is the bug already fixed in a newer build?
+4. **Stop the damage if needed.** Turn off the feature flag, or ship an EAS Update / web deploy hotfix.
+5. **Reproduce locally.** Seed or copy the relevant state. Write a **failing test** (Vitest/Supertest for API logic, Playwright for web flows, Maestro for mobile flows).
+6. **Fix, then watch the test pass.**
+7. **Ship and verify.** Watch PostHog for the error going quiet on the new version.
+8. **Record what you learned.** If this kind of bug could happen again, add a guard (validation, test, lint rule) and a line under "Known gotchas" below.
+
+## Testing pyramid
+
+| Layer | Tool | Runs |
+| --- | --- | --- |
+| Unit | Vitest | Every commit (CI) |
+| API integration | Vitest + Supertest + real Postgres (Docker) | Every commit (CI) |
+| Web / admin E2E | Playwright | Every PR |
+| Mobile E2E | Maestro (critical flows: sign up, sign in, core action, delete account) | Before each store release |
+
+## Known gotchas
+
+_Add entries here as they're found: symptom → cause → fix._

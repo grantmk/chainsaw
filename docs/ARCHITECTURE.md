@@ -1,0 +1,119 @@
+# Architecture
+
+## System diagram
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    IOS[iOS app<br/>Expo]
+    AND[Android app<br/>Expo]
+    WEB[Web app<br/>Expo web export]
+    MAC[macOS app<br/>Tauri + web build]
+    WIN[Windows app<br/>Tauri + web build]
+    ADM[Admin dashboard<br/>React + Vite]
+    SITE[Marketing site<br/>Astro]
+  end
+
+  subgraph Backend
+    API[API<br/>Node + Express]
+    JOBS[Job worker<br/>pg-boss]
+    DB[(PostgreSQL)]
+  end
+
+  subgraph SaaS
+    SES[Amazon SES]
+    SNS[AWS SNS<br/>bounces/complaints]
+    PH[PostHog<br/>analytics · replay · flags · errors]
+    EAS[Expo EAS<br/>build · submit · update]
+  end
+
+  IOS & AND & WEB & MAC & WIN -->|REST + session| API
+  ADM -->|REST, admin role| API
+  API --> DB
+  JOBS --> DB
+  JOBS --> SES
+  SES --> SNS -->|webhook| API
+  IOS & AND & WEB & MAC & WIN & ADM & SITE -.->|events, errors| PH
+  API -.->|server events, errors| PH
+```
+
+### How a request moves
+
+1. The client generates a `requestId` (UUID) and sends it as the `x-request-id` header.
+2. Express middleware attaches `requestId` and `userId` to the request logger. Every log line for that request carries both.
+3. Zod validates input against the schema in `packages/shared`. A failure returns `400` with field errors.
+4. If the handler throws, the error middleware logs it, reports it to PostHog with `requestId`, and returns `{ error, code, requestId }`.
+5. The client shows a short error code built from `requestId`. Support pastes that code into the admin dashboard (or into the logs) and finds the exact request.
+
+See [DEBUGGING.md](DEBUGGING.md) for how this trace is used.
+
+## Repo layout (target)
+
+```
+chainsaw/
+├── apps/
+│   ├── app/            # Expo app → iOS, Android, Web (one codebase)
+│   ├── desktop/        # Tauri 2 shell; bundles apps/app's web export → macOS, Windows
+│   ├── api/            # Express API + job worker (two entrypoints, same code)
+│   ├── admin/          # React + Vite admin dashboard
+│   └── site/           # Astro marketing site
+├── packages/
+│   ├── shared/         # Zod schemas, types, constants: the contract between client and server
+│   ├── api-client/     # Typed fetch client built on the shared schemas (used by app + admin)
+│   ├── db/             # Drizzle schema, migrations, seed scripts
+│   ├── emails/         # React Email templates
+│   ├── telemetry/      # Wrapper around PostHog: typed event names, identify, captureException
+│   ├── ui/             # (later) shared design tokens / NativeWind preset
+│   └── config/         # tsconfig, eslint, env schema helpers
+├── infra/
+│   └── docker-compose.yml   # Postgres + Mailpit for local dev
+├── .github/workflows/  # CI, release pipelines
+├── chainsaw.config.ts  # App identity: name, slug, bundle IDs, domains, colours
+├── docs/               # You are here
+└── CLAUDE.md           # Rules for AI agents working in this repo
+```
+
+### Dependency rules
+
+- `apps/*` may import from `packages/*`. Never import one app from another.
+  - Exception: `apps/desktop` consumes the *build output* of `apps/app`, not its source.
+- `packages/shared` depends on nothing internal. Everything else may depend on it.
+- Only `apps/api` (and its scripts) imports `packages/db`. Clients reach data through the API, never through the database directly. This includes the admin dashboard.
+
+## App identity: one config file
+
+Every name and identifier that differs from app to app lives in `chainsaw.config.ts`:
+
+```ts
+export default {
+  name: "My App",
+  slug: "my-app",
+  scheme: "myapp",                       // deep links: myapp://
+  bundleId: "com.example.myapp",         // iOS + macOS
+  androidPackage: "com.example.myapp",
+  windowsIdentity: "Example.MyApp",
+  domains: { site: "example.com", app: "app.example.com", api: "api.example.com", admin: "admin.example.com" },
+  emailFrom: "My App <hello@example.com>",
+  brand: { primary: "#...", background: "#..." },
+};
+```
+
+The Expo `app.config.ts`, `tauri.conf.json` (generated), the Astro site, the email templates and the API all read from it. Renaming an app means editing one file.
+
+## Starting a new app from chainsaw
+
+1. Create the new repo from chainsaw (GitHub template, or clone and re-point `origin`).
+2. Keep chainsaw as a git remote named `upstream`, so later improvements can be merged with `git fetch upstream && git merge upstream/main`.
+3. Edit `chainsaw.config.ts`, then run the init script (planned: `pnpm chainsaw:init`). It regenerates native config and checks the identifiers.
+4. Fill `.env` from `.env.example`. Run `pnpm dev`.
+5. Build app-specific features. Keep general improvements generic so they can go back upstream to chainsaw.
+
+## Environments
+
+| Env | API | Database | Mobile channel | Purpose |
+| --- | --- | --- | --- | --- |
+| `local` | `localhost:3000` | Docker Postgres | dev client | Day-to-day work; Mailpit catches all email |
+| `staging` | `api-staging.<domain>` | Separate managed DB | EAS `preview` channel | TestFlight / internal testing / store review builds can point here |
+| `production` | `api.<domain>` | Managed DB with backups + point-in-time restore | EAS `production` channel | Real users |
+
+Each build embeds `APP_ENV`, `APP_VERSION` and `GIT_SHA`. These go out with every analytics event and error. The API's `GET /health` returns the same three, so you can always tell which code you're looking at.

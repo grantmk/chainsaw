@@ -1,0 +1,63 @@
+# Roadmap
+
+How the template gets built, in order. Each phase ends with something that runs.
+
+## Phase 0: Define the stack ✅
+- [x] Stack, architecture, debugging, publishing docs and ADRs
+
+## Phase 1: Monorepo skeleton
+- [ ] pnpm workspaces + Turborepo, `.nvmrc`, shared tsconfig/lint/format
+- [ ] `chainsaw.config.ts` (app identity)
+- [ ] `infra/docker-compose.yml` (Postgres + Mailpit)
+- [ ] `packages/config` env schema; `.env.example`
+- [ ] GitHub Actions: install, lint, typecheck, test
+
+## Phase 2: Backend core
+- [ ] `apps/api`: Express 5, pino, requestId middleware, error middleware, `/health`
+- [ ] `packages/db`: Drizzle schema (users etc.), migrations, seed
+- [ ] Better Auth: email OTP, Sign in with Apple, Google; admin plugin
+- [ ] `packages/emails` + SES sender; Mailpit locally; SNS bounce webhook
+- [ ] pg-boss worker entrypoint
+- [ ] Account deletion endpoint (store requirement)
+- [ ] Integration tests against real Postgres
+
+## Phase 3: App client
+- [ ] `apps/app`: Expo + Expo Router + NativeWind + TanStack Query
+- [ ] `packages/api-client` + `packages/shared` schemas
+- [ ] Auth screens, settings, delete account, "please update" screen
+- [ ] `packages/telemetry`: PostHog init/identify/reset, error capture, version tagging
+- [ ] Hidden debug menu
+- [ ] Runs on iOS simulator, Android emulator, web
+
+## Phase 4: Desktop
+- [ ] `apps/desktop`: Tauri 2 shell bundling the Expo web export
+- [ ] Native menus, window state, deep links
+- [ ] Mac App Store sandbox entitlements; Microsoft Store config
+
+## Phase 5: Admin + marketing site
+- [ ] `apps/admin`: users table, user detail, impersonation, error lookup, generic table browser
+- [ ] `apps/site`: Astro landing page, privacy policy, terms, support page
+
+## Phase 6: Release pipelines
+- [ ] EAS Build/Submit/Update profiles (development, preview, production)
+- [ ] Desktop release workflows (macOS + Windows runners, signing secrets)
+- [ ] Web deploys; API deploy; migration step
+- [ ] Source map + native symbol upload to PostHog
+- [ ] `pnpm chainsaw:init` script for starting a new app
+- [ ] An interactive setup guide for the human-only steps (store accounts, certificates, DNS, SES production access)
+
+## Optional modules (add when an app needs them)
+- Push notifications (expo-notifications + a backend sender)
+- Payments: RevenueCat for in-app purchases on iOS/Android/Mac/Windows; Stripe for web. Apple/Google require their own in-app purchase systems for digital goods.
+- File uploads (S3 + presigned URLs)
+- i18n
+- Realtime (WebSockets / SSE)
+
+## Open decisions
+| # | Question | Default if no decision |
+| --- | --- | --- |
+| 1 | Hosting provider for API + Postgres ([ADR 0008](decisions/0008-hosting.md)) | Railway or Render + Neon; Cloudflare Pages for static |
+| 2 | ESLint + Prettier vs Biome | ESLint + Prettier (most compatible with Expo) |
+| 3 | Is PostHog's native crash coverage enough, or add Sentry? ([ADR 0006](decisions/0006-analytics-and-errors-posthog.md)) | PostHog only; re-check after the first release |
+| 4 | Is the Tauri desktop experience good enough, or does an app need truly native desktop? ([ADR 0002](decisions/0002-app-client-expo-plus-tauri.md)) | Tauri; decide per app |
+| 5 | PostHog US vs EU cloud | Pick based on where most users are |

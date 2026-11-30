@@ -1,0 +1,65 @@
+# Stack
+
+This file is the single source of truth for what chainsaw uses. Each row links to the ADR that explains why.
+
+**Status key:** ✅ Decided · 🟡 Proposed (default, still open to change) · ❓ Open (needs a decision)
+
+## Overview
+
+| Layer | Choice | Status | ADR |
+| --- | --- | --- | --- |
+| Language | TypeScript (strict) everywhere | 🟡 | [0001](decisions/0001-typescript-monorepo.md) |
+| Repo | pnpm workspaces + Turborepo monorepo | 🟡 | [0001](decisions/0001-typescript-monorepo.md) |
+| App client (iOS, Android, Web) | Expo (React Native) + Expo Router | 🟡 | [0002](decisions/0002-app-client-expo-plus-tauri.md) |
+| App client (macOS, Windows) | Tauri 2 shell around the Expo web build | 🟡 | [0002](decisions/0002-app-client-expo-plus-tauri.md) |
+| Backend runtime | Node.js (Active LTS, pinned in `.nvmrc`) + Express 5 | ✅ | [0003](decisions/0003-backend-express-postgres-drizzle.md) |
+| Database | PostgreSQL + Drizzle ORM / drizzle-kit migrations | ✅ Postgres · 🟡 Drizzle | [0003](decisions/0003-backend-express-postgres-drizzle.md) |
+| API contract | REST + shared Zod schemas, OpenAPI generated from them | 🟡 | [0003](decisions/0003-backend-express-postgres-drizzle.md) |
+| Auth | Better Auth (self-hosted, stores data in our Postgres) | 🟡 | [0004](decisions/0004-auth-better-auth.md) |
+| Transactional email | Amazon SES (v2 API) + React Email templates | ✅ SES · 🟡 React Email | [0005](decisions/0005-email-amazon-ses.md) |
+| Analytics | PostHog (events, funnels, session replay, feature flags) | ✅ | [0006](decisions/0006-analytics-and-errors-posthog.md) |
+| Error / crash tracking | PostHog Error Tracking, behind a thin wrapper so Sentry can be swapped in | 🟡 | [0006](decisions/0006-analytics-and-errors-posthog.md) |
+| Admin dashboard | React + Vite + TanStack (Router/Query/Table) + shadcn/ui | 🟡 | [0007](decisions/0007-admin-dashboard.md) |
+| Marketing website | Astro (static, SEO-friendly) + Tailwind | 🟡 | [0002](decisions/0002-app-client-expo-plus-tauri.md) |
+| Hosting | API container on a PaaS, managed Postgres, static sites on a CDN | ❓ | [0008](decisions/0008-hosting.md) |
+| CI/CD | GitHub Actions + EAS Build/Submit/Update (mobile) + tauri-action (desktop) | 🟡 | [PUBLISHING](PUBLISHING.md) |
+
+## App client detail
+
+| Concern | Choice | Notes |
+| --- | --- | --- |
+| Navigation | Expo Router (file-based) | Real URLs on web, deep links on mobile |
+| Styling | NativeWind (Tailwind for React Native) | Same Tailwind vocabulary as the admin dashboard and the marketing site |
+| Server state | TanStack Query | Caching, retries, offline-friendly |
+| Local state | Zustand | Only for state that isn't server state |
+| Forms + validation | react-hook-form + the shared Zod schemas | One schema validates on both client and server |
+| Secure storage | expo-secure-store (native), httpOnly cookies (web/desktop) | Handled by the Better Auth Expo plugin |
+| OTA updates | EAS Update | Ships JS-only hotfixes to iOS/Android without store review |
+| Push notifications | expo-notifications | Optional module, see ROADMAP |
+| In-app purchases | RevenueCat | Optional module, see ROADMAP |
+
+## Backend detail
+
+| Concern | Choice | Notes |
+| --- | --- | --- |
+| Validation | Zod (schemas in `packages/shared`) | Request/response validation middleware |
+| Logging | pino (JSON in deployed environments, pino-pretty locally) | Every line carries `requestId` and `userId` |
+| Config | Zod-validated env (`packages/config` → `env.ts`) | The app won't boot with missing or invalid config, and says which key is wrong |
+| Background jobs | pg-boss (job queue that runs inside Postgres) | Avoids adding Redis until it's actually needed |
+| Email | `@aws-sdk/client-sesv2`; Mailpit locally | Bounces and complaints come back through SNS → webhook |
+| Testing | Vitest + Supertest against a real Postgres | No mocking the database |
+
+## Quality + tooling
+
+| Concern | Choice |
+| --- | --- |
+| Lint / format | ESLint (flat config) + Prettier, or Biome (decide when scaffolding) |
+| Unit / integration tests | Vitest |
+| Web / admin E2E | Playwright |
+| Mobile E2E | Maestro |
+| Local services | Docker Compose: Postgres + Mailpit |
+| Secrets | `.env` files never committed; `.env.example` lists every key; production secrets live in the host and in GitHub/EAS secrets |
+
+## Accounts this stack needs
+
+Apple Developer Program, Google Play Console, Microsoft Partner Center, AWS (SES, plus SNS for bounces), PostHog, Expo (EAS), GitHub, a hosting provider, and a domain/DNS provider (Cloudflare recommended). See [PUBLISHING.md](PUBLISHING.md) for each one.

@@ -25,7 +25,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Admin dashboard | React + Vite + TanStack (Router/Query/Table) + shadcn/ui; includes the **Releases** console for promotion | 🟡 | [0007](decisions/0007-admin-dashboard.md), [0015](decisions/0015-release-console-in-admin.md) |
 | Marketing website | Astro (static, SEO-friendly) + Tailwind | 🟡 | [0002](decisions/0002-app-client-expo-plus-tauri.md) |
 | Hosting | **Single VPS**: Docker Compose runs API, worker, Postgres; Caddy handles HTTPS and serves static sites | ✅ | [0008](decisions/0008-hosting.md) |
-| Deploys | GitHub Actions → image in GHCR (tagged by git sha) → SSH → `docker compose up -d` | ✅ | [0008](decisions/0008-hosting.md) |
+| Deploys | Built **on the server**; the release controller deploys the same image digest to each Compose project (no registry) | ✅ | [0016](decisions/0016-ci-on-our-server.md) |
 | Backups | Nightly `pg_dump` to a private **Cloudflare R2** bucket + VPS provider snapshots; monthly restore drill | ✅ | [0008](decisions/0008-hosting.md), [0011](decisions/0011-cloudflare-r2-instead-of-s3.md) |
 | Desktop downloads + update feeds | Public **Cloudflare R2** bucket on `downloads.<domain>`, one locked path per version (not on the VPS) | ✅ | [0010](decisions/0010-desktop-direct-distribution.md), [0011](decisions/0011-cloudflare-r2-instead-of-s3.md) |
 | Environments | `local` → `development` → `staging` → `production`; three Compose projects on the VPS | ✅ | [0013](decisions/0013-environments-and-automatic-promotion.md) |
@@ -33,7 +33,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Provisioning | AI agent runs a `chainsaw` CLI (TypeScript) + Pulumi from high-privilege bootstrap keys; approval gates; resumable | ✅ goal · 🟡 tooling | [0012](decisions/0012-agent-driven-provisioning.md) |
 | Secrets manager | **Infisical** (open source, MIT), Infisical Cloud to start; injected at runtime via `infisical run`; offline `age`-encrypted backup | 🟡 | [0012](decisions/0012-agent-driven-provisioning.md) |
 | Content data | `content` schema authored in development, promoted as immutable releases (R2) to staging → production; media on `media.<domain>` | 🟡 | [0014](decisions/0014-content-data-promotion.md) |
-| CI/CD | GitHub Actions + EAS Build/Submit/Update (mobile) + tauri-action (desktop) | 🟡 | [PUBLISHING](PUBLISHING.md) |
+| CI/CD | **Woodpecker CI** (open source) on our server + release controller (`tools/chainsaw`); EAS for iOS/Android; a **Mac build agent** for macOS desktop; Windows cross-compiled on the server. No GitHub Actions | ✅ · 🟡 tools | [0016](decisions/0016-ci-on-our-server.md) |
 
 ## App client detail
 

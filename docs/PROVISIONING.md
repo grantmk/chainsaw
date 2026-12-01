@@ -55,8 +55,8 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | --- | --- |
 | Account, bootstrap token | 🧍 |
 | Create the app repo from the chainsaw template, add `upstream` remote | 🤖 |
-| Branch protection, GitHub Environments (development/staging/production), Actions secrets and variables | 🤖 |
-| GHCR package permissions | 🤖 |
+| Branch protection, webhooks to our Woodpecker CI | 🤖 |
+| GitHub OAuth app for Woodpecker login (no API for creating OAuth apps) | 🧍 (the agent gives exact values) |
 
 ### PostHog: 🤖 entirely after the account
 | Task | Kind |
@@ -65,6 +65,13 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | Create development, staging and production projects, read their project keys | 🤖 |
 | Turn on error tracking / session replay, set input masking | 🤖 |
 | Default dashboards, feature flags (kill switches) | 🤖 |
+
+### Our CI (Woodpecker + release controller on the server): 🤖, except connecting a Mac
+| Task | Kind |
+| --- | --- |
+| Deploy the `ops` Compose project (Woodpecker, release controller, `ops` database), `ci.<domain>` behind Cloudflare Access | 🤖 |
+| Infisical machine identities for pipelines and the controller | 🤖 |
+| Connect a **Mac build agent** (your Mac, a Mac mini, or a cloud Mac) | 🧍 for your own Mac (install the agent once; the agent gives the command); 🤖 **gated** for a cloud Mac (costs money; 24-hour minimum rental) |
 
 ### Expo (EAS): 🤖 entirely after the account
 | Task | Kind |
@@ -154,7 +161,7 @@ These are the high-privilege keys you provide. Each one is used to **mint narrow
 | Cloudflare | Account API token with *API Tokens: Edit* + zone/R2/Access permissions | Zone-scoped DNS token; per-bucket R2 tokens (CI downloads-write, VPS backups-write, restore backups-read) |
 | AWS | IAM user limited to SES, SNS and creating IAM users under a fixed path (never root keys) | Sending-only IAM user for the API |
 | VPS | Project API token | None needed after setup (deploys use SSH keys) |
-| GitHub | Fine-grained token or GitHub App with admin on the app repo | Actions' built-in `GITHUB_TOKEN`; deploy SSH key; a **production-API-only** token (Actions + Deployments read/write on the app repo) for the admin Releases console |
+| GitHub | Fine-grained token or GitHub App with admin on the app repo | Read-only deploy key for the server to fetch code; the Woodpecker OAuth app (no GitHub token is held by the production API) |
 | Apple | App Store Connect API key, **Admin** role (`.p8` + key ID + issuer ID) | A lower-role (**App Manager**) key for CI where it suffices |
 | Google | Service account JSON (Play Console permissions) | Same service account, release-manager permissions only |
 | Microsoft | Entra app (tenant ID, client ID, secret) linked to Partner Center; Azure service principal for Artifact Signing | Signing-only principal for CI |

@@ -10,7 +10,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] `chainsaw.config.ts` (app identity)
 - [ ] `infra/docker-compose.yml` (Postgres + Mailpit)
 - [ ] `packages/config` env schema; `.env.example`
-- [ ] GitHub Actions: install, lint, typecheck, test
+- [ ] Woodpecker CI on the server (`ops` Compose project): install, lint, typecheck, test on every push/PR; PR pipelines without secrets or Docker socket
 
 ## Phase 2: Backend core
 - [ ] `apps/api`: Express 5, pino, requestId middleware, error middleware, `/health`
@@ -40,16 +40,17 @@ How the template gets built, in order. Each phase ends with something that runs.
 
 ## Phase 5: Admin + marketing site
 - [ ] `apps/admin`: users table, user detail, impersonation, error lookup, generic table browser
-- [ ] Admin **Releases** console ([ADR 0015](decisions/0015-release-console-in-admin.md)): cross-environment status, promote now / pause / rollback / approve / advance rollout through GitHub Actions; release-manager role, 2FA + re-auth, audit log (after Phase 6b)
+- [ ] Admin **Releases** console ([ADR 0015](decisions/0015-release-console-in-admin.md)): cross-environment status, promote now / pause / rollback / approve / advance rollout through the release controller; release-manager role, 2FA + re-auth, audit log (after Phase 6b)
 - [ ] Admin content editor + Publish content release (development only)
 - [ ] `apps/site`: Astro landing page, privacy policy, terms, support page
 
 ## Phase 6: Release pipelines
 - [ ] EAS Build/Submit/Update profiles + channels (development, staging, production)
-- [ ] Desktop release workflows: macOS runner (App Store `.pkg` + Developer ID notarized `.dmg`), Windows runner (Store + direct signed `.exe`), upload to R2, then publish update feeds
+- [ ] Desktop release pipelines: Mac build agent (App Store `.pkg` + Developer ID notarized `.dmg`), Windows cross-compile on the server (Store + direct `.exe`, signed with `jsign`), upload to R2, then publish update feeds
+- [ ] Release controller service (`tools/chainsaw`, `ops` database): candidates, gates, soak, trains, approvals, rollbacks; CPU/memory caps and lower priority for CI containers
 - [ ] VPS provisioning + hardening script (deploy user, SSH keys only, ufw, unattended upgrades, Docker)
 - [ ] `docker-compose.prod.yml` + Caddyfile; development, staging and production Compose projects with memory limits; Cloudflare Access on dev/staging web
-- [ ] Deploy workflow: build image → GHCR (sha tag) → SSH → migrate → `compose up -d`; rollback by sha
+- [ ] Deploy step (release controller): build image on the server (sha tag/digest) → migrate → `compose up -d`; keep the last N images; rollback by digest
 - [ ] Static site deploys (web app, admin, marketing) to the VPS
 - [ ] R2 buckets (`downloads` public on `downloads.<domain>` with bucket locks on version folders; `backups` private with 30-day lifecycle) + scoped API tokens
 - [ ] Nightly `pg_dump` → R2, provider snapshots on, restore-drill script
@@ -103,5 +104,7 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 | 6 | Windows signing route: Azure Artifact Signing (needs an organization, or an individual in USA/Canada) or an OV certificate | Artifact Signing if eligible |
 | 8 | Secrets manager for bootstrap keys ([ADR 0012](decisions/0012-agent-driven-provisioning.md)) | Infisical Cloud (open source, MIT); SOPS + age if you want no service at all |
 | 9 | Pulumi (TypeScript) vs OpenTofu for infrastructure | Pulumi, to keep one language |
+| 11 | Mac build agent: your own Mac, a dedicated Mac mini, or a cloud Mac ([ADR 0016](decisions/0016-ci-on-our-server.md)) | Your own Mac to start |
+| 12 | Server size now that CI runs on it | At least 8 vCPU / 16 GB; consider a dedicated server |
 | 10 | Soak windows and release-train schedules ([ADR 0013](decisions/0013-environments-and-automatic-promotion.md)) | Server/mobile JS daily after 2–4h soak; binaries + desktop weekly after 48h |
 | 7 | Is there still a public **web app** (`app.<domain>`)? It's not in the delivery-channel list | Keep it until decided |

@@ -101,7 +101,7 @@ export default {
 
 ### Manual controls: the admin **Releases** page
 
-The production admin dashboard (`admin.<domain>`) has a **Releases** console showing every track across development → staging → production. It shows what's live, what's in flight, gate results, soak time left, the next train and rollout %, and it's where you act ([ADR 0015](decisions/0015-release-console-in-admin.md)). It's a front end to the pipeline: GitHub Actions still does the work, so every action below is also available as a `workflow_dispatch` workflow if production is down. Release actions need the release-manager role, 2FA and a fresh login, and are audit-logged.
+The production admin dashboard (`admin.<domain>`) has a **Releases** console showing every track across development → staging → production. It shows what's live, what's in flight, gate results, soak time left, the next train and rollout %, and it's where you act ([ADR 0015](decisions/0015-release-console-in-admin.md)). It's a front end to the pipeline: the release controller on our server does the work ([ADR 0016](decisions/0016-ci-on-our-server.md)), so every action below is also available from the `chainsaw release` CLI over SSH if the production API is down. Release actions need the release-manager role, 2FA and a fresh login, and are audit-logged.
 
 - **Publish content release:** in the *development* admin, next to the content editor.
 - **Approve / reject:** destructive migrations and large content removals.
@@ -126,7 +126,7 @@ The production admin dashboard (`admin.<domain>`) has a **Releases** console sho
 | Auth (Apple/Google sign-in) | Own redirect URIs / Services IDs per environment | Same | Same |
 | R2 downloads | `dev/` feeds | `staging/` feeds | Production paths + `candidates/` |
 | Content (`content` schema) | **Authored here** (editable) | Read-only; receives content releases | Read-only; receives content releases |
-| Secrets | GitHub Environment `development` | `staging` | `production` (deploys only from `main`) |
+| Secrets | Infisical environment `development` | `staging` | `production` (only the release controller deploying `main` can read them) |
 | EAS | Channel + branch `development` | `staging` | `production` |
 | App stores | Not used (internal distribution) | TestFlight internal, Play internal track | Store releases |
 

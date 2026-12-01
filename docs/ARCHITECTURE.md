@@ -81,9 +81,9 @@ chainsaw/
 │   ├── docker-compose.prod.yml   # VPS: caddy + per-env api, worker, postgres (dev/staging/production projects), backup
 │   ├── Caddyfile                 # Subdomain routing + static sites
 │   └── vps/                      # Provisioning/hardening, backup + restore scripts
-├── .github/workflows/  # CI, release pipelines
+├── .woodpecker/       # CI pipelines (Woodpecker, on our server)
 ├── tools/
-│   └── chainsaw/       # Provisioning CLI: `chainsaw provision` (orchestrates Pulumi + store/EAS/PostHog API steps)
+│   └── chainsaw/       # `chainsaw provision` (Pulumi + store/EAS/PostHog steps) and `chainsaw release` (release controller service + CLI)
 ├── chainsaw.config.ts  # App identity: name, slug, bundle IDs, domains, colours
 ├── promotion.config.ts # Promotion policy: soak windows, release trains, rollout steps, health thresholds
 ├── docs/               # You are here
@@ -159,6 +159,6 @@ Details: [PUBLISHING.md](PUBLISHING.md), [ADR 0010](decisions/0010-desktop-direc
 | `staging` | `api.staging.<domain>` | Own Postgres (Compose project on the VPS) | `staging` | Development builds that pass smoke tests; TestFlight / Play internal |
 | `production` | `api.<domain>` | Own Postgres; nightly backups to Cloudflare R2 | `production` | Staging candidates promoted by the release train |
 
-All three deployed environments run on **one VPS** ([ADR 0008](decisions/0008-hosting.md)) as separate Compose projects with memory limits, so dev/staging can't starve production. Promotion between them is automatic: see **[ENVIRONMENTS.md](ENVIRONMENTS.md)** ([ADR 0013](decisions/0013-environments-and-automatic-promotion.md)).
+An `ops` Compose project on the same server runs Woodpecker CI, the release controller and its `ops` database ([ADR 0016](decisions/0016-ci-on-our-server.md)). All three deployed environments run on **one VPS** ([ADR 0008](decisions/0008-hosting.md)) as separate Compose projects with memory limits, so dev/staging can't starve production. Promotion between them is automatic: see **[ENVIRONMENTS.md](ENVIRONMENTS.md)** ([ADR 0013](decisions/0013-environments-and-automatic-promotion.md)).
 
 Each build embeds `APP_ENV`, `APP_VERSION`, `GIT_SHA` and `DISTRIBUTION_CHANNEL`. These go out with every analytics event and error. The API's `GET /health` returns the same three, so you can always tell which code you're looking at.

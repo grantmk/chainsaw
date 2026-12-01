@@ -8,10 +8,10 @@ Per-target requirements and a release checklist. Store rules change often, so **
 | --- | --- | --- | --- |
 | Apple App Store | iOS | EAS Build | App Store + EAS Update (JS hotfixes) |
 | Google Play | Android | EAS Build | Play + EAS Update (JS hotfixes) |
-| Mac App Store | macOS | Tauri, macOS runner | Mac App Store |
-| Microsoft Store | Windows | Tauri, Windows runner | Tauri in-app updater (the Store doesn't update EXE/MSI apps) |
-| Website download | macOS (signed + notarized DMG) | Tauri, macOS runner | Tauri in-app updater |
-| Website download | Windows (signed EXE) | Tauri, Windows runner | Tauri in-app updater |
+| Mac App Store | macOS | Tauri, Mac build agent | Mac App Store |
+| Microsoft Store | Windows | Tauri, cross-compiled on our server | Tauri in-app updater (the Store doesn't update EXE/MSI apps) |
+| Website download | macOS (signed + notarized DMG) | Tauri, Mac build agent | Tauri in-app updater |
+| Website download | Windows (signed EXE) | Tauri, cross-compiled on our server | Tauri in-app updater |
 
 Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desktop-direct-distribution.md).
 
@@ -58,7 +58,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 
 ## macOS (Mac App Store)
 
-- **Build:** `apps/desktop` → `tauri build --bundles app --target universal-apple-darwin --config tauri.appstore.conf.json`. Needs a macOS machine or a GitHub Actions `macos` runner.
+- **Build:** `apps/desktop` → `tauri build --bundles app --target universal-apple-darwin --config tauri.appstore.conf.json`. Runs on the **Mac build agent** connected to our CI ([ADR 0016](decisions/0016-ci-on-our-server.md)); Apple's tools only run on macOS.
 - **Package and upload:** produce a signed `.pkg` from the `.app` and upload it with Transporter / `xcrun altool` (or the App Store Connect API).
 - **Signing:** "Apple Distribution" certificate for the app, "Mac Installer Distribution" certificate for the `.pkg`, plus a Mac App Store provisioning profile. Store these as CI secrets.
 - **Requirements:** App Sandbox entitlement is required; declare only the entitlements you use (network client, user-selected files, etc.).
@@ -67,7 +67,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 
 ## macOS (direct download from our website)
 
-- **Build:** same macOS runner, base config → universal `.dmg`.
+- **Build:** same Mac build agent, base config → universal `.dmg`.
 - **Signing:** **Developer ID Application** certificate (not the App Store certificates) + hardened runtime.
 - **Notarization:** submit to Apple's notary service (Tauri does this when `APPLE_API_KEY`/`APPLE_API_ISSUER` credentials are set; use an App Store Connect API key, not an Apple ID password), then staple the ticket. Un-notarized apps are blocked by Gatekeeper.
 - **Hosting:** `downloads.<domain>/mac/<version>/…dmg` on Cloudflare R2 ([ADR 0010](decisions/0010-desktop-direct-distribution.md), [ADR 0011](decisions/0011-cloudflare-r2-instead-of-s3.md)).
@@ -76,7 +76,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 
 ## Windows (Microsoft Store)
 
-- **Build:** `apps/desktop` → `tauri build --config tauri.microsoftstore.conf.json` on a GitHub Actions `windows` runner.
+- **Build:** `apps/desktop` → `tauri build --config tauri.microsoftstore.conf.json`, **cross-compiled on our server** (NSIS + `cargo-xwin`; experimental in Tauri, so the fallback is a Windows VM agent). Signed with `jsign`.
 - **Package:** Tauri produces EXE (NSIS) or MSI installers, not MSIX. Register the Store product as an EXE/MSI app.
 - **Requirements:**
   - The WebView2 install mode must be **offline** (embedded) for Store builds.
@@ -88,7 +88,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 
 ## Windows (direct download from our website)
 
-- **Build:** same Windows runner, base config → NSIS `.exe` (WebView2 via the small download bootstrapper).
+- **Build:** same server cross-compile, base config → NSIS `.exe` (WebView2 via the small download bootstrapper).
 - **Signing:** Authenticode, with Azure Artifact Signing or an OV certificate.
 - **Hosting:** `downloads.<domain>/windows/<version>/…exe` on Cloudflare R2 (the same file the Store listing points to).
 - **Updates:** Tauri updater reads `updates/windows-direct/latest.json`.

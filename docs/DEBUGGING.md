@@ -33,7 +33,7 @@ Rule: call `posthog.identify(userId)` right after login, and `posthog.reset()` o
 - **VS Code `launch.json`:** attach the debugger to the API (`node --inspect`) and to Vitest.
 - **Seed scripts:** `pnpm db:seed` creates realistic users and data, including edge cases (empty account, huge account, banned user).
 - **Production data reproduction:** restore the latest nightly backup into a scratch database (`pnpm db:restore-scratch`, planned) to reproduce data-dependent bugs. This doubles as the backup restore drill. Treat it as production data (PII) and delete it afterwards.
-- **Production logs:** `ssh` to the VPS → `docker compose logs api --since 1h | jq 'select(.requestId=="...")'`.
+- **Staging/production logs:** `ssh` to the server → `docker compose logs api --since 1h | jq 'select(.requestId=="...")'`.
 
 ### Clients (app, desktop, admin)
 
@@ -41,7 +41,7 @@ Rule: call `posthog.identify(userId)` right after login, and `posthog.reset()` o
 - **Error tracking with readable stack traces:** CI uploads source maps (JS) and native debug symbols (iOS dSYMs, Android R8/ProGuard mappings) for every build. Without them, stack traces are unreadable.
 - **Hidden debug menu** (only in non-production builds, or for admin users):
   - current env, version, sha, `userId`, `sessionId`
-  - environment switcher (local / development / staging / production API)
+  - environment switcher (development on your machine / staging / production API)
   - feature flag overrides
   - recent network requests with their `requestId`s
   - "Copy diagnostics" button (puts all of the above on the clipboard for bug reports)

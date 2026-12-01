@@ -8,7 +8,7 @@
 Promotion development → staging → production is automatic ([0013](0013-environments-and-automatic-promotion.md)). The manual controls (pause, promote now, roll back, hotfix, approvals) need a home. The owner wants to see and drive promotion from the admin dashboard, for both code and content.
 
 ## Decision
-Add a **Releases** page to the admin dashboard. It's a front end to the same pipeline, not a second deployment system: **the release controller on our server ([0016](0016-ci-on-our-server.md)) stays the orchestrator and the source of truth**. The console reads its state and asks it to act.
+Add a **Releases** page to the admin dashboard. It's a front end to the same pipeline, not a second deployment system: **the release controller on the public server ([0017](0017-local-dev-and-builds-public-staging-prod.md)) stays the orchestrator and the source of truth**. The console reads its state and asks it to act.
 
 ### What it shows
 One view across development, staging and production, for each track:
@@ -23,7 +23,7 @@ For each environment it shows the version / sha / content release currently live
 ### What it can do
 | Action | Effect | Gates |
 | --- | --- | --- |
-| **Publish content release** (development admin, next to the content editor) | Cuts a content release; the content train takes it from there | Validation runs as normal |
+| **Publish content release** (your local development admin, next to the content editor) | Cuts a content release; the content train takes it from there | Validation runs as normal |
 | **Promote now** | Skips the remaining soak for a candidate (to staging or production) | Tests + health check still run |
 | **Pause / resume** | Stops/restarts all or one track's promotion | n/a |
 | **Roll back** an environment/track | Runs the rollback workflow (previous image, web build, EAS update, content release, desktop feed; pauses store rollouts) | n/a (always allowed) |
@@ -33,8 +33,8 @@ For each environment it shows the version / sha / content release currently live
 Nothing in the console can skip tests or the health check. It can only do what the pipeline already allows. Changing `promotion.config.ts` stays a pull request.
 
 ### Where it lives
-- **Fully interactive only in the production admin** (`admin.<domain>`). Only the production API holds the internal service token for the release controller (reached over the server's internal Docker network). A less-protected development environment therefore can't trigger a production release.
-- Development and staging admins show the same page **read-only** (the same admin build, promoted like everything else), with a link to the production console. Exception: **Publish content release** lives in the development admin, where content is edited.
+- **Fully interactive only in the production admin** (`admin.<domain>`). Only the production API holds the internal service token for the release controller (reached over the server's internal Docker network). Staging and your local machine therefore can't trigger a production promotion through the console (your machine ships candidates; it doesn't approve or promote them).
+- The staging admin shows the same page **read-only** (the same admin build, promoted like everything else), with a link to the production console. Your local admin can show status too, via `chainsaw release status`. Exception: **Publish content release** lives in your local development admin, where content is edited.
 - **Fallback:** if the production API is down, the same actions are available from the `chainsaw release` CLI on the server (over SSH), rollback included.
 
 ### Who can use it
@@ -43,7 +43,7 @@ Nothing in the console can skip tests or the health check. It can only do what t
 - Every action is written to the admin audit log with who, what, which version, and the pipeline run it triggered.
 
 ## Alternatives considered
-- **Woodpecker's UI only:** shows pipelines and logs, but not promotion state across environments. Still used for logs.
+- **CLI only (`chainsaw release`):** works, and remains the fallback, but is harder to read at a glance.
 - **The admin runs deployments itself** (SSH to the VPS, calling the store APIs directly): duplicates the pipeline, creates a second path that could skip gates, and puts deployment credentials on the API server. Rejected.
 - **Interactive console in every environment's admin:** convenient, but means development/staging servers hold a token that can release to production. Rejected for isolation.
 

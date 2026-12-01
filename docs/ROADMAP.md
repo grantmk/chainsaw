@@ -10,7 +10,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] `chainsaw.config.ts` (app identity)
 - [ ] `infra/docker-compose.yml` (Postgres + Mailpit)
 - [ ] `packages/config` env schema; `.env.example`
-- [ ] Woodpecker CI on the server (`ops` Compose project): install, lint, typecheck, test on every push/PR; PR pipelines without secrets or Docker socket
+- [ ] `chainsaw ship` skeleton on your machine: clean worktree at the pushed commit, lint, typecheck, test (Turborepo cache); optional `chainsaw watch` background service
 
 ## Phase 2: Backend core
 - [ ] `apps/api`: Express 5, pino, requestId middleware, error middleware, `/health`
@@ -46,10 +46,11 @@ How the template gets built, in order. Each phase ends with something that runs.
 
 ## Phase 6: Release pipelines
 - [ ] EAS Build/Submit/Update profiles + channels (development, staging, production)
-- [ ] Desktop release pipelines: Mac build agent (App Store `.pkg` + Developer ID notarized `.dmg`), Windows cross-compile on the server (Store + direct `.exe`, signed with `jsign`), upload to R2, then publish update feeds
-- [ ] Release controller service (`tools/chainsaw`, `ops` database): candidates, gates, soak, trains, approvals, rollbacks; CPU/memory caps and lower priority for CI containers
+- [ ] Desktop builds in `chainsaw ship` on your Mac: App Store `.pkg` + Developer ID notarized `.dmg`; Windows cross-compile (Store + direct `.exe`, signed with `jsign`); upload to R2 `candidates/`
+- [ ] Release controller service on the public server (`tools/chainsaw`, `ops` database, private registry): candidates, staging deploy + smoke, soak, trains, approvals, rollbacks
 - [ ] VPS provisioning + hardening script (deploy user, SSH keys only, ufw, unattended upgrades, Docker)
-- [ ] `docker-compose.prod.yml` + Caddyfile; development, staging and production Compose projects with memory limits; Cloudflare Access on dev/staging web
+- [ ] `docker-compose.prod.yml` + Caddyfile on the public server: staging and production Compose projects with memory limits, `ops` project (release controller + private registry); Cloudflare Access on staging web
+- [ ] Local development: Compose services, optional Cloudflare Tunnel, Mailpit; dev client pointed at the local API
 - [ ] Deploy step (release controller): build image on the server (sha tag/digest) → migrate → `compose up -d`; keep the last N images; rollback by digest
 - [ ] Static site deploys (web app, admin, marketing) to the VPS
 - [ ] R2 buckets (`downloads` public on `downloads.<domain>` with bucket locks on version folders; `backups` private with 30-day lifecycle) + scoped API tokens
@@ -60,9 +61,9 @@ How the template gets built, in order. Each phase ends with something that runs.
 
 ## Phase 6b: Automatic promotion ([ENVIRONMENTS.md](ENVIRONMENTS.md), [ADR 0013](decisions/0013-environments-and-automatic-promotion.md))
 - [ ] Runtime config: per-environment `/config.json` for web; channel-based config for EAS Update; env-agnostic API image
-- [ ] Build-once workflow on merge to `main`: image (sha/digest), web bundles, EAS update or fingerprint-triggered builds, desktop variants + production candidates
-- [ ] Auto-deploy to development; smoke-test suite; auto-promote to staging
-- [ ] Full Playwright + Maestro suites on staging; soak tracking
+- [ ] Build-once in `chainsaw ship`: image (sha/digest, server architecture), web bundles, EAS update or fingerprint-triggered builds, desktop staging + production variants
+- [ ] `chainsaw ship` uploads candidates; controller auto-deploys to staging and runs the smoke suite
+- [ ] Full Playwright + Maestro suites in `chainsaw ship` (local simulators/emulators); soak tracking on the server
 - [ ] `chainsaw release check`: PostHog-based release health check
 - [ ] `promotion.config.ts` + release-train scheduler (server, mobile JS, binaries, desktop)
 - [ ] Production rollouts: API digest rollback, web symlink switch, EAS Update %, iOS phased release, Play staged rollout, desktop feed publish/revert; automatic halt/rollback
@@ -104,7 +105,7 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 | 6 | Windows signing route: Azure Artifact Signing (needs an organization, or an individual in USA/Canada) or an OV certificate | Artifact Signing if eligible |
 | 8 | Secrets manager for bootstrap keys ([ADR 0012](decisions/0012-agent-driven-provisioning.md)) | Infisical Cloud (open source, MIT); SOPS + age if you want no service at all |
 | 9 | Pulumi (TypeScript) vs OpenTofu for infrastructure | Pulumi, to keep one language |
-| 11 | Mac build agent: your own Mac, a dedicated Mac mini, or a cloud Mac ([ADR 0016](decisions/0016-ci-on-our-server.md)) | Your own Mac to start |
-| 12 | Server size now that CI runs on it | At least 8 vCPU / 16 GB; consider a dedicated server |
+| 11 | Is your local machine a Mac? ([0017](decisions/0017-local-dev-and-builds-public-staging-prod.md)) | Assumed yes: required for macOS desktop builds |
+| 12 | One public server for staging + production, or two | One to start (4 vCPU / 8 GB), split later via `chainsaw.config.ts` |
 | 10 | Soak windows and release-train schedules ([ADR 0013](decisions/0013-environments-and-automatic-promotion.md)) | Server/mobile JS daily after 2–4h soak; binaries + desktop weekly after 48h |
 | 7 | Is there still a public **web app** (`app.<domain>`)? It's not in the delivery-channel list | Keep it until decided |

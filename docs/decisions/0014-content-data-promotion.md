@@ -24,7 +24,7 @@ Customer data (accounts, anything a user created, anything about a person) must 
 - Content must never contain personal data. Enforced by schema design + review; content Zod schemas live in `packages/shared`.
 
 ### Authoring
-- **In development**, through the admin dashboard's content editor or the admin API (which scripts and AI agents can also use, e.g. bulk imports or generated content).
+- **In development (your local machine)**, through the admin dashboard's content editor or the admin API (which scripts and AI agents can also use, e.g. bulk imports or generated content).
 - **Or content-as-code:** for apps whose content is written by developers or agents, files under `content/` in the repo (Markdown/JSON) can be the source instead. The release mechanism below is identical either way. Choose per app in `chainsaw.config.ts`.
 
 ### Content releases

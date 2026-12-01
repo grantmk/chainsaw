@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-chainsaw is a reusable starter for shipping one app through the App Store, Google Play, Mac App Store, Microsoft Store and signed Mac/Windows downloads from our website, with a Node/Express/Postgres backend on a single VPS. Each new app starts as a copy of it, and an AI agent sets up every service from the owner's bootstrap API keys (`docs/PROVISIONING.md`).
+chainsaw is a reusable starter for shipping one app through the App Store, Google Play, Mac App Store, Microsoft Store and signed Mac/Windows downloads from our website, with a Node/Express/Postgres backend. Development and all builds run on the owner's local machine; staging and production run on public server(s). Each new app starts as a copy of it, and an AI agent sets up every service from the owner's bootstrap API keys (`docs/PROVISIONING.md`).
 
 ## Docs are the source of truth. Keep them current.
 
@@ -31,7 +31,7 @@ When you hold the owner's service keys (see `docs/PROVISIONING.md`):
 
 ## Shipping
 
-- Everything reaches production through the promotion pipeline (`docs/ENVIRONMENTS.md`). Never deploy, submit or publish to production by hand; if you must, it's a gated action needing explicit approval.
+- Ship with `chainsaw ship` (from a clean, pushed commit on `main`); everything then reaches production through the promotion pipeline (`docs/ENVIRONMENTS.md`). Never deploy, submit or publish to production by hand; if you must, it's a gated action needing explicit approval.
 - Build once, promote the same artifact. Don't add build-time environment config where runtime config would work.
 - Changing `promotion.config.ts` or marking a migration `-- chainsaw:destructive` needs the owner's approval.
 - Non-production environments must never email real users or hold real user data.

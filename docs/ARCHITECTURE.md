@@ -14,7 +14,7 @@ flowchart LR
     SITE[Marketing site<br/>Astro]
   end
 
-  subgraph VPS["Single VPS (Docker Compose)"]
+  subgraph VPS["Public server (Docker Compose): staging + production + release controller"]
     CADDY[Caddy<br/>HTTPS · routing · static files]
     API[API<br/>Node + Express]
     JOBS[Job worker<br/>pg-boss]
@@ -77,13 +77,12 @@ chainsaw/
 │   ├── ui/             # (later) shared design tokens / NativeWind preset
 │   └── config/         # tsconfig, eslint, env schema helpers
 ├── infra/
-│   ├── docker-compose.yml        # Local dev: Postgres + Mailpit
-│   ├── docker-compose.prod.yml   # VPS: caddy + per-env api, worker, postgres (dev/staging/production projects), backup
+│   ├── docker-compose.yml        # Development on your machine: Postgres + Mailpit (+ optional cloudflared tunnel)
+│   ├── docker-compose.prod.yml   # Public server: caddy + per-env api, worker, postgres (staging/production projects), backup, ops (release controller + registry)
 │   ├── Caddyfile                 # Subdomain routing + static sites
 │   └── vps/                      # Provisioning/hardening, backup + restore scripts
-├── .woodpecker/       # CI pipelines (Woodpecker, on our server)
 ├── tools/
-│   └── chainsaw/       # `chainsaw provision` (Pulumi + store/EAS/PostHog steps) and `chainsaw release` (release controller service + CLI)
+│   └── chainsaw/       # `chainsaw provision` (Pulumi + store/EAS/PostHog steps) `chainsaw ship` (local pipeline: test, build, upload candidate) and `chainsaw release` (release controller service on the server + CLI)
 ├── chainsaw.config.ts  # App identity: name, slug, bundle IDs, domains, colours
 ├── promotion.config.ts # Promotion policy: soak windows, release trains, rollout steps, health thresholds
 ├── docs/               # You are here
@@ -154,11 +153,10 @@ Details: [PUBLISHING.md](PUBLISHING.md), [ADR 0010](decisions/0010-desktop-direc
 
 | Env (`APP_ENV`) | API | Database | EAS channel | Gets |
 | --- | --- | --- | --- | --- |
-| `local` | `localhost:3000` | Docker Postgres | dev client | Your working copy; Mailpit catches all email |
-| `development` | `api.dev.<domain>` | Own Postgres (Compose project on the VPS) | `development` | Every merge to `main` |
-| `staging` | `api.staging.<domain>` | Own Postgres (Compose project on the VPS) | `staging` | Development builds that pass smoke tests; TestFlight / Play internal |
+| `development` | `localhost:3000` on **your machine** (optional tunnel `api.dev.<domain>`) | Docker Postgres on your machine | `development` (dev client) | Your working copy; Mailpit catches all email |
+| `staging` | `api.staging.<domain>` | Own Postgres (Compose project on the public server) | `staging` | Candidates from `chainsaw ship`; TestFlight / Play internal |
 | `production` | `api.<domain>` | Own Postgres; nightly backups to Cloudflare R2 | `production` | Staging candidates promoted by the release train |
 
-An `ops` Compose project on the same server runs Woodpecker CI, the release controller and its `ops` database ([ADR 0016](decisions/0016-ci-on-our-server.md)). All three deployed environments run on **one VPS** ([ADR 0008](decisions/0008-hosting.md)) as separate Compose projects with memory limits, so dev/staging can't starve production. Promotion between them is automatic: see **[ENVIRONMENTS.md](ENVIRONMENTS.md)** ([ADR 0013](decisions/0013-environments-and-automatic-promotion.md)).
+**Development runs on your local machine**, which also runs every test suite and builds every artifact (`chainsaw ship`). **Staging and production run on public server(s)**: one server by default, splittable later. They run as separate Compose projects with memory limits, plus an always-on `ops` project holding the **release controller** (with its `ops` database) and a private Docker registry ([ADR 0017](decisions/0017-local-dev-and-builds-public-staging-prod.md)). Promotion staging → production is automatic and runs on the server even when your machine is off: see **[ENVIRONMENTS.md](ENVIRONMENTS.md)**.
 
 Each build embeds `APP_ENV`, `APP_VERSION`, `GIT_SHA` and `DISTRIBUTION_CHANNEL`. These go out with every analytics event and error. The API's `GET /health` returns the same three, so you can always tell which code you're looking at.

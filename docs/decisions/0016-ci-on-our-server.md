@@ -1,6 +1,6 @@
 # 0016. CI, builds and release orchestration on our own server (no GitHub Actions)
 
-- **Status:** Accepted (no GitHub Actions; run on our server) · Proposed (Woodpecker CI; how the Mac build agent is provided)
+- **Status:** Superseded by [0017](0017-local-dev-and-builds-public-staging-prod.md) (builds and tests run on the local machine; only the release controller runs on the server). "No GitHub Actions" still stands
 - **Date:** 2026-12-01
 - **Supersedes:**
   - the GitHub Actions / GHCR deploy path in [0008](0008-hosting.md)

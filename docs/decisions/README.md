@@ -19,7 +19,8 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0013](0013-environments-and-automatic-promotion.md) | Development, staging and production with automatic promotion | Accepted (defaults proposed) |
 | [0014](0014-content-data-promotion.md) | Content data: authored in development, promoted as releases | Proposed |
 | [0015](0015-release-console-in-admin.md) | Release console in the admin dashboard | Proposed |
-| [0016](0016-ci-on-our-server.md) | CI, builds and release orchestration on our own server (no GitHub Actions) | Accepted (Woodpecker + Mac agent proposed) |
+| [0016](0016-ci-on-our-server.md) | CI, builds and release orchestration on our own server (no GitHub Actions) | Superseded by 0017 |
+| [0017](0017-local-dev-and-builds-public-staging-prod.md) | Development and builds on the local machine; staging and production on public server(s) | Accepted |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

@@ -12,7 +12,7 @@ A small custom web app in `apps/admin`:
 - Talks to the API's `/v1/admin/*` routes, which need an `admin` role (Better Auth admin plugin). It never touches the database directly.
 - **Built-in pages (generic, every app):** dashboard of key counts, users list/search, user detail (profile, sessions, recent errors, PostHog person/replay links, impersonate, ban, delete), error-code/`requestId` lookup, email log, audit log.
 - **Releases console** ([0015](0015-release-console-in-admin.md)): see and drive promotion across development → staging → production (promote now, pause, roll back, approve, publish content releases).
-- **Content editor** (development admin only; [0014](0014-content-data-promotion.md)).
+- **Content editor** (your local development admin only; [0014](0014-content-data-promotion.md)).
 - **Generic table browser:** read-only paginated view of any table on an allowlist, so new app tables show up with zero UI work. Custom pages added per app as needed.
 - **Analytics charts stay in PostHog.** The admin links to PostHog dashboards instead of rebuilding charts.
 - Every admin write action is recorded in an `audit_log` table.

@@ -34,5 +34,5 @@ The two real candidates were **Flutter** and **React Native via Expo**.
 - Write UI once with React Native primitives. Platform-specific code goes in `.ios.tsx` / `.android.tsx` / `.web.tsx` files only when needed.
 - Desktop builds get the *web* code path. Native-only Expo modules (camera, haptics, secure-store…) need web fallbacks, or Tauri plugins exposed through a small `platform` adapter.
 - Desktop needs real desktop polish (menus, shortcuts, window sizing) to pass Mac App Store Guideline 4.2 ("minimum functionality").
-- macOS builds need a Mac (a build agent connected to our server); Windows builds are cross-compiled on our server ([0016](0016-ci-on-our-server.md)).
+- Desktop builds run on your local Mac: macOS natively, Windows cross-compiled ([0017](0017-local-dev-and-builds-public-staging-prod.md)).
 - Revisit if Expo ships official desktop support.

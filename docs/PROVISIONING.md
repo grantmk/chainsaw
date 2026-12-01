@@ -154,7 +154,7 @@ These are the high-privilege keys you provide. Each one is used to **mint narrow
 | Cloudflare | Account API token with *API Tokens: Edit* + zone/R2/Access permissions | Zone-scoped DNS token; per-bucket R2 tokens (CI downloads-write, VPS backups-write, restore backups-read) |
 | AWS | IAM user limited to SES, SNS and creating IAM users under a fixed path (never root keys) | Sending-only IAM user for the API |
 | VPS | Project API token | None needed after setup (deploys use SSH keys) |
-| GitHub | Fine-grained token or GitHub App with admin on the app repo | Actions' built-in `GITHUB_TOKEN`; deploy SSH key |
+| GitHub | Fine-grained token or GitHub App with admin on the app repo | Actions' built-in `GITHUB_TOKEN`; deploy SSH key; a **production-API-only** token (Actions + Deployments read/write on the app repo) for the admin Releases console |
 | Apple | App Store Connect API key, **Admin** role (`.p8` + key ID + issuer ID) | A lower-role (**App Manager**) key for CI where it suffices |
 | Google | Service account JSON (Play Console permissions) | Same service account, release-manager permissions only |
 | Microsoft | Entra app (tenant ID, client ID, secret) linked to Partner Center; Azure service principal for Artifact Signing | Signing-only principal for CI |

@@ -22,7 +22,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Transactional email | Amazon SES (v2 API) + React Email templates | ✅ SES · 🟡 React Email | [0005](decisions/0005-email-amazon-ses.md) |
 | Analytics | PostHog (events, funnels, session replay, feature flags) | ✅ | [0006](decisions/0006-analytics-and-errors-posthog.md) |
 | Error / crash tracking | PostHog Error Tracking, behind a thin wrapper so Sentry can be swapped in | 🟡 | [0006](decisions/0006-analytics-and-errors-posthog.md) |
-| Admin dashboard | React + Vite + TanStack (Router/Query/Table) + shadcn/ui | 🟡 | [0007](decisions/0007-admin-dashboard.md) |
+| Admin dashboard | React + Vite + TanStack (Router/Query/Table) + shadcn/ui; includes the **Releases** console for promotion | 🟡 | [0007](decisions/0007-admin-dashboard.md), [0015](decisions/0015-release-console-in-admin.md) |
 | Marketing website | Astro (static, SEO-friendly) + Tailwind | 🟡 | [0002](decisions/0002-app-client-expo-plus-tauri.md) |
 | Hosting | **Single VPS**: Docker Compose runs API, worker, Postgres; Caddy handles HTTPS and serves static sites | ✅ | [0008](decisions/0008-hosting.md) |
 | Deploys | GitHub Actions → image in GHCR (tagged by git sha) → SSH → `docker compose up -d` | ✅ | [0008](decisions/0008-hosting.md) |

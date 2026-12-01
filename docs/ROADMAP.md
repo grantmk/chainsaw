@@ -40,6 +40,8 @@ How the template gets built, in order. Each phase ends with something that runs.
 
 ## Phase 5: Admin + marketing site
 - [ ] `apps/admin`: users table, user detail, impersonation, error lookup, generic table browser
+- [ ] Admin **Releases** console ([ADR 0015](decisions/0015-release-console-in-admin.md)): cross-environment status, promote now / pause / rollback / approve / advance rollout through GitHub Actions; release-manager role, 2FA + re-auth, audit log (after Phase 6b)
+- [ ] Admin content editor + Publish content release (development only)
 - [ ] `apps/site`: Astro landing page, privacy policy, terms, support page
 
 ## Phase 6: Release pipelines

@@ -99,7 +99,13 @@ export default {
 };
 ```
 
-### Manual controls (GitHub Actions `workflow_dispatch`)
+### Manual controls: the admin **Releases** page
+
+The production admin dashboard (`admin.<domain>`) has a **Releases** console showing every track across development → staging → production. It shows what's live, what's in flight, gate results, soak time left, the next train and rollout %, and it's where you act ([ADR 0015](decisions/0015-release-console-in-admin.md)). It's a front end to the pipeline: GitHub Actions still does the work, so every action below is also available as a `workflow_dispatch` workflow if production is down. Release actions need the release-manager role, 2FA and a fresh login, and are audit-logged.
+
+- **Publish content release:** in the *development* admin, next to the content editor.
+- **Approve / reject:** destructive migrations and large content removals.
+- **Advance / halt** a staged rollout.
 - **Pause / resume** all promotion.
 - **Promote now:** skip the remaining soak for a specific candidate (gates still run).
 - **Roll back** an environment to a previous version.

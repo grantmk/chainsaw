@@ -8,14 +8,14 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 
 | Layer | Choice | Status | ADR |
 | --- | --- | --- | --- |
-| Language | TypeScript (strict) everywhere | 🟡 | [0001](decisions/0001-typescript-monorepo.md) |
+| Language | TypeScript 6.0 (strict) everywhere; TypeScript 7 once typescript-eslint supports it | 🟡 | [0001](decisions/0001-typescript-monorepo.md) |
 | Repo | pnpm workspaces + Turborepo monorepo | 🟡 | [0001](decisions/0001-typescript-monorepo.md) |
 | App client (iOS, Android, Web) | Expo (React Native) + Expo Router | 🟡 | [0002](decisions/0002-app-client-expo-plus-tauri.md) |
 | App client (macOS, Windows) | Tauri 2 shell around the Expo web build | 🟡 | [0002](decisions/0002-app-client-expo-plus-tauri.md) |
 | Delivery channels | App Store, Google Play, Mac App Store, Microsoft Store, signed Mac + Windows downloads from our website | ✅ | [0010](decisions/0010-desktop-direct-distribution.md) |
 | Desktop auto-update | Tauri updater, one feed per channel (direct builds + Windows Store; not Mac App Store) | ✅ | [0010](decisions/0010-desktop-direct-distribution.md) |
 | Desktop code signing | macOS: Developer ID + notarization (direct), App Store certs (store). Windows: Azure Artifact Signing or OV cert | ✅ | [0010](decisions/0010-desktop-direct-distribution.md) |
-| Backend runtime | Node.js (Active LTS, pinned in `.nvmrc`) + Express 5 | ✅ | [0003](decisions/0003-backend-express-postgres-drizzle.md) |
+| Backend runtime | Node.js 26 (Active LTS, pinned in `.nvmrc`) + Express 5 | ✅ | [0003](decisions/0003-backend-express-postgres-drizzle.md) |
 | Database | PostgreSQL + Drizzle ORM / drizzle-kit migrations | ✅ Postgres · 🟡 Drizzle | [0003](decisions/0003-backend-express-postgres-drizzle.md) |
 | API contract | REST + shared Zod schemas, OpenAPI generated from them | 🟡 | [0003](decisions/0003-backend-express-postgres-drizzle.md) |
 | Auth | Better Auth (self-hosted, stores data in our Postgres) | 🟡 | [0004](decisions/0004-auth-better-auth.md) |

@@ -85,3 +85,8 @@ Gate risky features behind PostHog feature flags. A flag can turn off a broken f
 ## Known gotchas
 
 _Add entries here as they're found: symptom → cause → fix._
+
+- **A tool fails at runtime after `pnpm install` (e.g. tsx/esbuild "binary not found")** → pnpm blocks dependency install scripts by default → add the package to `onlyBuiltDependencies` in `pnpm-workspace.yaml` (only after checking what its script does).
+- **typescript-eslint errors after a TypeScript upgrade** → typescript-eslint supports TypeScript `<6.1` (as of Dec 2026); TypeScript 7 is the new native compiler → keep `typescript` pinned to `~6.0` until typescript-eslint supports 7.
+- **`docker compose pull` fails with `429 Too Many Requests`** → anonymous Docker Hub rate limit (common on shared IPs) → `docker login`, or pull via a mirror (e.g. `mirror.gcr.io/library/postgres:18-alpine`) and retag.
+- **Postgres 18 container loses data / won't start with an old volume** → the 18+ image stores data under `/var/lib/postgresql/<major>/docker` → mount the volume at `/var/lib/postgresql` (as `infra/docker-compose.yml` does), not `/var/lib/postgresql/data`.

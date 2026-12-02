@@ -86,7 +86,7 @@ chainsaw/
 │   ├── emails/         # React Email templates
 │   ├── telemetry/      # Wrapper around PostHog: typed event names, identify, captureException
 │   ├── ui/             # (later) shared design tokens / NativeWind preset
-│   └── config/         # tsconfig, eslint, env schema helpers
+│   └── config/         # @chainsaw/config: chainsaw.config.ts schema + env schema (Zod); shared tsconfig/eslint live at the repo root
 ├── infra/
 │   ├── docker-compose.yml        # Development on your machine: Postgres + Mailpit (+ optional cloudflared tunnel)
 │   ├── kamal/                    # config/deploy.yml + deploy.staging.yml / deploy.production.yml, hooks (pre-deploy migrations), secrets via Infisical

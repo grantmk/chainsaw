@@ -6,11 +6,12 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [x] Stack, architecture, debugging, publishing docs and ADRs
 
 ## Phase 1: Monorepo skeleton
-- [ ] pnpm workspaces + Turborepo, `.nvmrc`, shared tsconfig/lint/format
-- [ ] `chainsaw.config.ts` (app identity, PostHog region)
-- [ ] `infra/docker-compose.yml` (Postgres + Mailpit)
-- [ ] `packages/config` env schema; `.env.example`
-- [ ] `chainsaw ship` skeleton on your machine: clean worktree at the pushed commit, lint, typecheck, test (Turborepo cache); optional `chainsaw watch` background service
+- [x] pnpm workspaces + Turborepo, `.nvmrc`, shared tsconfig/lint/format
+- [x] `chainsaw.config.ts` (app identity, PostHog region), validated by `@chainsaw/config`
+- [x] `infra/docker-compose.yml` (Postgres 18 + Mailpit), `pnpm services:up`
+- [x] `packages/config` env schema; `.env.example`
+- [x] `chainsaw ship` skeleton: preflight (clean, pushed, on `main`), clean worktree at the pushed commit, frozen install, format check, lint, typecheck, test (shared Turborepo cache)
+- [ ] Optional `chainsaw watch` background service (ships when `main` moves)
 
 ## Phase 2: Backend core
 - [ ] `apps/api`: Express 5, pino, requestId middleware, error middleware, `/health`

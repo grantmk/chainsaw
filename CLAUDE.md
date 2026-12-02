@@ -39,6 +39,8 @@ When you hold the owner's service keys (see `docs/PROVISIONING.md`):
 
 ## Rules
 
+- **Don't rebuild the wheel.** Use an existing, maintained, open-source tool whenever one does the job. Write our own code only to glue tools together. Before building anything non-trivial, look for an existing tool and say what you found; if nothing fits, record why in an ADR.
+
 - TypeScript strict everywhere. Request/response shapes live as Zod schemas in `packages/shared`. Don't duplicate types on either side.
 - Only `apps/api` touches the database. Clients (including admin) go through the API.
 - Keep app-specific names and IDs in `chainsaw.config.ts`, never hard-coded.

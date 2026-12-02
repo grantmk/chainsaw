@@ -46,7 +46,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 
 ## Phase 6: Release pipelines
 - [ ] Mobile builds in `chainsaw ship` ([ADR 0020](decisions/0020-no-expo-paid-services.md)): `expo prebuild` + Gradle/Xcode, fastlane signing + TestFlight/Play upload, temporary keychain, build-number tracking
-- [ ] **Self-hosted OTA update server** in the release controller ([0018](decisions/0018-self-hosted-ota-updates.md)): Expo Updates protocol v1, assets on R2, signed manifests, channels, % rollout, `rollBackToEmbedded`; conformance + end-to-end tests
+- [ ] **xprem** OTA server ([0018](decisions/0018-self-hosted-ota-updates.md)): Docker in the `ops` project, R2 storage, code-signing key from Infisical, dashboard behind Cloudflare Access; `chainsaw ship` publishes, the release controller remaps channels; end-to-end test (staging build → publish → receive → roll back)
 - [ ] Desktop builds in `chainsaw ship` (Mac local or Mac build host over SSH): App Store `.pkg` + Developer ID notarized `.dmg`; Windows cross-compile (Store + direct `.exe`, signed with `jsign`); upload to R2 `candidates/`
 - [ ] Release controller service on the public server (`tools/chainsaw`, `ops` database, private registry): candidates, staging deploy + smoke, immediate production release, monitoring, approvals, rollbacks
 - [ ] VPS provisioning + hardening script (deploy user, SSH keys only, ufw, unattended upgrades, Docker)
@@ -67,7 +67,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] Full Playwright + Maestro suites in `chainsaw ship` (local simulators/emulators; Mac build host when the dev machine isn't a Mac)
 - [ ] `chainsaw release check`: PostHog-based release health check
 - [ ] `promotion.config.ts` (pause, rollout steps, health thresholds, approvals); continuous post-release health monitoring
-- [ ] Production rollouts: API digest rollback, web symlink switch, OTA channel switch / % / `rollBackToEmbedded`, iOS phased release, Play staged rollout, desktop feed publish/revert; automatic halt/rollback
+- [ ] Production rollouts: API digest rollback, web symlink switch, OTA channel remap (xprem), iOS phased release, Play staged rollout, desktop feed publish/revert; automatic halt/rollback
 - [ ] Manual controls: pause, rollback
 - [ ] CI check that blocks untagged destructive migrations; approval step for tagged ones
 - [ ] Non-production email recipient allowlist

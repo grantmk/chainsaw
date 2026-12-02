@@ -77,7 +77,7 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 ### The release controller (on the public server): 🤖
 | Task | Kind |
 | --- | --- |
-| Deploy the `ops` Compose project: release controller, `ops` database, private Docker registry | 🤖 |
+| Deploy the `ops` Compose project: release controller, `ops` database, private Docker registry, xprem (OTA) with R2 storage + code-signing key | 🤖 |
 | Infisical machine identity for the controller (reads staging/production secrets) | 🤖 |
 | A ship token for your machine (uploads candidates to the controller and registry) | 🤖 |
 
@@ -187,7 +187,7 @@ Everything else (creating, reading, configuring, staging deploys) runs without a
 ## Security analysis: why the keys need guardrails
 
 Together, these keys amount to **total control of the business**. A leaked set means an attacker could:
-- push a malicious update to every user through the stores, our OTA update server, or the desktop updater
+- push a malicious update to every user through the stores, the OTA server (xprem), or the desktop updater
 - sign malware with your Apple/Microsoft identity
 - take over your DNS (and with it email and TLS)
 - read the database and backups

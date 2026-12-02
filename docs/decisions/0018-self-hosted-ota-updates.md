@@ -1,33 +1,32 @@
-# 0018. Self-hosted, open-source OTA updates instead of EAS Update
+# 0018. OTA updates: self-hosted xprem (open source) instead of EAS Update
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-02
 - **Supersedes:** EAS Update everywhere it appears ([0002](0002-app-client-expo-plus-tauri.md), [0013](0013-environments-and-automatic-promotion.md), [0017](0017-local-dev-and-builds-public-staging-prod.md))
 
 ## Context
-Over-the-air (OTA) updates ship JavaScript-only changes to installed iOS/Android apps without a store release. EAS Update is Expo's hosted, proprietary service. The owner wants an open-source option. Expo publishes the **Expo Updates protocol** as an open spec, and the `expo-updates` client library in the app can point at any server that implements it.
+Over-the-air (OTA) updates ship JavaScript-only changes to installed iOS/Android apps without a store release. EAS Update is Expo's hosted, paid service, and the owner wants no Expo paid services ([0020](0020-no-expo-paid-services.md)). The `expo-updates` client in the app can point at any server implementing the open **Expo Updates protocol**. **We use an existing server, not one we build.**
 
 ## Decision
-- **Client:** keep `expo-updates` (part of the Expo SDK), with `updates.url` pointing at **our own update server** (`updates.<domain>`). Each build sends its channel (`staging` / `production`), which is also how the app picks its runtime config.
-- **Server:** an implementation of the **Expo Updates protocol** inside the release controller on the public server (TypeScript, `tools/chainsaw`). It starts from Expo's reference implementation, [`expo/custom-expo-updates-server`](https://github.com/expo/custom-expo-updates-server).
-  - **Manifest endpoint:** dynamic and small, answered by the controller from its `ops` database (which update is live on which channel, rollout %, rollbacks).
-  - **Assets** (JS bundles, images): content-addressed and immutable in the public R2 downloads bucket (`downloads.<domain>/ota/<sha256>`), so the server never serves large files.
-- **Compatibility:** `runtimeVersion` uses the **fingerprint** policy (`@expo/fingerprint`, open source), so an update is only offered to binaries with matching native code.
-- **Code signing:** manifests are signed using `expo-updates` code signing. The certificate is embedded in each app build, and the private key lives in the secrets manager. **Back it up:** losing it means no installed app accepts updates until a new store build ships.
-- **Promotion:** `chainsaw ship` uploads the update once; the controller points `staging`, then `production`, at the **same update**. It's a database pointer change, nothing is rebuilt.
-- **Rollout and rollback:**
-  - Percentage rollouts are decided by the installation ID the client sends.
-  - Rollback either points the channel back at the previous update, or sends the protocol's **`rollBackToEmbedded`** directive, which returns the app to the bundle it shipped with.
-- **Failure mode:** if the update server is down, apps keep running their current update. Nothing breaks; updates just wait.
+Run **[xprem](https://github.com/mercuretechnologies/xprem)** (formerly expo-open-ota). Its MIT-licensed core covers what we need: publishing, branches, channels, rollbacks, the dashboard and Prometheus metrics. Its paid extras (RBAC, SSO, branch protection) aren't needed.
+- **Client:** the app's standard `expo-updates` library, with `updates.url` pointing at xprem (`updates.<domain>`). Each build has its channel (`staging` / `production`) baked in.
+- **Server:** xprem's Docker image, run in the `ops` Compose project on the public server. Its dashboard sits behind Cloudflare Access.
+- **Storage:** Cloudflare R2 (supported natively).
+- **Code signing:** standard `expo-updates` code signing. The private key comes from Infisical as an environment variable. **Back it up:** losing it means installed apps can't accept updates until a new store build ships.
+- **Publishing:** `chainsaw ship` publishes each update once with xprem's CLI (`eoas`) to a branch.
+- **Promotion:** the release controller remaps the `staging`, then `production`, channel to that branch, using xprem's own channel → branch mapping. **Rollback** remaps the channel back. Nothing is rebuilt.
+- **Compatibility:** `runtimeVersion` uses the fingerprint policy (`@expo/fingerprint`), so updates only reach compatible binaries.
+- **Failure mode:** if xprem is down, apps keep running their current update.
+- **Verify on setup:** that the current xprem version manages channels and branches itself, with no Expo account. Older Expo Open OTA docs relied on Expo for that.
 
 ## Alternatives considered
-- **EAS Update:** turnkey, but proprietary and hosted. Rejected per the owner.
-- **xprem (formerly expo-open-ota):** MIT-licensed core (Go), implements the same Expo Updates protocol with the standard client. Paid extras (RBAC, SSO) live in its `ee/` directory. **The ready-made fallback:** if our own implementation stalls, swap it in without changing the app.
-- **Xavia OTA:** MIT, same idea. A further alternative.
-- **Hot Updater:** MIT, with native Cloudflare R2 + D1 support, but it **replaces** the `expo-updates` client with its own library. Rejected to stay on Expo's standard client and protocol.
+- **Build our own Expo Updates protocol server:** rejected. **Don't rebuild the wheel.**
+- **EAS Update:** paid and hosted. Rejected ([0020](0020-no-expo-paid-services.md)).
+- **Xavia OTA** (MIT): simpler, less mature. The fallback if xprem doesn't work out (same protocol, so no app change).
+- **Hot Updater** (MIT): replaces the `expo-updates` client with its own library. Rejected to stay on Expo's standard client.
 
 ## Consequences
-- No OTA vendor or per-update fees. OTA promotion, rollouts and rollback live in the same controller and Releases console as everything else.
-- We own a small but critical service. It needs conformance tests against the spec, plus an end-to-end test (install a staging build → publish → receive the update → roll back) in `chainsaw ship`.
-- The update code-signing key joins the "unrecoverable, back it up" list with the Tauri updater key.
-- No EAS services remain: builds and submission are local too ([0020](0020-no-expo-paid-services.md)).
+- No OTA vendor fees and no update server code of our own: we run, configure and upgrade xprem.
+- The release controller only calls xprem (publish, remap, roll back); OTA still appears in the Releases console.
+- Percentage rollouts are whatever xprem supports. Our default rollout is 100% with automatic rollback ([0019](0019-immediate-promotion-any-dev-os-any-server.md)).
+- The OTA code-signing key joins the "unrecoverable, back it up" list with the Tauri updater key.

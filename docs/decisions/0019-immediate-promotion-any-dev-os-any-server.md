@@ -22,7 +22,7 @@ There will also be a public web app (`app.<domain>`); the docs already include i
 - Safety moves to **after** release: production is monitored by the PostHog health check, with automatic halt/rollback:
   - API: previous image digest
   - web: previous build
-  - OTA: previous update or `rollBackToEmbedded`
+  - OTA: remap the channel to the previous branch (xprem)
   - desktop: previous feed
   - content: previous release
   - stores: pause the phased/staged rollout

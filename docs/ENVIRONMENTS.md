@@ -10,7 +10,7 @@ Every change moves **development (your local machine) → staging → production
 | `staging` | Public server | Release candidates: production-like deploy + smoke tests; testers can look | Every candidate `chainsaw ship` uploads | You, internal testers (TestFlight internal, Play internal track) | Synthetic data at realistic volume. **Never real user data** |
 | `production` | Public server | Real users | Each candidate, **immediately** after staging smoke tests pass | Everyone | Real data, backed up |
 
-Staging and production run as separate Docker Compose projects on the public server: **any Linux server with Docker and SSH, any provider** ([ADR 0008](decisions/0008-hosting.md), [ADR 0019](decisions/0019-immediate-promotion-any-dev-os-any-server.md)). By default that's one server; they can be split onto two by changing the host mapping in `chainsaw.config.ts`. An always-on `ops` project there runs the **release controller** (which includes the OTA update server, [ADR 0018](decisions/0018-self-hosted-ota-updates.md)) and a private Docker registry. Each environment has its own database, secrets and subdomains:
+Staging and production run as separate Docker Compose projects on the public server: **any Linux server with Docker and SSH, any provider** ([ADR 0008](decisions/0008-hosting.md), [ADR 0019](decisions/0019-immediate-promotion-any-dev-os-any-server.md)). By default that's one server; they can be split onto two by changing the host mapping in `chainsaw.config.ts`. An always-on `ops` project there runs the **release controller** , **xprem** (the open-source OTA update server, [ADR 0018](decisions/0018-self-hosted-ota-updates.md)) and a private Docker registry. Each environment has its own database, secrets and subdomains:
 
 | | development (local) | staging | production |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ What gets tested in staging should be **exactly** what reaches production, not a
 | --- | --- | --- |
 | API + worker | One Docker image per commit (tagged by git sha, pinned by digest) | The same image digest is deployed to each environment in turn; each environment runs its own migrations |
 | Web app, admin, marketing site | One static bundle per commit | Copied into the next environment's release folder. Env config comes from a per-environment `/config.json` served by Caddy. Rollback = switch the `current` symlink back |
-| Mobile, JS-only change | One **OTA update** per commit (same native fingerprint), uploaded to our own update server ([ADR 0018](decisions/0018-self-hosted-ota-updates.md)) | The `staging` channel, then the `production` channel, are pointed at the *same* update. Runtime config is chosen by the binary's channel |
+| Mobile, JS-only change | One **OTA update** per commit (same native fingerprint), published to **xprem** ([ADR 0018](decisions/0018-self-hosted-ota-updates.md)) | The `staging` channel, then the `production` channel, are pointed at the *same* update. Runtime config is chosen by the binary's channel |
 | Mobile, native change | `staging` (internal distribution, `.staging` bundle ID) and `production` profiles built from the same commit by `chainsaw ship` (Gradle on any OS; Xcode on a Mac), signed and uploaded with fastlane. Development uses a dev client build (`.dev` bundle ID) that you rebuild only when native code changes | The staging variant is installed by testers. The **production binary** is uploaded to TestFlight / the Play internal track during staging, and that exact binary is submitted / promoted to production |
 | Desktop | Built by `chainsaw ship`: macOS on a Mac (your machine or a Mac build host), Windows natively or cross-compiled. A `.staging` variant (direct download only) plus production variants for all four channels, from the same commit ([ADR 0010](decisions/0010-desktop-direct-distribution.md)). Development uses `tauri dev` | Production installers are built at candidate time and parked in R2 under `candidates/<version>/`. Promotion copies them to the locked version folder, publishes the update feeds and submits to the stores |
 | Database schema | Migrations in the commit | Run locally first, then on staging, then production. Expand/contract only ([ADR 0003](decisions/0003-backend-express-postgres-drizzle.md)) |
@@ -58,7 +58,7 @@ You or an agent run it after merging to `main`. Optionally, `chainsaw watch` run
 1. Refuses uncommitted or unpushed work. It builds from a **clean `git worktree` of the pushed commit**, never your working copy.
 2. Runs every check: lint, typecheck, unit + integration tests (Postgres in Docker), Playwright, **Maestro** on the iOS simulator and Android emulator.
 3. Builds each artifact once: API image (for the server's CPU architecture), web bundles, OTA update or mobile binaries, desktop installers. macOS builds run on a Mac: your machine if it is one, otherwise a Mac build host over SSH.
-4. Uploads the candidate (image → the server's private registry; bundles and OTA manifests → the release controller; installers and OTA assets → R2; mobile binaries → TestFlight / Play internal) and registers it with the release controller.
+4. Uploads the candidate (image → the server's private registry; bundles → the release controller; OTA update → xprem (stored on R2); installers → R2; mobile binaries → TestFlight / Play internal) and registers it with the release controller.
 
 After that everything runs on the server and doesn't need your machine: staging deploy, smoke tests, production release, monitoring, rollback.
 
@@ -77,7 +77,7 @@ Safety happens **after** release: production is watched continuously, and a regr
 | --- | --- | --- |
 | API + worker | Deploy new digest, wait for `/health` | `/health` fails or the server error rate spikes within 15 min → redeploy the previous digest (safe because migrations are expand-only) |
 | Web / admin / site | Atomic symlink switch | Error spike in PostHog → switch the symlink back |
-| OTA update (our server) | Channel points at the new update (optional % rollout by installation ID) | Error/crash rate above baseline → point back at the previous update, or send `rollBackToEmbedded` |
+| OTA update (xprem) | The `production` channel is remapped to the new update's branch | Error/crash rate above baseline → remap the channel back to the previous branch |
 | iOS / Mac App Store | Auto-submit for review → **phased release** after approval | Crash spike → pause the phased release via the App Store Connect API |
 | Google Play | **Staged rollout** %, e.g. 5% → 20% → 50% → 100% | Crash spike → halt the rollout via the Play API |
 | Windows Store + direct desktop | Publish the update feeds (the apps update themselves) | Error spike → revert `latest.json` to the previous version. (Percentage rollouts would need a Cloudflare Worker to serve the feed; not built yet) |
@@ -126,7 +126,7 @@ The production admin dashboard (`admin.<domain>`) has a **Releases** console sho
 | R2 downloads | Not used (`tauri dev`) | `staging/` feeds | Production paths + `candidates/` |
 | Content (`content` schema) | **Authored here**, in your local admin (editable) | Read-only; receives content releases | Read-only; receives content releases |
 | Secrets | Infisical environment `development`, read on your machine | `staging`, read by the release controller | `production`, read only by the release controller |
-| OTA updates | Dev client (live reload; no OTA) | Channel `staging` on our update server | Channel `production` on our update server |
+| OTA updates | Dev client (live reload; no OTA) | Channel `staging` on xprem | Channel `production` on xprem |
 | App stores | Not used | TestFlight internal, Play internal track | Store releases |
 
 ## Two kinds of data

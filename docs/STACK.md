@@ -46,7 +46,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Forms + validation | react-hook-form + the shared Zod schemas | One schema validates on both client and server |
 | Secure storage | expo-secure-store (native), httpOnly cookies (web/desktop) | Handled by the Better Auth Expo plugin |
 | Native builds + store upload | `expo prebuild` + Gradle / Xcode, **fastlane** (open source) for signing, TestFlight/App Store and Play uploads. No EAS, no Expo account | [0020](decisions/0020-no-expo-paid-services.md) |
-| OTA updates | `expo-updates` client + **our own Expo Updates protocol server** (open source, in the release controller); assets on R2; signed manifests | Ships JS-only fixes to iOS/Android without store review ([0018](decisions/0018-self-hosted-ota-updates.md)) |
+| OTA updates | `expo-updates` client + **xprem** (open source, MIT, self-hosted Expo Updates server) in the `ops` project; storage on R2; signed updates | Ships JS-only fixes to iOS/Android without store review ([0018](decisions/0018-self-hosted-ota-updates.md)) |
 | Push notifications | expo-notifications | Optional module, see ROADMAP |
 | In-app purchases | RevenueCat | Optional module, see ROADMAP |
 

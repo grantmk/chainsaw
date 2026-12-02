@@ -6,8 +6,8 @@ Per-target requirements and a release checklist. Store rules change often, so **
 
 | Channel | Platform | Built by | Updates via |
 | --- | --- | --- | --- |
-| Apple App Store | iOS | Xcode + fastlane on a Mac (dev machine or Mac build host) | App Store + our OTA server (JS fixes) |
-| Google Play | Android | Gradle + fastlane (any OS) | Play + our OTA server (JS fixes) |
+| Apple App Store | iOS | Xcode + fastlane on a Mac (dev machine or Mac build host) | App Store + xprem OTA (JS fixes) |
+| Google Play | Android | Gradle + fastlane (any OS) | Play + xprem OTA (JS fixes) |
 | Mac App Store | macOS | Tauri, built on a Mac (dev machine or Mac build host) | Mac App Store |
 | Microsoft Store | Windows | Tauri, built by `chainsaw ship` (Windows natively, or cross-compiled) | Tauri in-app updater (the Store doesn't update EXE/MSI apps) |
 | Website download | macOS (signed + notarized DMG) | Tauri, built on a Mac (dev machine or Mac build host) | Tauri in-app updater |
@@ -26,7 +26,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 | AWS | SES (+ SNS) only | Pay per use | SES starts in sandbox mode; request production access early (takes days) |
 | Cloudflare | DNS + R2 (backups, desktop downloads + update feeds) | R2 free tier, then pay per GB stored; **no download fees** | Protect with hardware-key 2FA: it holds DNS, downloads and backups ([ADR 0011](decisions/0011-cloudflare-r2-instead-of-s3.md)) |
 | PostHog | Analytics, errors | Generous free tier | Use EU or US cloud depending on where your users are (affects GDPR) |
-| A Linux server (any provider) | Staging + production, release controller, OTA server | ~$10–40/mo | One server to start ([ADR 0008](decisions/0008-hosting.md)) |
+| A Linux server (any provider) | Staging + production, release controller, xprem (OTA) | ~$10–40/mo | One server to start ([ADR 0008](decisions/0008-hosting.md)) |
 | Domain | Everything | ~$10–20/yr | DNS on Cloudflare. SES needs DKIM, SPF and DMARC records |
 
 ## Requirements every target shares
@@ -45,7 +45,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 - **Build:** `chainsaw ship` → `expo prebuild` → Xcode via fastlane, on **a Mac** (the dev machine or the Mac build host) ([ADR 0020](decisions/0020-no-expo-paid-services.md)).
 - **Submit:** fastlane `pilot` → TestFlight → `deliver` submits for App Store review. Authenticated with the App Store Connect API key.
 - **Signing:** certificates and profiles are created by provisioning through the App Store Connect API, stored in Infisical, and installed into a temporary keychain for each build.
-- **Hotfixes:** OTA updates from our own update server for JS-only changes (must stay within Apple's rules: no changing the app's core purpose). Native changes need a new store build.
+- **Hotfixes:** OTA updates via xprem for JS-only changes (must stay within Apple's rules: no changing the app's core purpose). Native changes need a new store build.
 - **Gotchas:** keep the build number increasing (`chainsaw ship` increments it); reviewers test on iPad too unless iPad support is disabled.
 
 ## Android (Google Play)

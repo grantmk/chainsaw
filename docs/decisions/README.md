@@ -28,6 +28,7 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0022](0022-kamal-deploys.md) | Kamal deploys everything on the server (replaces Caddy + Compose) | Accepted |
 | [0023](0023-one-database-no-content-system.md) | One database, no content system: content is code or admin-edited rows | Accepted |
 | [0024](0024-react-admin.md) | Admin dashboard on react-admin + Shadcn Admin Kit | Accepted |
+| [0025](0025-backups-with-existing-tools.md) | Backups with existing tools: WAL-G, docker-db-backup, rclone | Accepted |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

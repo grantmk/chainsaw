@@ -1,6 +1,6 @@
 # 0006. Analytics + error/crash tracking: PostHog
 
-- **Status:** Accepted (analytics) · Proposed (PostHog as the only error/crash tool)
+- **Status:** Accepted (analytics and errors: PostHog only, re-check native crash coverage after the first release; region set per app in `chainsaw.config.ts`)
 - **Date:** 2026-11-30
 
 ## Context

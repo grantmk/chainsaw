@@ -20,13 +20,13 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | API contract | REST + shared Zod schemas, OpenAPI generated from them | 🟡 | [0003](decisions/0003-backend-express-postgres-drizzle.md) |
 | Auth | Better Auth (self-hosted, stores data in our Postgres) | 🟡 | [0004](decisions/0004-auth-better-auth.md) |
 | Transactional email | Amazon SES (v2 API) + React Email templates | ✅ SES · 🟡 React Email | [0005](decisions/0005-email-amazon-ses.md) |
-| Analytics | PostHog (events, funnels, session replay, feature flags) | ✅ | [0006](decisions/0006-analytics-and-errors-posthog.md) |
-| Error / crash tracking | PostHog Error Tracking, behind a thin wrapper so Sentry can be swapped in | 🟡 | [0006](decisions/0006-analytics-and-errors-posthog.md) |
+| Analytics | PostHog (events, funnels, session replay, feature flags); US or EU region chosen per app in `chainsaw.config.ts` | ✅ | [0006](decisions/0006-analytics-and-errors-posthog.md) |
+| Error / crash tracking | PostHog Error Tracking only, behind a thin wrapper so Sentry could be added later | ✅ | [0006](decisions/0006-analytics-and-errors-posthog.md) |
 | Admin dashboard | **react-admin** (`ra-core`, MIT) + Shadcn Admin Kit; TanStack Query; talks only to our API; includes the Releases console | ✅ | [0007](decisions/0007-admin-dashboard.md), [0024](decisions/0024-react-admin.md), [0015](decisions/0015-release-console-in-admin.md) |
 | Marketing website | **WordPress** (+ MariaDB) on the public server, edited live; theme/plugins in the repo; `wp-admin` behind Cloudflare Access | ✅ | [0021](decisions/0021-wordpress-marketing-site.md) |
 | Hosting | **One Linux server** (any provider): staging + production + release controller, deployed with **Kamal**; kamal-proxy for HTTPS/routing (Cloudflare origin certs) | ✅ | [0008](decisions/0008-hosting.md), [0022](decisions/0022-kamal-deploys.md) |
 | Deploys | `chainsaw ship` builds images locally → our registry → **Kamal** deploys the same version to staging, then production; rollback with `kamal rollback` | ✅ | [0022](decisions/0022-kamal-deploys.md) |
-| Backups | Nightly `pg_dump` to a private **Cloudflare R2** bucket + VPS provider snapshots; monthly restore drill | ✅ | [0008](decisions/0008-hosting.md), [0011](decisions/0011-cloudflare-r2-instead-of-s3.md) |
+| Backups | **WAL-G** (continuous, point-in-time restore) + **docker-db-backup** (nightly portable dumps of Postgres and WordPress's MariaDB) + **rclone** (WordPress uploads), all to a private R2 bucket; provider snapshots; monthly restore drill | ✅ | [0025](decisions/0025-backups-with-existing-tools.md) |
 | Desktop downloads + update feeds | Public **Cloudflare R2** bucket on `downloads.<domain>`, one locked path per version (not on the VPS) | ✅ | [0010](decisions/0010-desktop-direct-distribution.md), [0011](decisions/0011-cloudflare-r2-instead-of-s3.md) |
 | Environments | `development` on **your local machine** (any OS) → `staging` → `production` on **public server(s)** (any Linux server, any provider; one by default) | ✅ | [0013](decisions/0013-environments-and-automatic-promotion.md), [0017](decisions/0017-local-dev-and-builds-public-staging-prod.md) |
 | Promotion | Automatic and **immediate**: build once, promote the same artifact; staging deploy + smoke tests, then straight to production; continuous health checks with automatic rollback; policy in `promotion.config.ts` | ✅ | [0013](decisions/0013-environments-and-automatic-promotion.md), [0019](decisions/0019-immediate-promotion-any-dev-os-any-server.md) |
@@ -65,7 +65,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 
 | Concern | Choice |
 | --- | --- |
-| Lint / format | ESLint (flat config) + Prettier, or Biome (decide when scaffolding) |
+| Lint / format | ESLint (flat config) + Prettier |
 | Unit / integration tests | Vitest |
 | Web / admin E2E | Playwright |
 | Mobile E2E | Maestro |

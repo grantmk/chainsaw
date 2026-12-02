@@ -31,7 +31,7 @@ Rule: call `posthog.identify(userId)` right after login, and `posthog.reset()` o
 - **`GET /health`:** reports DB connectivity, version and git sha. Used by uptime checks and by you.
 - **VS Code `launch.json`:** attach the debugger to the API (`node --inspect`) and to Vitest.
 - **Seed scripts:** `pnpm db:seed` creates realistic users and data, including edge cases (empty account, huge account, banned user).
-- **Production data reproduction:** restore the latest nightly backup into a scratch database (`pnpm db:restore-scratch`, planned) to reproduce data-dependent bugs. This doubles as the backup restore drill. Treat it as production data (PII) and delete it afterwards.
+- **Production data reproduction:** restore a backup (WAL-G to any point in time, or the nightly dump) into a scratch database with the restore-drill script ([0025](decisions/0025-backups-with-existing-tools.md)) to reproduce data-dependent bugs. This doubles as the backup restore drill. Treat it as production data (PII) and delete it afterwards.
 - **Staging/production logs:** `kamal app logs -d production --grep <requestId>` (or `-d staging`).
 
 ### Clients (app, desktop, admin)

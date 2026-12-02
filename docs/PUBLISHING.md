@@ -25,7 +25,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 | Windows code signing | Direct + Store Windows installers | ~$10/mo (Azure Artifact Signing) or OV cert (~$150–500/yr) | Artifact Signing: organizations, or individuals in USA/Canada only. Otherwise an OV certificate. EV no longer skips SmartScreen, so don't pay for it |
 | AWS | SES (+ SNS) only | Pay per use | SES starts in sandbox mode; request production access early (takes days) |
 | Cloudflare | DNS + R2 (backups, desktop downloads + update feeds) | R2 free tier, then pay per GB stored; **no download fees** | Protect with hardware-key 2FA: it holds DNS, downloads and backups ([ADR 0011](decisions/0011-cloudflare-r2-instead-of-s3.md)) |
-| PostHog | Analytics, errors | Generous free tier | Use EU or US cloud depending on where your users are (affects GDPR) |
+| PostHog | Analytics, errors | Generous free tier | US or EU region set per app in `chainsaw.config.ts` (affects GDPR and the privacy policy) |
 | A Linux server (any provider) | Staging + production, release controller, xprem (OTA) | ~$10–40/mo | One server to start ([ADR 0008](decisions/0008-hosting.md)) |
 | Domain | Everything | ~$10–20/yr | DNS on Cloudflare. SES needs DKIM, SPF and DMARC records |
 

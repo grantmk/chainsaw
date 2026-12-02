@@ -116,7 +116,7 @@ The production admin dashboard (`admin.<domain>`) has a **Releases** console sho
 
 | Service | development | staging | production |
 | --- | --- | --- | --- |
-| Postgres | Docker on your machine, reset freely | Own DB on the server | Own DB on the server, nightly backups to R2 |
+| Postgres | Docker on your machine, reset freely | Own DB on the server | Own DB on the server, backed up continuously to R2 (WAL-G) plus nightly dumps |
 | PostHog | `<app>-development` project (optional locally) | `<app>-staging` project | `<app>-production` project |
 | Email | **Mailpit** on your machine (nothing is sent) | SES with a **recipient allowlist enforced in code** (only your domain + test addresses) | SES, everyone |
 | Auth (Apple/Google sign-in) | Redirect URIs on `localhost` / the dev tunnel | Own redirect URIs / Services IDs | Own redirect URIs / Services IDs |

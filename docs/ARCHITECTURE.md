@@ -21,7 +21,7 @@ flowchart LR
     API[API<br/>Node + Express]
     JOBS[Job worker<br/>pg-boss]
     DB[(PostgreSQL)]
-    BAK[Backup job<br/>nightly pg_dump]
+    BAK[Backups<br/>WAL-G · db-backup · rclone]
   end
 
   subgraph SaaS
@@ -117,6 +117,7 @@ export default {
   windowsIdentity: "Example.MyApp",
   domains: { site: "example.com", app: "app.example.com", api: "api.example.com", admin: "admin.example.com" },
   emailFrom: "My App <hello@example.com>",
+  posthogRegion: "eu",                   // "us" | "eu", asked when the app is set up
   brand: { primary: "#...", background: "#..." },
 };
 ```
@@ -154,7 +155,7 @@ Details: [PUBLISHING.md](PUBLISHING.md), [ADR 0010](decisions/0010-desktop-direc
 | --- | --- | --- | --- | --- |
 | `development` | `localhost:3000` on **your machine** (optional tunnel `api.dev.<domain>`) | Docker Postgres on your machine | `development` (dev client) | Your working copy; Mailpit catches all email |
 | `staging` | `api.staging.<domain>` | Own Postgres (Kamal accessory on the public server) | `staging` | Candidates from `chainsaw ship`; TestFlight / Play internal |
-| `production` | `api.<domain>` | Own Postgres; nightly backups to Cloudflare R2 | `production` | Each candidate, immediately after staging smoke tests pass |
+| `production` | `api.<domain>` | Own Postgres; continuous + nightly backups to Cloudflare R2 | `production` | Each candidate, immediately after staging smoke tests pass |
 
 **Development runs on your local machine**, which also runs every test suite and builds every artifact (`chainsaw ship`). **Staging and production run on public server(s)** (one by default, splittable later) as **Kamal** destinations behind kamal-proxy, plus Kamal accessories for the **release controller** (with its `ops` database), a private Docker registry and xprem ([ADR 0022](decisions/0022-kamal-deploys.md), [ADR 0017](decisions/0017-local-dev-and-builds-public-staging-prod.md)). Promotion staging → production is automatic and immediate, and runs on the server even when your machine is off: see **[ENVIRONMENTS.md](ENVIRONMENTS.md)**.
 

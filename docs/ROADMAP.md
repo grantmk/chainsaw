@@ -7,7 +7,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 
 ## Phase 1: Monorepo skeleton
 - [ ] pnpm workspaces + Turborepo, `.nvmrc`, shared tsconfig/lint/format
-- [ ] `chainsaw.config.ts` (app identity)
+- [ ] `chainsaw.config.ts` (app identity, PostHog region)
 - [ ] `infra/docker-compose.yml` (Postgres + Mailpit)
 - [ ] `packages/config` env schema; `.env.example`
 - [ ] `chainsaw ship` skeleton on your machine: clean worktree at the pushed commit, lint, typecheck, test (Turborepo cache); optional `chainsaw watch` background service
@@ -54,7 +54,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] Deploy step (release controller): build image on the server (sha tag/digest) → migrate → `compose up -d`; keep the last N images; rollback by digest
 - [ ] Static site deploys (web app, admin) to the server
 - [ ] R2 buckets (`downloads` public on `downloads.<domain>` with bucket locks on version folders; `backups` private with 30-day lifecycle) + scoped API tokens
-- [ ] Nightly `pg_dump` → R2, provider snapshots on, restore-drill script
+- [ ] Backups ([0025](decisions/0025-backups-with-existing-tools.md)): Postgres image with WAL-G → R2, docker-db-backup (Postgres + MariaDB dumps), rclone for WordPress uploads, R2 lifecycle rules, provider snapshots, monthly restore-drill script
 - [ ] External uptime check on `/health`; disk/CPU/memory alerts
 - [ ] Source map + native symbol upload to PostHog
 - [ ] `pnpm chainsaw:init` script for starting a new app
@@ -91,10 +91,7 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 ## Open decisions
 | # | Question | Default if no decision |
 | --- | --- | --- |
-| 1 | ESLint + Prettier vs Biome | ESLint + Prettier (most compatible with Expo) |
-| 2 | Is PostHog's native crash coverage enough, or add Sentry? ([ADR 0006](decisions/0006-analytics-and-errors-posthog.md)) | PostHog only; re-check after the first release |
-| 3 | Is the Tauri desktop experience good enough, or does an app need truly native desktop? ([ADR 0002](decisions/0002-app-client-expo-plus-tauri.md)) | Tauri; decide per app |
-| 4 | PostHog US vs EU cloud | Pick based on where most users are |
-| 5 | Windows signing route: Azure Artifact Signing (needs an organization, or an individual in USA/Canada) or an OV certificate | Artifact Signing if eligible |
-| 6 | Secrets manager for bootstrap keys ([ADR 0012](decisions/0012-agent-driven-provisioning.md)) | Infisical Cloud (open source, MIT); SOPS + age if you want no service at all |
-| 7 | Pulumi (TypeScript) vs OpenTofu for infrastructure | Pulumi, to keep one language |
+| 1 | Is the Tauri desktop experience good enough, or does an app need truly native desktop? ([ADR 0002](decisions/0002-app-client-expo-plus-tauri.md)) | Tauri; decide per app |
+| 2 | Windows signing route: Azure Artifact Signing (needs an organization, or an individual in USA/Canada) or an OV certificate | Artifact Signing if eligible |
+| 3 | Secrets manager for bootstrap keys ([ADR 0012](decisions/0012-agent-driven-provisioning.md)) | Infisical Cloud (open source, MIT); SOPS + age if you want no service at all |
+| 4 | Pulumi (TypeScript) vs OpenTofu for infrastructure | Pulumi, to keep one language |

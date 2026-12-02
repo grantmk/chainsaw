@@ -61,7 +61,8 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 ### PostHog: 🤖 entirely after the account
 | Task | Kind |
 | --- | --- |
-| Account, choose US/EU cloud, personal API key | 🧍 |
+| Account, personal API key | 🧍 |
+| Region (US or EU): read from `chainsaw.config.ts`, asked when the app is set up | 🤖 |
 | Create development, staging and production projects, read their project keys | 🤖 |
 | Turn on error tracking / session replay, set input masking | 🤖 |
 | Default dashboards, feature flags (kill switches) | 🤖 |

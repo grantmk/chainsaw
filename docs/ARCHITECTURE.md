@@ -11,7 +11,7 @@ flowchart LR
     MAC[macOS app<br/>Tauri · store + direct]
     WIN[Windows app<br/>Tauri · store + direct]
     ADM[Admin dashboard<br/>React + Vite]
-    SITE[Marketing site<br/>Astro]
+    SITE[Marketing site<br/>WordPress]
   end
 
   subgraph VPS["Public server (Docker Compose): staging + production + release controller"]
@@ -66,7 +66,7 @@ chainsaw/
 │   ├── desktop/        # Tauri 2 shell; bundles apps/app's web export → macOS, Windows (store + direct overlay configs)
 │   ├── api/            # Express API + job worker (two entrypoints, same code)
 │   ├── admin/          # React + Vite admin dashboard
-│   └── site/           # Astro marketing site
+│   └── site/           # WordPress marketing site: theme, plugin list, config (content lives in WordPress)
 ├── packages/
 │   ├── shared/         # Zod schemas, types, constants: the contract between client and server
 │   ├── api-client/     # Typed fetch client built on the shared schemas (used by app + admin)
@@ -121,7 +121,7 @@ export default {
 };
 ```
 
-The Expo `app.config.ts`, `tauri.conf.json` (generated), the Astro site, the email templates and the API all read from it. Renaming an app means editing one file.
+The Expo `app.config.ts`, `tauri.conf.json` (generated), the WordPress site config, the email templates and the API all read from it. Renaming an app means editing one file.
 
 ## Starting a new app from chainsaw
 

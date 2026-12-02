@@ -95,14 +95,14 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 
 ## Website download page
 
-`<domain>/download` (Astro) detects the visitor's OS and offers: the store badge(s) **and** the direct download. Version and file links come from the same `updates/*-direct/latest.json` the updater uses, so the website and the updater always agree on "latest".
+`<domain>/download` (a WordPress page with a small script) detects the visitor's OS and offers: the store badge(s) **and** the direct download. Version and file links come from the same `updates/*-direct/latest.json` the updater uses, so the website and the updater always agree on "latest".
 
 ## Web
 
 All three are static builds, copied to the VPS by the deploy workflow and served by Caddy (see [ADR 0008](decisions/0008-hosting.md)).
 
 - **App:** `expo export -p web` → `app.<domain>`. Add a PWA manifest and icons.
-- **Marketing site:** Astro static build → `<domain>`.
+- **Marketing site:** WordPress at `<domain>`, edited live; theme/plugins ship with `chainsaw ship` ([0021](decisions/0021-wordpress-marketing-site.md)).
 - **Admin:** Vite static build → `admin.<domain>`, with access limited to admins by the API (and optionally Cloudflare Access).
 - **Gotchas:** set long-cache headers on hashed assets and no-cache on `index.html`; upload source maps to PostHog but don't serve them publicly.
 

@@ -21,7 +21,7 @@ The two real candidates were **Flutter** and **React Native via Expo**.
 ## Decision
 - **Expo (React Native) + Expo Router** is the single UI codebase, shipping natively to **iOS and Android** and as a static **web** app.
 - **Tauri 2** is a thin desktop shell (`apps/desktop`) that **bundles the Expo web build** and ships it to the **Mac App Store** and **Microsoft Store**, and as **signed direct downloads** with a built-in auto-updater ([0010](0010-desktop-direct-distribution.md)). Tauri uses the OS webview (small binaries, not a bundled Chromium) and has official guides for both stores.
-- The **marketing site** is separate (**Astro**): static, fast and SEO-friendly, which the app's web build doesn't need to be.
+- The **marketing site** is separate: WordPress ([0021](0021-wordpress-marketing-site.md)).
 
 ## Alternatives considered
 - **Flutter for everything:** the best option if *native desktop quality* were the priority. Rejected as the default because it splits the stack across two languages, loses EAS (cloud builds + OTA updates), and its web output is weaker. **This stays the documented fallback**: if an app built from chainsaw is desktop-first, reconsider per app.

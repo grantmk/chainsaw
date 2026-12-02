@@ -24,6 +24,7 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0018](0018-self-hosted-ota-updates.md) | OTA updates: self-hosted xprem instead of EAS Update | Accepted |
 | [0019](0019-immediate-promotion-any-dev-os-any-server.md) | Immediate promotion; any development OS; any Linux server | Accepted |
 | [0020](0020-no-expo-paid-services.md) | No Expo paid services: local native builds, fastlane for signing and upload | Accepted (fastlane proposed) |
+| [0021](0021-wordpress-marketing-site.md) | Marketing site: WordPress instead of Astro | Accepted |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

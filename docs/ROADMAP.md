@@ -42,7 +42,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] `apps/admin`: users table, user detail, impersonation, error lookup, generic table browser
 - [ ] Admin **Releases** console ([ADR 0015](decisions/0015-release-console-in-admin.md)): cross-environment status, pause / rollback / approve / advance rollout through the release controller; release-manager role, 2FA + re-auth, audit log (after Phase 6b)
 - [ ] Admin content editor + Publish content release (development only)
-- [ ] `apps/site`: Astro landing page, privacy policy, terms, support page
+- [ ] `apps/site`: WordPress (+ MariaDB) Compose project, theme, minimal plugin list, hardening (Cloudflare Access on `wp-admin`, 2FA, auto-updates), backups to R2; pages: landing, privacy policy, terms, support, `/download` ([0021](decisions/0021-wordpress-marketing-site.md))
 
 ## Phase 6: Release pipelines
 - [ ] Mobile builds in `chainsaw ship` ([ADR 0020](decisions/0020-no-expo-paid-services.md)): `expo prebuild` + Gradle/Xcode, fastlane signing + TestFlight/Play upload, temporary keychain, build-number tracking
@@ -53,7 +53,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] `docker-compose.prod.yml` + Caddyfile on the public server: staging and production Compose projects with memory limits, `ops` project (release controller + private registry); Cloudflare Access on staging web
 - [ ] Local development: Compose services, optional Cloudflare Tunnel, Mailpit; dev client pointed at the local API
 - [ ] Deploy step (release controller): build image on the server (sha tag/digest) → migrate → `compose up -d`; keep the last N images; rollback by digest
-- [ ] Static site deploys (web app, admin, marketing) to the VPS
+- [ ] Static site deploys (web app, admin) to the server
 - [ ] R2 buckets (`downloads` public on `downloads.<domain>` with bucket locks on version folders; `backups` private with 30-day lifecycle) + scoped API tokens
 - [ ] Nightly `pg_dump` → R2, provider snapshots on, restore-drill script
 - [ ] External uptime check on `/health`; disk/CPU/memory alerts

@@ -23,7 +23,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Analytics | PostHog (events, funnels, session replay, feature flags) | ✅ | [0006](decisions/0006-analytics-and-errors-posthog.md) |
 | Error / crash tracking | PostHog Error Tracking, behind a thin wrapper so Sentry can be swapped in | 🟡 | [0006](decisions/0006-analytics-and-errors-posthog.md) |
 | Admin dashboard | React + Vite + TanStack (Router/Query/Table) + shadcn/ui; includes the **Releases** console for promotion | 🟡 | [0007](decisions/0007-admin-dashboard.md), [0015](decisions/0015-release-console-in-admin.md) |
-| Marketing website | Astro (static, SEO-friendly) + Tailwind | 🟡 | [0002](decisions/0002-app-client-expo-plus-tauri.md) |
+| Marketing website | **WordPress** (+ MariaDB) on the public server, edited live; theme/plugins in the repo; `wp-admin` behind Cloudflare Access | ✅ | [0021](decisions/0021-wordpress-marketing-site.md) |
 | Hosting | **Single VPS**: Docker Compose runs API, worker, Postgres; Caddy handles HTTPS and serves static sites | ✅ | [0008](decisions/0008-hosting.md) |
 | Deploys | Built on **your machine** by `chainsaw ship`, pushed to a private registry on the server; the release controller deploys the same image digest to staging, then production | ✅ | [0017](decisions/0017-local-dev-and-builds-public-staging-prod.md) |
 | Backups | Nightly `pg_dump` to a private **Cloudflare R2** bucket + VPS provider snapshots; monthly restore drill | ✅ | [0008](decisions/0008-hosting.md), [0011](decisions/0011-cloudflare-r2-instead-of-s3.md) |
@@ -40,7 +40,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Concern | Choice | Notes |
 | --- | --- | --- |
 | Navigation | Expo Router (file-based) | Real URLs on web, deep links on mobile |
-| Styling | NativeWind (Tailwind for React Native) | Same Tailwind vocabulary as the admin dashboard and the marketing site |
+| Styling | NativeWind (Tailwind for React Native) | Same Tailwind vocabulary as the admin dashboard |
 | Server state | TanStack Query | Caching, retries, offline-friendly |
 | Local state | Zustand | Only for state that isn't server state |
 | Forms + validation | react-hook-form + the shared Zod schemas | One schema validates on both client and server |

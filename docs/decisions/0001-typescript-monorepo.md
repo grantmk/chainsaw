@@ -1,6 +1,6 @@
 # 0001. TypeScript monorepo (pnpm + Turborepo)
 
-- **Status:** Proposed
+- **Status:** Proposed (exception: the marketing site is WordPress/PHP, per [0021](0021-wordpress-marketing-site.md))
 - **Date:** 2026-11-30
 
 ## Context

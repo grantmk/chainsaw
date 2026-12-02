@@ -18,15 +18,14 @@ One view across development, staging and production, for each track:
 - desktop builds
 - content releases
 
-For each environment it shows the version / sha / content release currently live, the candidate in flight, gate results (tests, smoke, health check), time left in the soak window, the next release-train time, and rollout % for staged rollouts. History links to the pipeline run, the git diff, and PostHog filtered to that version.
+For each environment it shows the version / sha / content release currently live, the candidate in flight, gate results (tests, smoke, health check), rollout % and post-release health. History links to the pipeline run, the git diff, and PostHog filtered to that version.
 
 ### What it can do
 | Action | Effect | Gates |
 | --- | --- | --- |
 | **Publish content release** (your local development admin, next to the content editor) | Cuts a content release; the content train takes it from there | Validation runs as normal |
-| **Promote now** | Skips the remaining soak for a candidate (to staging or production) | Tests + health check still run |
 | **Pause / resume** | Stops/restarts all or one track's promotion | n/a |
-| **Roll back** an environment/track | Runs the rollback workflow (previous image, web build, EAS update, content release, desktop feed; pauses store rollouts) | n/a (always allowed) |
+| **Roll back** an environment/track | Runs the rollback workflow (previous image, web build, OTA update, content release, desktop feed; pauses store rollouts) | n/a (always allowed) |
 | **Approve / reject** | Destructive migrations, content releases over the removal threshold | Recorded as an approval in the release controller's `ops` database |
 | **Advance / halt rollout** | Moves a staged rollout to its next step, or halts it | Health check before advancing |
 

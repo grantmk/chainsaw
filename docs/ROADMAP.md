@@ -40,14 +40,15 @@ How the template gets built, in order. Each phase ends with something that runs.
 
 ## Phase 5: Admin + marketing site
 - [ ] `apps/admin`: users table, user detail, impersonation, error lookup, generic table browser
-- [ ] Admin **Releases** console ([ADR 0015](decisions/0015-release-console-in-admin.md)): cross-environment status, promote now / pause / rollback / approve / advance rollout through the release controller; release-manager role, 2FA + re-auth, audit log (after Phase 6b)
+- [ ] Admin **Releases** console ([ADR 0015](decisions/0015-release-console-in-admin.md)): cross-environment status, pause / rollback / approve / advance rollout through the release controller; release-manager role, 2FA + re-auth, audit log (after Phase 6b)
 - [ ] Admin content editor + Publish content release (development only)
 - [ ] `apps/site`: Astro landing page, privacy policy, terms, support page
 
 ## Phase 6: Release pipelines
-- [ ] EAS Build/Submit/Update profiles + channels (development, staging, production)
-- [ ] Desktop builds in `chainsaw ship` on your Mac: App Store `.pkg` + Developer ID notarized `.dmg`; Windows cross-compile (Store + direct `.exe`, signed with `jsign`); upload to R2 `candidates/`
-- [ ] Release controller service on the public server (`tools/chainsaw`, `ops` database, private registry): candidates, staging deploy + smoke, soak, trains, approvals, rollbacks
+- [ ] Mobile build profiles (development, staging, production): local Gradle/Xcode, EAS Build optional
+- [ ] **Self-hosted OTA update server** in the release controller ([0018](decisions/0018-self-hosted-ota-updates.md)): Expo Updates protocol v1, assets on R2, signed manifests, channels, % rollout, `rollBackToEmbedded`; conformance + end-to-end tests
+- [ ] Desktop builds in `chainsaw ship` (Mac local or Mac build host over SSH): App Store `.pkg` + Developer ID notarized `.dmg`; Windows cross-compile (Store + direct `.exe`, signed with `jsign`); upload to R2 `candidates/`
+- [ ] Release controller service on the public server (`tools/chainsaw`, `ops` database, private registry): candidates, staging deploy + smoke, immediate production release, monitoring, approvals, rollbacks
 - [ ] VPS provisioning + hardening script (deploy user, SSH keys only, ufw, unattended upgrades, Docker)
 - [ ] `docker-compose.prod.yml` + Caddyfile on the public server: staging and production Compose projects with memory limits, `ops` project (release controller + private registry); Cloudflare Access on staging web
 - [ ] Local development: Compose services, optional Cloudflare Tunnel, Mailpit; dev client pointed at the local API
@@ -60,14 +61,14 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] `pnpm chainsaw:init` script for starting a new app
 
 ## Phase 6b: Automatic promotion ([ENVIRONMENTS.md](ENVIRONMENTS.md), [ADR 0013](decisions/0013-environments-and-automatic-promotion.md))
-- [ ] Runtime config: per-environment `/config.json` for web; channel-based config for EAS Update; env-agnostic API image
-- [ ] Build-once in `chainsaw ship`: image (sha/digest, server architecture), web bundles, EAS update or fingerprint-triggered builds, desktop staging + production variants
+- [ ] Runtime config: per-environment `/config.json` for web; channel-based config for OTA updates; env-agnostic API image
+- [ ] Build-once in `chainsaw ship`: image (sha/digest, server architecture), web bundles, OTA update or fingerprint-triggered builds, desktop staging + production variants
 - [ ] `chainsaw ship` uploads candidates; controller auto-deploys to staging and runs the smoke suite
-- [ ] Full Playwright + Maestro suites in `chainsaw ship` (local simulators/emulators); soak tracking on the server
+- [ ] Full Playwright + Maestro suites in `chainsaw ship` (local simulators/emulators; Mac build host when the dev machine isn't a Mac)
 - [ ] `chainsaw release check`: PostHog-based release health check
-- [ ] `promotion.config.ts` + release-train scheduler (server, mobile JS, binaries, desktop)
-- [ ] Production rollouts: API digest rollback, web symlink switch, EAS Update %, iOS phased release, Play staged rollout, desktop feed publish/revert; automatic halt/rollback
-- [ ] Manual workflows: pause, promote now, rollback, hotfix
+- [ ] `promotion.config.ts` (pause, rollout steps, health thresholds, approvals); continuous post-release health monitoring
+- [ ] Production rollouts: API digest rollback, web symlink switch, OTA channel switch / % / `rollBackToEmbedded`, iOS phased release, Play staged rollout, desktop feed publish/revert; automatic halt/rollback
+- [ ] Manual controls: pause, rollback
 - [ ] CI check that blocks untagged destructive migrations; approval step for tagged ones
 - [ ] Non-production email recipient allowlist
 - [ ] Content data ([ADR 0014](decisions/0014-content-data-promotion.md)):
@@ -75,7 +76,7 @@ How the template gets built, in order. Each phase ends with something that runs.
   - `chainsaw content release` / `apply` / `pull`
   - content R2 bucket + `media.<domain>`
   - admin content editor (development only)
-  - content train + large-removal safety check
+  - immediate content promotion + large-removal safety check
 
 ## Phase 7: Agent-driven provisioning ([PROVISIONING.md](PROVISIONING.md), [ADR 0012](decisions/0012-agent-driven-provisioning.md))
 _Build alongside phases 2–6: each phase's infrastructure becomes a provisioning step as soon as it exists._
@@ -84,7 +85,7 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [ ] Pulumi project (state in R2) for Cloudflare, VPS, AWS SES/SNS/IAM, GitHub
 - [ ] Ensure-steps: PostHog projects, EAS project + credentials, App Store Connect (bundle IDs, certs, profiles, metadata, TestFlight), Play (listing, tracks, data safety), Partner Center (submission updates)
 - [ ] Human-step handling: exact instructions + drafted answers (privacy labels, data safety, content rating) + check through the API + resume
-- [ ] Mint scoped credentials and sync to GitHub/EAS/VPS; post-setup "rotate these bootstrap keys" report
+- [ ] Mint scoped credentials and sync to the server/local machine (and EAS if used); post-setup "rotate these bootstrap keys" report
 - [ ] Dry-run against a throwaway test app end to end
 
 ## Optional modules (add when an app needs them)
@@ -97,15 +98,10 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 ## Open decisions
 | # | Question | Default if no decision |
 | --- | --- | --- |
-| 1 | Which VPS provider and region ([ADR 0008](decisions/0008-hosting.md)). The single-VPS approach itself is decided | Any mainstream host near your users and the SES region |
-| 2 | ESLint + Prettier vs Biome | ESLint + Prettier (most compatible with Expo) |
-| 3 | Is PostHog's native crash coverage enough, or add Sentry? ([ADR 0006](decisions/0006-analytics-and-errors-posthog.md)) | PostHog only; re-check after the first release |
-| 4 | Is the Tauri desktop experience good enough, or does an app need truly native desktop? ([ADR 0002](decisions/0002-app-client-expo-plus-tauri.md)) | Tauri; decide per app |
-| 5 | PostHog US vs EU cloud | Pick based on where most users are |
-| 6 | Windows signing route: Azure Artifact Signing (needs an organization, or an individual in USA/Canada) or an OV certificate | Artifact Signing if eligible |
-| 8 | Secrets manager for bootstrap keys ([ADR 0012](decisions/0012-agent-driven-provisioning.md)) | Infisical Cloud (open source, MIT); SOPS + age if you want no service at all |
-| 9 | Pulumi (TypeScript) vs OpenTofu for infrastructure | Pulumi, to keep one language |
-| 11 | Is your local machine a Mac? ([0017](decisions/0017-local-dev-and-builds-public-staging-prod.md)) | Assumed yes: required for macOS desktop builds |
-| 12 | One public server for staging + production, or two | One to start (4 vCPU / 8 GB), split later via `chainsaw.config.ts` |
-| 10 | Soak windows and release-train schedules ([ADR 0013](decisions/0013-environments-and-automatic-promotion.md)) | Server/mobile JS daily after 2–4h soak; binaries + desktop weekly after 48h |
-| 7 | Is there still a public **web app** (`app.<domain>`)? It's not in the delivery-channel list | Keep it until decided |
+| 1 | ESLint + Prettier vs Biome | ESLint + Prettier (most compatible with Expo) |
+| 2 | Is PostHog's native crash coverage enough, or add Sentry? ([ADR 0006](decisions/0006-analytics-and-errors-posthog.md)) | PostHog only; re-check after the first release |
+| 3 | Is the Tauri desktop experience good enough, or does an app need truly native desktop? ([ADR 0002](decisions/0002-app-client-expo-plus-tauri.md)) | Tauri; decide per app |
+| 4 | PostHog US vs EU cloud | Pick based on where most users are |
+| 5 | Windows signing route: Azure Artifact Signing (needs an organization, or an individual in USA/Canada) or an OV certificate | Artifact Signing if eligible |
+| 6 | Secrets manager for bootstrap keys ([ADR 0012](decisions/0012-agent-driven-provisioning.md)) | Infisical Cloud (open source, MIT); SOPS + age if you want no service at all |
+| 7 | Pulumi (TypeScript) vs OpenTofu for infrastructure | Pulumi, to keep one language |

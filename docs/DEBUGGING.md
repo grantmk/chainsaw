@@ -68,7 +68,7 @@ Gate risky features behind PostHog feature flags. A flag can turn off a broken f
    - Is the bug already fixed in a newer build?
    - Is it only in one channel (sandbox, signing, updater)?
    - Did it show up in development or staging first? The candidate's history is in the pipeline run.
-4. **Stop the damage if needed.** Turn off the feature flag, run the **rollback** workflow, or pause promotion. Fixes go through the pipeline as a `hotfix` (shortened soak, all gates still run).
+4. **Stop the damage if needed.** Turn off the feature flag, run the **rollback** workflow, or pause promotion. Fixes go through `chainsaw ship` like everything else; they reach production minutes after staging smoke tests pass.
 5. **Reproduce locally.** Seed or copy the relevant state. Write a **failing test** (Vitest/Supertest for API logic, Playwright for web flows, Maestro for mobile flows).
 6. **Fix, then watch the test pass.**
 7. **Ship and verify.** Watch PostHog for the error going quiet on the new version.

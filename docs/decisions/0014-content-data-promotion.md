@@ -53,14 +53,14 @@ Re-applying the same release changes nothing, and **rollback = apply the previou
 - This guarantees one-way flow: a quick edit in production can't be silently overwritten by the next release, because there are no edits in production.
 
 ### Promotion
-Content gets its own train in `promotion.config.ts`, with the same gates as code:
+Content promotes like code, immediately once checks pass ([0019](0019-immediate-promotion-any-dev-os-any-server.md)):
 - **development → staging:** automatic when a release is cut (an editor clicks **Publish**, or nightly if content changed).
-- **staging → production:** automatic after a short soak window, when all of these pass:
+- **staging → production:** automatic as soon as all of these pass:
   - schema + reference validation
   - the content smoke tests (key API endpoints and pages render)
   - a **safety check**: a release that archives more than a set share of rows (e.g. 10%) or changes row counts drastically **waits for approval**, which guards against an accidental wipe
 
-Content hotfixes are authored in development and released as `hotfix` (shortened soak; gates still run).
+Content fixes are authored in development and released the same way; they reach production minutes later.
 
 ### Clients
 - The API exposes the active `contentVersion` (also in `/health` and in telemetry as `CONTENT_VERSION`).

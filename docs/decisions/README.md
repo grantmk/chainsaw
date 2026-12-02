@@ -21,6 +21,8 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0015](0015-release-console-in-admin.md) | Release console in the admin dashboard | Proposed |
 | [0016](0016-ci-on-our-server.md) | CI, builds and release orchestration on our own server (no GitHub Actions) | Superseded by 0017 |
 | [0017](0017-local-dev-and-builds-public-staging-prod.md) | Development and builds on the local machine; staging and production on public server(s) | Accepted |
+| [0018](0018-self-hosted-ota-updates.md) | Self-hosted, open-source OTA updates instead of EAS Update | Proposed |
+| [0019](0019-immediate-promotion-any-dev-os-any-server.md) | Immediate promotion; any development OS; any Linux server | Accepted |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

@@ -6,12 +6,12 @@ Per-target requirements and a release checklist. Store rules change often, so **
 
 | Channel | Platform | Built by | Updates via |
 | --- | --- | --- | --- |
-| Apple App Store | iOS | EAS Build | App Store + EAS Update (JS hotfixes) |
-| Google Play | Android | EAS Build | Play + EAS Update (JS hotfixes) |
-| Mac App Store | macOS | Tauri, built on your Mac | Mac App Store |
-| Microsoft Store | Windows | Tauri, cross-compiled on your Mac | Tauri in-app updater (the Store doesn't update EXE/MSI apps) |
-| Website download | macOS (signed + notarized DMG) | Tauri, built on your Mac | Tauri in-app updater |
-| Website download | Windows (signed EXE) | Tauri, cross-compiled on your Mac | Tauri in-app updater |
+| Apple App Store | iOS | Xcode on a Mac, or EAS Build | App Store + our OTA server (JS fixes) |
+| Google Play | Android | Gradle (any OS), or EAS Build | Play + our OTA server (JS fixes) |
+| Mac App Store | macOS | Tauri, built on a Mac (dev machine or Mac build host) | Mac App Store |
+| Microsoft Store | Windows | Tauri, built by `chainsaw ship` (Windows natively, or cross-compiled) | Tauri in-app updater (the Store doesn't update EXE/MSI apps) |
+| Website download | macOS (signed + notarized DMG) | Tauri, built on a Mac (dev machine or Mac build host) | Tauri in-app updater |
+| Website download | Windows (signed EXE) | Tauri, built by `chainsaw ship` (Windows natively, or cross-compiled) | Tauri in-app updater |
 
 Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desktop-direct-distribution.md).
 
@@ -23,11 +23,11 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 | Google Play Console | Android | $25 one-time | **Use an organization account** (needs a legal entity + D-U-N-S number, same as Apple's organization account). Personal accounts created after 13 Nov 2023 must run a closed test with 12+ testers opted in for 14 consecutive days before production access; organization accounts are exempt (per Google scoping the rule to personal accounts; verify in Play Console when registering). |
 | Microsoft Partner Center | Microsoft Store | Check current fee | Register the app as an EXE/MSI app |
 | Windows code signing | Direct + Store Windows installers | ~$10/mo (Azure Artifact Signing) or OV cert (~$150–500/yr) | Artifact Signing: organizations, or individuals in USA/Canada only. Otherwise an OV certificate. EV no longer skips SmartScreen, so don't pay for it |
-| Expo (EAS) | Cloud builds, submit, OTA updates | Free tier → paid | Builds iOS without owning a Mac |
+| Expo (EAS), optional | Cloud builds and submission | Free tier → paid | Only needed to build iOS without a Mac. OTA updates are self-hosted ([ADR 0018](decisions/0018-self-hosted-ota-updates.md)) |
 | AWS | SES (+ SNS) only | Pay per use | SES starts in sandbox mode; request production access early (takes days) |
 | Cloudflare | DNS + R2 (backups, desktop downloads + update feeds) | R2 free tier, then pay per GB stored; **no download fees** | Protect with hardware-key 2FA: it holds DNS, downloads and backups ([ADR 0011](decisions/0011-cloudflare-r2-instead-of-s3.md)) |
 | PostHog | Analytics, errors | Generous free tier | Use EU or US cloud depending on where your users are (affects GDPR) |
-| VPS provider | API, worker, Postgres, static sites | ~$10–40/mo | One server to start ([ADR 0008](decisions/0008-hosting.md)) |
+| A Linux server (any provider) | Staging + production, release controller, OTA server | ~$10–40/mo | One server to start ([ADR 0008](decisions/0008-hosting.md)) |
 | Domain | Everything | ~$10–20/yr | DNS on Cloudflare. SES needs DKIM, SPF and DMARC records |
 
 ## Requirements every target shares
@@ -46,7 +46,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 - **Build:** `eas build -p ios --profile production` (runs in the cloud, no Mac needed).
 - **Submit:** `eas submit -p ios` → TestFlight → App Store review.
 - **Signing:** EAS manages certificates and provisioning profiles.
-- **Hotfixes:** EAS Update for JS-only changes (must stay within Apple's rules: no changing the app's core purpose). Native changes need a new store build.
+- **Hotfixes:** OTA updates from our own update server for JS-only changes (must stay within Apple's rules: no changing the app's core purpose). Native changes need a new store build.
 - **Gotchas:** keep the build number increasing (EAS can auto-increment); reviewers test on iPad too unless iPad support is disabled.
 
 ## Android (Google Play)
@@ -58,7 +58,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 
 ## macOS (Mac App Store)
 
-- **Build:** `apps/desktop` → `tauri build --bundles app --target universal-apple-darwin --config tauri.appstore.conf.json`. Runs on **your Mac** as part of `chainsaw ship` ([0017](decisions/0017-local-dev-and-builds-public-staging-prod.md)); Apple's tools only run on macOS.
+- **Build:** `apps/desktop` → `tauri build --bundles app --target universal-apple-darwin --config tauri.appstore.conf.json`. Runs on **a Mac** as part of `chainsaw ship`: your dev machine if it's a Mac, otherwise a Mac build host over SSH ([0017](decisions/0017-local-dev-and-builds-public-staging-prod.md)); Apple's tools only run on macOS.
 - **Package and upload:** produce a signed `.pkg` from the `.app` and upload it with Transporter / `xcrun altool` (or the App Store Connect API).
 - **Signing:** "Apple Distribution" certificate for the app, "Mac Installer Distribution" certificate for the `.pkg`, plus a Mac App Store provisioning profile. Store these as CI secrets.
 - **Requirements:** App Sandbox entitlement is required; declare only the entitlements you use (network client, user-selected files, etc.).
@@ -67,7 +67,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 
 ## macOS (direct download from our website)
 
-- **Build:** same, on your Mac, base config → universal `.dmg`.
+- **Build:** same Mac, base config → universal `.dmg`.
 - **Signing:** **Developer ID Application** certificate (not the App Store certificates) + hardened runtime.
 - **Notarization:** submit to Apple's notary service (Tauri does this when `APPLE_API_KEY`/`APPLE_API_ISSUER` credentials are set; use an App Store Connect API key, not an Apple ID password), then staple the ticket. Un-notarized apps are blocked by Gatekeeper.
 - **Hosting:** `downloads.<domain>/mac/<version>/…dmg` on Cloudflare R2 ([ADR 0010](decisions/0010-desktop-direct-distribution.md), [ADR 0011](decisions/0011-cloudflare-r2-instead-of-s3.md)).
@@ -76,7 +76,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 
 ## Windows (Microsoft Store)
 
-- **Build:** `apps/desktop` → `tauri build --config tauri.microsoftstore.conf.json`, **cross-compiled on your Mac** (NSIS + `cargo-xwin`; experimental in Tauri, so the fallback is a Windows VM on the Mac). Signed with `jsign`.
+- **Build:** `apps/desktop` → `tauri build --config tauri.microsoftstore.conf.json`, built natively on Windows, or **cross-compiled from macOS/Linux** (NSIS + `cargo-xwin`; experimental in Tauri, so the fallback is a Windows VM). Signed with `jsign`.
 - **Package:** Tauri produces EXE (NSIS) or MSI installers, not MSIX. Register the Store product as an EXE/MSI app.
 - **Requirements:**
   - The WebView2 install mode must be **offline** (embedded) for Store builds.
@@ -88,7 +88,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 
 ## Windows (direct download from our website)
 
-- **Build:** same cross-compile on your Mac, base config → NSIS `.exe` (WebView2 via the small download bootstrapper).
+- **Build:** same machine, base config → NSIS `.exe` (WebView2 via the small download bootstrapper).
 - **Signing:** Authenticode, with Azure Artifact Signing or an OV certificate.
 - **Hosting:** `downloads.<domain>/windows/<version>/…exe` on Cloudflare R2 (the same file the Store listing points to).
 - **Updates:** Tauri updater reads `updates/windows-direct/latest.json`.
@@ -109,12 +109,12 @@ All three are static builds, copied to the VPS by the deploy workflow and served
 
 ## Releases are automatic
 
-Releases flow through the pipeline in [ENVIRONMENTS.md](ENVIRONMENTS.md): merge to `main` → development → staging → production by release train, with tests, soak windows, health checks, staged rollouts and automatic rollback. Production artifacts are the ones tested in staging. Store submissions, Play track promotion, phased releases, EAS Update rollouts, desktop feeds and Partner Center submissions are all done by the pipeline.
+Releases flow through the pipeline in [ENVIRONMENTS.md](ENVIRONMENTS.md): `chainsaw ship` → staging → production immediately after smoke tests, with tests, soak windows, health checks, staged rollouts and automatic rollback. Production artifacts are the ones tested in staging. Store submissions, Play track promotion, phased releases, OTA updates, desktop feeds and Partner Center submissions are all done by the pipeline.
 
 **What still needs a human:**
 - Approving **destructive migrations** (tagged `-- chainsaw:destructive`).
-- Changing `promotion.config.ts` (soak windows, schedules, rollout steps).
-- Responding to **store review rejections** (the pipeline reports them and stops that target's train).
+- Changing `promotion.config.ts` (rollout steps, health thresholds, approvals).
+- Responding to **store review rejections** (the pipeline reports them and holds that store's track).
 - Store-side one-off steps listed in [PROVISIONING.md](PROVISIONING.md) (e.g. new Apple agreements).
 
 **Each release still requires (enforced by CI, not by hand):**

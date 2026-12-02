@@ -33,7 +33,7 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | Cache rules, Cloudflare Access for the admin panel | 🤖 |
 | Mint narrowly scoped tokens for CI / VPS / backups | 🤖 |
 
-### VPS provider (e.g. Hetzner, DigitalOcean): 🤖 entirely after the account
+### Server (any provider): 🤖 entirely after the account
 | Task | Kind |
 | --- | --- |
 | Account, payment, API token | 🧍 |
@@ -87,7 +87,7 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | Account, access token (robot user) | 🧍 |
 | `eas init` project, environment variables / secrets | 🤖 |
 | iOS credentials via the App Store Connect API key; Android upload keystore | 🤖 |
-| Build, submit, OTA update channels | 🤖 (production submit/update **gated**) |
+| Build and submit (optional; only if using EAS Build/Submit) | 🤖 (production submit **gated** outside the pipeline) |
 
 ### Apple (App Store + Mac App Store + Developer ID): the most human steps
 | Task | Kind |
@@ -129,7 +129,7 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | **Submit to the Store** | 🤖 **gated** |
 
 ### Generated secrets: 🤖 creates them, 🧍 confirms the backup
-Tauri updater key, database passwords, session secrets, R2 tokens, the IAM sending user. The agent generates each, stores it in the secrets manager, and pushes it to wherever it's needed (GitHub/EAS/VPS). For keys whose loss is unrecoverable (**Tauri updater key**, Android upload key if not EAS-managed), the agent stops until you confirm a second copy exists.
+Tauri updater key, OTA update code-signing key, database passwords, session secrets, R2 tokens, the IAM sending user. The agent generates each, stores it in the secrets manager, and pushes it to wherever it's needed (GitHub/EAS/VPS). For keys whose loss is unrecoverable (**Tauri updater key**, **OTA code-signing key**, Android upload key if not EAS-managed), the agent stops until you confirm a second copy exists.
 
 ## The irreducible human checklist
 
@@ -190,7 +190,7 @@ Everything else (creating, reading, configuring, staging deploys) runs without a
 ## Security analysis: why the keys need guardrails
 
 Together, these keys amount to **total control of the business**. A leaked set means an attacker could:
-- push a malicious update to every user through the stores, EAS Update, or the desktop updater
+- push a malicious update to every user through the stores, our OTA update server, or the desktop updater
 - sign malware with your Apple/Microsoft identity
 - take over your DNS (and with it email and TLS)
 - read the database and backups

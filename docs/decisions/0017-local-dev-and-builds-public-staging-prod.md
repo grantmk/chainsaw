@@ -1,6 +1,6 @@
 # 0017. Development and builds on the local machine; staging and production on public server(s)
 
-- **Status:** Accepted (split) · Proposed (`chainsaw ship` details, Cloudflare Tunnel for dev, private registry)
+- **Status:** Accepted (split; Mac assumption relaxed and soak/trains removed by [0019](0019-immediate-promotion-any-dev-os-any-server.md); EAS Update replaced by [0018](0018-self-hosted-ota-updates.md)) · Proposed (`chainsaw ship` details, Cloudflare Tunnel for dev, private registry)
 - **Date:** 2026-12-01
 - **Supersedes:**
   - [0016](0016-ci-on-our-server.md)'s "run CI and builds on the server" (Woodpecker, server Linux agent, Mac build agent). GitHub Actions stays out.

@@ -28,12 +28,12 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Deploys | Built on **your machine** by `chainsaw ship`, pushed to a private registry on the server; the release controller deploys the same image digest to staging, then production | ✅ | [0017](decisions/0017-local-dev-and-builds-public-staging-prod.md) |
 | Backups | Nightly `pg_dump` to a private **Cloudflare R2** bucket + VPS provider snapshots; monthly restore drill | ✅ | [0008](decisions/0008-hosting.md), [0011](decisions/0011-cloudflare-r2-instead-of-s3.md) |
 | Desktop downloads + update feeds | Public **Cloudflare R2** bucket on `downloads.<domain>`, one locked path per version (not on the VPS) | ✅ | [0010](decisions/0010-desktop-direct-distribution.md), [0011](decisions/0011-cloudflare-r2-instead-of-s3.md) |
-| Environments | `development` on **your local machine** → `staging` → `production` on **public server(s)** (one by default) | ✅ | [0013](decisions/0013-environments-and-automatic-promotion.md), [0017](decisions/0017-local-dev-and-builds-public-staging-prod.md) |
-| Promotion | Automatic: build once, promote the same artifact; tests + soak + health-check gates; scheduled release trains; staged rollouts with auto-rollback; policy in `promotion.config.ts` | ✅ · 🟡 defaults | [0013](decisions/0013-environments-and-automatic-promotion.md) |
+| Environments | `development` on **your local machine** (any OS) → `staging` → `production` on **public server(s)** (any Linux server, any provider; one by default) | ✅ | [0013](decisions/0013-environments-and-automatic-promotion.md), [0017](decisions/0017-local-dev-and-builds-public-staging-prod.md) |
+| Promotion | Automatic and **immediate**: build once, promote the same artifact; staging deploy + smoke tests, then straight to production; continuous health checks with automatic rollback; policy in `promotion.config.ts` | ✅ | [0013](decisions/0013-environments-and-automatic-promotion.md), [0019](decisions/0019-immediate-promotion-any-dev-os-any-server.md) |
 | Provisioning | AI agent runs a `chainsaw` CLI (TypeScript) + Pulumi from high-privilege bootstrap keys; approval gates; resumable | ✅ goal · 🟡 tooling | [0012](decisions/0012-agent-driven-provisioning.md) |
 | Secrets manager | **Infisical** (open source, MIT), Infisical Cloud to start; injected at runtime via `infisical run`; offline `age`-encrypted backup | 🟡 | [0012](decisions/0012-agent-driven-provisioning.md) |
 | Content data | `content` schema authored in development, promoted as immutable releases (R2) to staging → production; media on `media.<domain>` | 🟡 | [0014](decisions/0014-content-data-promotion.md) |
-| CI/CD | **Local:** `chainsaw ship` runs all tests and builds on your Mac (macOS desktop native, Windows cross-compiled, iOS/Android via EAS or `eas build --local`). **Server:** the always-on release controller handles staging, trains, rollouts, rollback. No GitHub Actions, no CI server | ✅ · 🟡 details | [0017](decisions/0017-local-dev-and-builds-public-staging-prod.md) |
+| CI/CD | **Local:** `chainsaw ship` runs all tests and builds (any OS; macOS desktop builds need a Mac, the dev machine or a Mac build host over SSH; iOS on a Mac or EAS Build). **Server:** the always-on release controller handles staging, production release, monitoring, rollback and OTA. No GitHub Actions, no CI server | ✅ · 🟡 details | [0017](decisions/0017-local-dev-and-builds-public-staging-prod.md), [0019](decisions/0019-immediate-promotion-any-dev-os-any-server.md) |
 
 ## App client detail
 
@@ -45,7 +45,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Local state | Zustand | Only for state that isn't server state |
 | Forms + validation | react-hook-form + the shared Zod schemas | One schema validates on both client and server |
 | Secure storage | expo-secure-store (native), httpOnly cookies (web/desktop) | Handled by the Better Auth Expo plugin |
-| OTA updates | EAS Update | Ships JS-only hotfixes to iOS/Android without store review |
+| OTA updates | `expo-updates` client + **our own Expo Updates protocol server** (open source, in the release controller); assets on R2; signed manifests | Ships JS-only fixes to iOS/Android without store review ([0018](decisions/0018-self-hosted-ota-updates.md)) |
 | Push notifications | expo-notifications | Optional module, see ROADMAP |
 | In-app purchases | RevenueCat | Optional module, see ROADMAP |
 
@@ -68,10 +68,10 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Unit / integration tests | Vitest |
 | Web / admin E2E | Playwright |
 | Mobile E2E | Maestro |
-| Development (local) | Docker Compose on your Mac: Postgres + Mailpit; optional Cloudflare Tunnel for a public dev URL. Staging/production use the same Compose setup plus Caddy |
+| Development (local) | Docker Compose on your machine (macOS, Linux or Windows/WSL2): Postgres + Mailpit; optional Cloudflare Tunnel for a public dev URL. Staging/production use the same Compose setup plus Caddy |
 | Uptime | External uptime check on `/health` + disk/CPU/memory alerts |
 | Secrets | `.env` files never committed; `.env.example` lists every key; production secrets live in GitHub/EAS secrets and are written to a root-only `.env` on the VPS at deploy time |
 
 ## Accounts this stack needs
 
-Apple Developer Program, Google Play Console, Microsoft Partner Center, AWS (SES + SNS only), Cloudflare (DNS + R2), PostHog, Expo (EAS), GitHub, and a VPS provider. See [PUBLISHING.md](PUBLISHING.md) for each one.
+Apple Developer Program, Google Play Console, Microsoft Partner Center, AWS (SES + SNS only), Cloudflare (DNS + R2), PostHog, Expo (EAS Build/Submit, optional), GitHub, and a VPS provider. See [PUBLISHING.md](PUBLISHING.md) for each one.

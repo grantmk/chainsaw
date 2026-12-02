@@ -26,7 +26,7 @@ flowchart LR
     SES[Amazon SES]
     SNS[AWS SNS<br/>bounces/complaints]
     PH[PostHog<br/>analytics · replay · flags · errors]
-    EAS[Expo EAS<br/>build · submit · update]
+    EAS[Expo EAS<br/>build · submit, optional]
     BKT[(Cloudflare R2<br/>private · backups)]
     DL[(Cloudflare R2<br/>public · downloads.domain<br/>installers · update feeds)]
   end
@@ -84,7 +84,7 @@ chainsaw/
 ├── tools/
 │   └── chainsaw/       # `chainsaw provision` (Pulumi + store/EAS/PostHog steps) `chainsaw ship` (local pipeline: test, build, upload candidate) and `chainsaw release` (release controller service on the server + CLI)
 ├── chainsaw.config.ts  # App identity: name, slug, bundle IDs, domains, colours
-├── promotion.config.ts # Promotion policy: soak windows, release trains, rollout steps, health thresholds
+├── promotion.config.ts # Promotion policy: pause switch, rollout steps, health thresholds, approvals
 ├── docs/               # You are here
 └── CLAUDE.md           # Rules for AI agents working in this repo
 ```
@@ -139,8 +139,8 @@ Each build bakes in a `DISTRIBUTION_CHANNEL`. It's attached to every analytics e
 
 | `DISTRIBUTION_CHANNEL` | Platform | Package | Updates |
 | --- | --- | --- | --- |
-| `ios-app-store` | iOS | EAS build | App Store + EAS Update |
-| `google-play` | Android | EAS build (AAB) | Play + EAS Update |
+| `ios-app-store` | iOS | Xcode (Mac) or EAS Build | App Store + our OTA server |
+| `google-play` | Android | Gradle or EAS Build (AAB) | Play + our OTA server |
 | `mac-app-store` | macOS | Tauri `.pkg`, sandboxed | Mac App Store |
 | `mac-direct` | macOS | Tauri `.dmg`, Developer ID, notarized | Tauri updater |
 | `windows-store` | Windows | Tauri NSIS `.exe`, offline WebView2 | Tauri updater |
@@ -151,12 +151,12 @@ Details: [PUBLISHING.md](PUBLISHING.md), [ADR 0010](decisions/0010-desktop-direc
 
 ## Environments
 
-| Env (`APP_ENV`) | API | Database | EAS channel | Gets |
+| Env (`APP_ENV`) | API | Database | OTA channel | Gets |
 | --- | --- | --- | --- | --- |
 | `development` | `localhost:3000` on **your machine** (optional tunnel `api.dev.<domain>`) | Docker Postgres on your machine | `development` (dev client) | Your working copy; Mailpit catches all email |
 | `staging` | `api.staging.<domain>` | Own Postgres (Compose project on the public server) | `staging` | Candidates from `chainsaw ship`; TestFlight / Play internal |
-| `production` | `api.<domain>` | Own Postgres; nightly backups to Cloudflare R2 | `production` | Staging candidates promoted by the release train |
+| `production` | `api.<domain>` | Own Postgres; nightly backups to Cloudflare R2 | `production` | Each candidate, immediately after staging smoke tests pass |
 
-**Development runs on your local machine**, which also runs every test suite and builds every artifact (`chainsaw ship`). **Staging and production run on public server(s)**: one server by default, splittable later. They run as separate Compose projects with memory limits, plus an always-on `ops` project holding the **release controller** (with its `ops` database) and a private Docker registry ([ADR 0017](decisions/0017-local-dev-and-builds-public-staging-prod.md)). Promotion staging → production is automatic and runs on the server even when your machine is off: see **[ENVIRONMENTS.md](ENVIRONMENTS.md)**.
+**Development runs on your local machine**, which also runs every test suite and builds every artifact (`chainsaw ship`). **Staging and production run on public server(s)**: one server by default, splittable later. They run as separate Compose projects with memory limits, plus an always-on `ops` project holding the **release controller** (with its `ops` database) and a private Docker registry ([ADR 0017](decisions/0017-local-dev-and-builds-public-staging-prod.md)). Promotion staging → production is automatic and immediate, and runs on the server even when your machine is off. The controller also serves OTA updates ([ADR 0018](decisions/0018-self-hosted-ota-updates.md)): see **[ENVIRONMENTS.md](ENVIRONMENTS.md)**.
 
 Each build embeds `APP_ENV`, `APP_VERSION`, `GIT_SHA` and `DISTRIBUTION_CHANNEL`. These go out with every analytics event and error. The API's `GET /health` returns the same three, so you can always tell which code you're looking at.

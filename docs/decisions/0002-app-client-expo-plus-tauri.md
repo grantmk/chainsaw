@@ -14,7 +14,7 @@ The two real candidates were **Flutter** and **React Native via Expo**.
 | Web | Works, but canvas-rendered: heavier first load, weak SEO, weaker accessibility | `react-native-web` renders real DOM; Expo Router gives real URLs |
 | macOS / Windows | **First-class, official** | Not officially supported by Expo as of late 2026. `react-native-macos`/`-windows` exist (Microsoft) and community "Expo Desktop" efforts are early |
 | Language | Dart: separate from the TS backend; types must be generated from OpenAPI | TypeScript: shares schemas/types with the API and admin |
-| Cloud builds | Build it yourself (Codemagic etc.) | EAS Build: iOS builds without owning a Mac |
+| Cloud builds | Build it yourself (Codemagic etc.) | Not used: local builds with `expo prebuild` + Xcode/Gradle + fastlane ([0020](0020-no-expo-paid-services.md)) |
 | OTA hotfixes | Third-party (Shorebird, paid) | `expo-updates` with an open protocol; we self-host the server ([0018](0018-self-hosted-ota-updates.md)) |
 | AI-agent fluency | Good | Very good (more training data, same language as everything else) |
 

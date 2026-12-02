@@ -38,8 +38,8 @@ Development is Docker + Node, so it runs on macOS, Linux or Windows (via WSL2). 
 | --- | --- |
 | API image, web bundles, tests, Playwright | Any OS (Docker) |
 | Windows desktop | Natively on Windows, or cross-compiled from macOS/Linux |
-| Android | Any OS (local Gradle), or EAS Build |
-| iOS | A Mac, or EAS Build (cloud) |
+| Android | Any OS (local Gradle + fastlane) |
+| iOS | A Mac (local Xcode + fastlane; no EAS, per [0020](0020-no-expo-paid-services.md)) |
 | **macOS desktop** (App Store `.pkg`, notarized `.dmg`) and iOS Maestro tests | **A Mac** (Apple's tools only run on macOS). Locally if the dev machine is a Mac; otherwise a **Mac build host** that `chainsaw ship` reaches over SSH (any Mac you own or rent) |
 
 ### 3. Any Linux server

@@ -33,7 +33,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Provisioning | AI agent runs a `chainsaw` CLI (TypeScript) + Pulumi from high-privilege bootstrap keys; approval gates; resumable | ✅ goal · 🟡 tooling | [0012](decisions/0012-agent-driven-provisioning.md) |
 | Secrets manager | **Infisical** (open source, MIT), Infisical Cloud to start; injected at runtime via `infisical run`; offline `age`-encrypted backup | 🟡 | [0012](decisions/0012-agent-driven-provisioning.md) |
 | Content data | `content` schema authored in development, promoted as immutable releases (R2) to staging → production; media on `media.<domain>` | 🟡 | [0014](decisions/0014-content-data-promotion.md) |
-| CI/CD | **Local:** `chainsaw ship` runs all tests and builds (any OS; macOS desktop builds need a Mac, the dev machine or a Mac build host over SSH; iOS on a Mac or EAS Build). **Server:** the always-on release controller handles staging, production release, monitoring, rollback and OTA. No GitHub Actions, no CI server | ✅ · 🟡 details | [0017](decisions/0017-local-dev-and-builds-public-staging-prod.md), [0019](decisions/0019-immediate-promotion-any-dev-os-any-server.md) |
+| CI/CD | **Local:** `chainsaw ship` runs all tests and builds (any OS; macOS desktop builds need a Mac, the dev machine or a Mac build host over SSH; iOS on a Mac too; signing and store upload via fastlane; no Expo paid services). **Server:** the always-on release controller handles staging, production release, monitoring, rollback and OTA. No GitHub Actions, no CI server | ✅ · 🟡 details | [0017](decisions/0017-local-dev-and-builds-public-staging-prod.md), [0019](decisions/0019-immediate-promotion-any-dev-os-any-server.md) |
 
 ## App client detail
 
@@ -45,6 +45,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Local state | Zustand | Only for state that isn't server state |
 | Forms + validation | react-hook-form + the shared Zod schemas | One schema validates on both client and server |
 | Secure storage | expo-secure-store (native), httpOnly cookies (web/desktop) | Handled by the Better Auth Expo plugin |
+| Native builds + store upload | `expo prebuild` + Gradle / Xcode, **fastlane** (open source) for signing, TestFlight/App Store and Play uploads. No EAS, no Expo account | [0020](decisions/0020-no-expo-paid-services.md) |
 | OTA updates | `expo-updates` client + **our own Expo Updates protocol server** (open source, in the release controller); assets on R2; signed manifests | Ships JS-only fixes to iOS/Android without store review ([0018](decisions/0018-self-hosted-ota-updates.md)) |
 | Push notifications | expo-notifications | Optional module, see ROADMAP |
 | In-app purchases | RevenueCat | Optional module, see ROADMAP |
@@ -70,8 +71,8 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Mobile E2E | Maestro |
 | Development (local) | Docker Compose on your machine (macOS, Linux or Windows/WSL2): Postgres + Mailpit; optional Cloudflare Tunnel for a public dev URL. Staging/production use the same Compose setup plus Caddy |
 | Uptime | External uptime check on `/health` + disk/CPU/memory alerts |
-| Secrets | `.env` files never committed; `.env.example` lists every key; production secrets live in GitHub/EAS secrets and are written to a root-only `.env` on the VPS at deploy time |
+| Secrets | `.env` files never committed; `.env.example` lists every key; staging/production secrets live in Infisical and are read by the release controller at deploy time |
 
 ## Accounts this stack needs
 
-Apple Developer Program, Google Play Console, Microsoft Partner Center, AWS (SES + SNS only), Cloudflare (DNS + R2), PostHog, Expo (EAS Build/Submit, optional), GitHub, and a VPS provider. See [PUBLISHING.md](PUBLISHING.md) for each one.
+Apple Developer Program, Google Play Console, Microsoft Partner Center, AWS (SES + SNS only), Cloudflare (DNS + R2), PostHog, GitHub, and a VPS provider. See [PUBLISHING.md](PUBLISHING.md) for each one.

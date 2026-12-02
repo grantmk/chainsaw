@@ -11,7 +11,7 @@ Each new app starts as a copy of chainsaw. The repo handles the parts every app 
 ## The stack in one breath
 
 TypeScript everywhere, in one pnpm + Turborepo monorepo.
-**Expo (React Native)** builds iOS, Android and web. **Tauri** wraps the web build for macOS and Windows, both for the stores and as signed direct downloads with auto-update.
+**Expo (React Native)**, open-source parts only (no Expo paid services), builds iOS, Android and web. **Tauri** wraps the web build for macOS and Windows, both for the stores and as signed direct downloads with auto-update.
 **Node.js + Express + PostgreSQL (Drizzle)** run the backend, with **Better Auth** for sign-in and **Amazon SES** for email.
 **PostHog** covers product analytics, session replay, feature flags and error/crash tracking.
 The admin dashboard is **React + Vite**. The marketing site is **Astro**.

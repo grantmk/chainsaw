@@ -81,13 +81,12 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | Infisical machine identity for the controller (reads staging/production secrets) | 🤖 |
 | A ship token for your machine (uploads candidates to the controller and registry) | 🤖 |
 
-### Expo (EAS): 🤖 entirely after the account
+### Mobile build credentials (no Expo services): 🤖
 | Task | Kind |
 | --- | --- |
-| Account, access token (robot user) | 🧍 |
-| `eas init` project, environment variables / secrets | 🤖 |
-| iOS credentials via the App Store Connect API key; Android upload keystore | 🤖 |
-| Build and submit (optional; only if using EAS Build/Submit) | 🤖 (production submit **gated** outside the pipeline) |
+| iOS distribution certificates + provisioning profiles via the App Store Connect API, stored in Infisical | 🤖 |
+| Android upload keystore, stored in Infisical | 🤖 (you confirm the offline backup) |
+| fastlane configuration (API-key auth for App Store Connect and Play) | 🤖 |
 
 ### Apple (App Store + Mac App Store + Developer ID): the most human steps
 | Task | Kind |
@@ -129,7 +128,7 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | **Submit to the Store** | 🤖 **gated** |
 
 ### Generated secrets: 🤖 creates them, 🧍 confirms the backup
-Tauri updater key, OTA update code-signing key, database passwords, session secrets, R2 tokens, the IAM sending user. The agent generates each, stores it in the secrets manager, and pushes it to wherever it's needed (GitHub/EAS/VPS). For keys whose loss is unrecoverable (**Tauri updater key**, **OTA code-signing key**, Android upload key if not EAS-managed), the agent stops until you confirm a second copy exists.
+Tauri updater key, OTA update code-signing key, Android upload keystore, database passwords, session secrets, R2 tokens, the IAM sending user. The agent generates each, stores it in the secrets manager, and pushes it to wherever it's needed (GitHub/EAS/VPS). For keys whose loss is unrecoverable (**Tauri updater key**, **OTA code-signing key**, Android upload key if not EAS-managed), the agent stops until you confirm a second copy exists.
 
 ## The irreducible human checklist
 
@@ -143,7 +142,6 @@ Once per **you** (shared across all apps):
    - Cloudflare
    - VPS provider
    - PostHog
-   - Expo
    - GitHub
 3. Turn on hardware-key 2FA everywhere it's supported.
 4. Windows signing identity validation.
@@ -173,7 +171,6 @@ These are the high-privilege keys you provide. Each one is used to **mint narrow
 | Apple | App Store Connect API key, **Admin** role (`.p8` + key ID + issuer ID) | A lower-role (**App Manager**) key for CI where it suffices |
 | Google | Service account JSON (Play Console permissions) | Same service account, release-manager permissions only |
 | Microsoft | Entra app (tenant ID, client ID, secret) linked to Partner Center; Azure service principal for Artifact Signing | Signing-only principal for CI |
-| Expo | Robot access token | Same (EAS has no finer scopes) |
 | PostHog | Personal API key with project-write scopes | Per-project public keys (non-secret); a scoped key for source-map upload |
 
 ## Approval gates
@@ -220,5 +217,5 @@ pnpm chainsaw provision --env development --apply   # do it, stopping at gates a
 4. Apply in dependency order:
    Cloudflare zone → VPS → DNS → AWS SES (+ DNS records) → R2 → GitHub repo and secrets → PostHog → Expo → Apple → Google → Microsoft.
 5. At each human step: print exact instructions and values, wait, check through the API, continue. The run can be stopped and resumed safely at any point.
-6. Write non-secret outputs (IDs, URLs) to the repo; write secrets to the secrets manager and sync them to GitHub/EAS/VPS.
+6. Write non-secret outputs (IDs, URLs) to the repo; write secrets to the secrets manager and sync them to where they're used (the release controller, your machine's build steps).
 7. Finish with a report: what was done, what's waiting on you or a third party (e.g. SES review), and which bootstrap keys to rotate now.

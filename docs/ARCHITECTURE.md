@@ -26,7 +26,6 @@ flowchart LR
     SES[Amazon SES]
     SNS[AWS SNS<br/>bounces/complaints]
     PH[PostHog<br/>analytics · replay · flags · errors]
-    EAS[Expo EAS<br/>build · submit, optional]
     BKT[(Cloudflare R2<br/>private · backups)]
     DL[(Cloudflare R2<br/>public · downloads.domain<br/>installers · update feeds)]
   end
@@ -82,7 +81,7 @@ chainsaw/
 │   ├── Caddyfile                 # Subdomain routing + static sites
 │   └── vps/                      # Provisioning/hardening, backup + restore scripts
 ├── tools/
-│   └── chainsaw/       # `chainsaw provision` (Pulumi + store/EAS/PostHog steps) `chainsaw ship` (local pipeline: test, build, upload candidate) and `chainsaw release` (release controller service on the server + CLI)
+│   └── chainsaw/       # `chainsaw provision` (Pulumi + store/PostHog steps) `chainsaw ship` (local pipeline: test, build, upload candidate) and `chainsaw release` (release controller service on the server + CLI)
 ├── chainsaw.config.ts  # App identity: name, slug, bundle IDs, domains, colours
 ├── promotion.config.ts # Promotion policy: pause switch, rollout steps, health thresholds, approvals
 ├── docs/               # You are here
@@ -139,8 +138,8 @@ Each build bakes in a `DISTRIBUTION_CHANNEL`. It's attached to every analytics e
 
 | `DISTRIBUTION_CHANNEL` | Platform | Package | Updates |
 | --- | --- | --- | --- |
-| `ios-app-store` | iOS | Xcode (Mac) or EAS Build | App Store + our OTA server |
-| `google-play` | Android | Gradle or EAS Build (AAB) | Play + our OTA server |
+| `ios-app-store` | iOS | Xcode + fastlane (Mac) | App Store + our OTA server |
+| `google-play` | Android | Gradle + fastlane (AAB) | Play + our OTA server |
 | `mac-app-store` | macOS | Tauri `.pkg`, sandboxed | Mac App Store |
 | `mac-direct` | macOS | Tauri `.dmg`, Developer ID, notarized | Tauri updater |
 | `windows-store` | Windows | Tauri NSIS `.exe`, offline WebView2 | Tauri updater |

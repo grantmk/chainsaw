@@ -30,4 +30,4 @@ Over-the-air (OTA) updates ship JavaScript-only changes to installed iOS/Android
 - No OTA vendor or per-update fees. OTA promotion, rollouts and rollback live in the same controller and Releases console as everything else.
 - We own a small but critical service. It needs conformance tests against the spec, plus an end-to-end test (install a staging build → publish → receive the update → roll back) in `chainsaw ship`.
 - The update code-signing key joins the "unrecoverable, back it up" list with the Tauri updater key.
-- EAS is still used only for **EAS Build/Submit**, and only where chosen (e.g. iOS builds without a Mac). Both can be replaced by local Xcode/Gradle builds and our own store-API submission steps.
+- No EAS services remain: builds and submission are local too ([0020](0020-no-expo-paid-services.md)).

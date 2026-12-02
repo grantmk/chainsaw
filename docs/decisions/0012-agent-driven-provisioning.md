@@ -28,7 +28,7 @@ Two hard facts shape the design:
   - App Store Connect API
   - Google Play Developer API
   - Partner Center MSI/EXE submission API
-  - EAS CLI
+  - fastlane / signing credentials ([0020](0020-no-expo-paid-services.md))
   - PostHog API
 
   Each step declares: the keys it needs, the outputs it produces, and its kind (🤖 / 🤝 / 🧍 / gated).

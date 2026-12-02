@@ -45,7 +45,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] `apps/site`: Astro landing page, privacy policy, terms, support page
 
 ## Phase 6: Release pipelines
-- [ ] Mobile build profiles (development, staging, production): local Gradle/Xcode, EAS Build optional
+- [ ] Mobile builds in `chainsaw ship` ([ADR 0020](decisions/0020-no-expo-paid-services.md)): `expo prebuild` + Gradle/Xcode, fastlane signing + TestFlight/Play upload, temporary keychain, build-number tracking
 - [ ] **Self-hosted OTA update server** in the release controller ([0018](decisions/0018-self-hosted-ota-updates.md)): Expo Updates protocol v1, assets on R2, signed manifests, channels, % rollout, `rollBackToEmbedded`; conformance + end-to-end tests
 - [ ] Desktop builds in `chainsaw ship` (Mac local or Mac build host over SSH): App Store `.pkg` + Developer ID notarized `.dmg`; Windows cross-compile (Store + direct `.exe`, signed with `jsign`); upload to R2 `candidates/`
 - [ ] Release controller service on the public server (`tools/chainsaw`, `ops` database, private registry): candidates, staging deploy + smoke, immediate production release, monitoring, approvals, rollbacks
@@ -83,13 +83,13 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [ ] Choose the secrets manager; define the bootstrap key list and the names they're stored under
 - [ ] `tools/chainsaw` CLI skeleton: step model (needs / produces / kind / gate), plan vs apply, resume, audit log
 - [ ] Pulumi project (state in R2) for Cloudflare, VPS, AWS SES/SNS/IAM, GitHub
-- [ ] Ensure-steps: PostHog projects, EAS project + credentials, App Store Connect (bundle IDs, certs, profiles, metadata, TestFlight), Play (listing, tracks, data safety), Partner Center (submission updates)
+- [ ] Ensure-steps: PostHog projects, iOS certificates/profiles + Android upload keystore, App Store Connect (bundle IDs, certs, profiles, metadata, TestFlight), Play (listing, tracks, data safety), Partner Center (submission updates)
 - [ ] Human-step handling: exact instructions + drafted answers (privacy labels, data safety, content rating) + check through the API + resume
-- [ ] Mint scoped credentials and sync to the server/local machine (and EAS if used); post-setup "rotate these bootstrap keys" report
+- [ ] Mint scoped credentials and sync to the server/local machine; post-setup "rotate these bootstrap keys" report
 - [ ] Dry-run against a throwaway test app end to end
 
 ## Optional modules (add when an app needs them)
-- Push notifications (expo-notifications + a backend sender)
+- Push notifications (expo-notifications device tokens + our backend sending directly to APNs/FCM; no Expo push service)
 - Payments: RevenueCat for in-app purchases on iOS/Android/Mac/Windows; Stripe for web. Apple/Google require their own in-app purchase systems for digital goods.
 - File uploads (Cloudflare R2 + presigned URLs, via the S3-compatible API)
 - i18n

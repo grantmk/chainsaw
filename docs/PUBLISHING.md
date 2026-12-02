@@ -59,7 +59,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 
 - **Build:** `apps/desktop` → `tauri build --bundles app --target universal-apple-darwin --config tauri.appstore.conf.json`. Runs on **a Mac** as part of `chainsaw ship`: your dev machine if it's a Mac, otherwise a Mac build host over SSH ([0017](decisions/0017-local-dev-and-builds-public-staging-prod.md)); Apple's tools only run on macOS.
 - **Package and upload:** produce a signed `.pkg` from the `.app` and upload it with Transporter / `xcrun altool` (or the App Store Connect API).
-- **Signing:** "Apple Distribution" certificate for the app, "Mac Installer Distribution" certificate for the `.pkg`, plus a Mac App Store provisioning profile. Store these as CI secrets.
+- **Signing:** "Apple Distribution" certificate for the app, "Mac Installer Distribution" certificate for the `.pkg`, plus a Mac App Store provisioning profile. Stored in Infisical.
 - **Requirements:** App Sandbox entitlement is required; declare only the entitlements you use (network client, user-selected files, etc.).
 - **Updates:** through the Mac App Store only. The Tauri updater is **disabled** in this flavour (Apple doesn't allow self-updating store apps).
 - **Gotchas:** Apple rejects apps that are "just a website" (Guideline 4.2), so the desktop app **bundles** the web build and should feel native: menus, keyboard shortcuts, window state.
@@ -108,7 +108,7 @@ The web app and admin are static builds packaged as small nginx images and deplo
 
 ## Releases are automatic
 
-Releases flow through the pipeline in [ENVIRONMENTS.md](ENVIRONMENTS.md): `chainsaw ship` → staging → production immediately after smoke tests, with tests, soak windows, health checks, staged rollouts and automatic rollback. Production artifacts are the ones tested in staging. Store submissions, Play track promotion, phased releases, OTA updates, desktop feeds and Partner Center submissions are all done by the pipeline.
+Releases flow through the pipeline in [ENVIRONMENTS.md](ENVIRONMENTS.md): `chainsaw ship` → staging → production immediately after smoke tests, with tests, health checks, staged rollouts and automatic rollback. Production artifacts are the ones tested in staging. Store submissions, Play track promotion, phased releases, OTA updates, desktop feeds and Partner Center submissions are all done by the pipeline.
 
 **What still needs a human:**
 - Approving **destructive migrations** (tagged `-- chainsaw:destructive`).
@@ -116,7 +116,7 @@ Releases flow through the pipeline in [ENVIRONMENTS.md](ENVIRONMENTS.md): `chain
 - Responding to **store review rejections** (the pipeline reports them and holds that store's track).
 - Store-side one-off steps listed in [PROVISIONING.md](PROVISIONING.md) (e.g. new Apple agreements).
 
-**Each release still requires (enforced by CI, not by hand):**
+**Each release still requires (enforced by `chainsaw ship` and the release controller, not by hand):**
 - Version bumped (semver), build numbers auto-incremented, release tagged `vX.Y.Z` with generated notes.
 - Source maps + native symbols uploaded; Mac DMG notarized; Windows installers signed.
 - Migrations backwards-compatible (expand first, contract in a later release).

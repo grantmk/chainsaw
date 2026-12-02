@@ -45,15 +45,14 @@ How the template gets built, in order. Each phase ends with something that runs.
 
 ## Phase 6: Release pipelines
 - [ ] Mobile builds in `chainsaw ship` ([ADR 0020](decisions/0020-no-expo-paid-services.md)): `expo prebuild` + Gradle/Xcode, fastlane signing + TestFlight/Play upload, temporary keychain, build-number tracking
-- [ ] **xprem** OTA server ([0018](decisions/0018-self-hosted-ota-updates.md)): Docker in the `ops` project, R2 storage, code-signing key from Infisical, dashboard behind Cloudflare Access; `chainsaw ship` publishes, the release controller remaps channels; end-to-end test (staging build → publish → receive → roll back)
+- [ ] **xprem** OTA server ([0018](decisions/0018-self-hosted-ota-updates.md)): Kamal accessory, R2 storage, code-signing key from Infisical, dashboard behind Cloudflare Access; `chainsaw ship` publishes, the release controller remaps channels; end-to-end test (staging build → publish → receive → roll back)
 - [ ] Desktop builds in `chainsaw ship` (Mac local or Mac build host over SSH): App Store `.pkg` + Developer ID notarized `.dmg`; Windows cross-compile (Store + direct `.exe`, signed with `jsign`); upload to R2 `candidates/`
 - [ ] Release controller service on the public server (`tools/chainsaw`, `ops` database, private registry): candidates, staging deploy + smoke, immediate production release, monitoring, approvals, rollbacks
 - [ ] VPS provisioning + hardening script (deploy user, SSH keys only, ufw, unattended upgrades, Docker)
 - [ ] Kamal config ([ADR 0022](decisions/0022-kamal-deploys.md)): staging + production destinations, kamal-proxy with Cloudflare origin certs, accessories (Postgres, registry, release controller, xprem) named per environment, pre-deploy migration hook, Infisical secrets; Cloudflare Access on staging web
 - [ ] Local development: Compose services, optional Cloudflare Tunnel, Mailpit; dev client pointed at the local API
-- [ ] Deploy step (release controller): build image on the server (sha tag/digest) → migrate → `compose up -d`; keep the last N images; rollback by digest
-- [ ] Static site deploys (web app, admin) to the server
-- [ ] R2 buckets (`downloads` public on `downloads.<domain>` with bucket locks on version folders; `backups` private with 30-day lifecycle) + scoped API tokens
+- [ ] nginx images for the web app and admin, deployed by Kamal
+- [ ] R2 buckets (`downloads` public on `downloads.<domain>` with bucket locks on version folders; `media` public on `media.<domain>`; `backups` private with 30-day lifecycle) + scoped API tokens
 - [ ] Backups ([0025](decisions/0025-backups-with-existing-tools.md)): Postgres image with WAL-G → R2, docker-db-backup (Postgres + MariaDB dumps), rclone for WordPress uploads, R2 lifecycle rules, provider snapshots, monthly restore-drill script
 - [ ] External uptime check on `/health`; disk/CPU/memory alerts
 - [ ] Source map + native symbol upload to PostHog
@@ -68,7 +67,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] `promotion.config.ts` (pause, rollout steps, health thresholds, approvals); continuous post-release health monitoring
 - [ ] Production rollouts: `kamal rollback` (API, web, admin), OTA channel remap (xprem), iOS phased release, Play staged rollout, desktop feed publish/revert; automatic halt/rollback
 - [ ] Manual controls: pause, rollback
-- [ ] CI check that blocks untagged destructive migrations; approval step for tagged ones
+- [ ] `chainsaw ship` check that blocks untagged destructive migrations; approval step for tagged ones
 - [ ] Non-production email recipient allowlist
 
 ## Phase 7: Agent-driven provisioning ([PROVISIONING.md](PROVISIONING.md), [ADR 0012](decisions/0012-agent-driven-provisioning.md))

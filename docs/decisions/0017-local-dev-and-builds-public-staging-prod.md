@@ -1,6 +1,6 @@
 # 0017. Development and builds on the local machine; staging and production on public server(s)
 
-- **Status:** Accepted (server deploys via Kamal, [0022](0022-kamal-deploys.md); split; Mac assumption relaxed and soak/trains removed by [0019](0019-immediate-promotion-any-dev-os-any-server.md); EAS Update replaced by [0018](0018-self-hosted-ota-updates.md); EAS Build/Submit replaced by [0020](0020-no-expo-paid-services.md)) · Proposed (`chainsaw ship` details, Cloudflare Tunnel for dev, private registry)
+- **Status:** Accepted (server deploys via Kamal, [0022](0022-kamal-deploys.md); content authoring and content releases removed, [0023](0023-one-database-no-content-system.md); Mac assumption relaxed and soak/trains removed by [0019](0019-immediate-promotion-any-dev-os-any-server.md); EAS Update replaced by [0018](0018-self-hosted-ota-updates.md); EAS Build/Submit replaced by [0020](0020-no-expo-paid-services.md)) · Proposed (`chainsaw ship` details, Cloudflare Tunnel for dev, private registry)
 - **Date:** 2026-12-01
 - **Supersedes:**
   - [0016](0016-ci-on-our-server.md)'s "run CI and builds on the server" (Woodpecker, server Linux agent, Mac build agent). GitHub Actions stays out.

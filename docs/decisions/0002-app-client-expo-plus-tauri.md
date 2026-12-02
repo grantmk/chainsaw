@@ -1,6 +1,6 @@
 # 0002. App client: Expo for iOS/Android/Web, Tauri for macOS/Windows stores
 
-- **Status:** Proposed
+- **Status:** Proposed (OTA via xprem, [0018](0018-self-hosted-ota-updates.md); no Expo paid services, [0020](0020-no-expo-paid-services.md); marketing site is WordPress, [0021](0021-wordpress-marketing-site.md))
 - **Date:** 2026-11-30
 
 ## Context
@@ -34,5 +34,5 @@ The two real candidates were **Flutter** and **React Native via Expo**.
 - Write UI once with React Native primitives. Platform-specific code goes in `.ios.tsx` / `.android.tsx` / `.web.tsx` files only when needed.
 - Desktop builds get the *web* code path. Native-only Expo modules (camera, haptics, secure-store…) need web fallbacks, or Tauri plugins exposed through a small `platform` adapter.
 - Desktop needs real desktop polish (menus, shortcuts, window sizing) to pass Mac App Store Guideline 4.2 ("minimum functionality").
-- Desktop builds run on your local Mac: macOS natively, Windows cross-compiled ([0017](0017-local-dev-and-builds-public-staging-prod.md)).
+- Desktop builds run in `chainsaw ship`: macOS on a Mac (the dev machine or a Mac build host), Windows natively or cross-compiled ([0019](0019-immediate-promotion-any-dev-os-any-server.md)).
 - Revisit if Expo ships official desktop support.

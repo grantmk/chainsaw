@@ -10,7 +10,7 @@ flowchart LR
     WEB[Web app<br/>Expo web export]
     MAC[macOS app<br/>Tauri · store + direct]
     WIN[Windows app<br/>Tauri · store + direct]
-    ADM[Admin dashboard<br/>React + Vite]
+    ADM[Admin dashboard<br/>react-admin]
     SITE[Marketing site<br/>WordPress]
   end
 
@@ -22,6 +22,9 @@ flowchart LR
     JOBS[Job worker<br/>pg-boss]
     DB[(PostgreSQL)]
     BAK[Backups<br/>WAL-G · db-backup · rclone]
+    CTL[Release controller<br/>+ ops DB]
+    REG[(Private registry)]
+    XP[xprem<br/>OTA updates]
   end
 
   subgraph SaaS
@@ -30,6 +33,7 @@ flowchart LR
     PH[PostHog<br/>analytics · replay · flags · errors]
     BKT[(Cloudflare R2<br/>private · backups)]
     DL[(Cloudflare R2<br/>public · downloads.domain<br/>installers · update feeds)]
+    MEDIA[(Cloudflare R2<br/>public · media.domain<br/>admin uploads)]
   end
 
   IOS & AND & WEB & MAC & WIN -->|REST + session| PROXY
@@ -42,6 +46,9 @@ flowchart LR
   API --> DB
   BAK --> DB
   BAK --> BKT
+  IOS & AND -.->|OTA updates| XP
+  CTL -->|kamal deploy / rollback| PROXY
+  API --> MEDIA
   MAC & WIN -.->|auto-update| DL
   SITE -.->|download links| DL
   JOBS --> DB
@@ -53,12 +60,12 @@ flowchart LR
 
 ### How a request moves
 
-0. kamal-proxy terminates HTTPS (Cloudflare origin certificate) and forwards `api.<domain>` traffic to the API container.
-1. The client generates a `requestId` (UUID) and sends it as the `x-request-id` header.
-2. Express middleware attaches `requestId` and `userId` to the request logger. Every log line for that request carries both.
-3. Zod validates input against the schema in `packages/shared`. A failure returns `400` with field errors.
-4. If the handler throws, the error middleware logs it, reports it to PostHog with `requestId`, and returns `{ error, code, requestId }`.
-5. The client shows a short error code built from `requestId`. Support pastes that code into the admin dashboard (or into the logs) and finds the exact request.
+1. kamal-proxy terminates HTTPS (Cloudflare origin certificate) and forwards `api.<domain>` traffic to the API container.
+2. The client generates a `requestId` (UUID) and sends it as the `x-request-id` header.
+3. Express middleware attaches `requestId` and `userId` to the request logger. Every log line for that request carries both.
+4. Zod validates input against the schema in `packages/shared`. A failure returns `400` with field errors.
+5. If the handler throws, the error middleware logs it, reports it to PostHog with `requestId`, and returns `{ error, code, requestId }`.
+6. The client shows a short error code built from `requestId`. Support pastes that code into the admin dashboard (or into the logs) and finds the exact request.
 
 See [DEBUGGING.md](DEBUGGING.md) for how this trace is used.
 
@@ -70,7 +77,7 @@ chainsaw/
 │   ├── app/            # Expo app → iOS, Android, Web (one codebase)
 │   ├── desktop/        # Tauri 2 shell; bundles apps/app's web export → macOS, Windows (store + direct overlay configs)
 │   ├── api/            # Express API + job worker (two entrypoints, same code)
-│   ├── admin/          # React + Vite admin dashboard
+│   ├── admin/          # Admin dashboard: react-admin (ra-core) + Shadcn Admin Kit
 │   └── site/           # WordPress marketing site: theme, plugin list, config (content lives in WordPress)
 ├── packages/
 │   ├── shared/         # Zod schemas, types, constants: the contract between client and server
@@ -153,10 +160,10 @@ Details: [PUBLISHING.md](PUBLISHING.md), [ADR 0010](decisions/0010-desktop-direc
 
 | Env (`APP_ENV`) | API | Database | OTA channel | Gets |
 | --- | --- | --- | --- | --- |
-| `development` | `localhost:3000` on **your machine** (optional tunnel `api.dev.<domain>`) | Docker Postgres on your machine | `development` (dev client) | Your working copy; Mailpit catches all email |
+| `development` | `localhost:3000` on **your machine** (optional tunnel `api.dev.<domain>`) | Docker Postgres on your machine | none (dev client, live reload) | Your working copy; Mailpit catches all email |
 | `staging` | `api.staging.<domain>` | Own Postgres (Kamal accessory on the public server) | `staging` | Candidates from `chainsaw ship`; TestFlight / Play internal |
 | `production` | `api.<domain>` | Own Postgres; continuous + nightly backups to Cloudflare R2 | `production` | Each candidate, immediately after staging smoke tests pass |
 
 **Development runs on your local machine**, which also runs every test suite and builds every artifact (`chainsaw ship`). **Staging and production run on public server(s)** (one by default, splittable later) as **Kamal** destinations behind kamal-proxy, plus Kamal accessories for the **release controller** (with its `ops` database), a private Docker registry and xprem ([ADR 0022](decisions/0022-kamal-deploys.md), [ADR 0017](decisions/0017-local-dev-and-builds-public-staging-prod.md)). Promotion staging → production is automatic and immediate, and runs on the server even when your machine is off: see **[ENVIRONMENTS.md](ENVIRONMENTS.md)**.
 
-Each build embeds `APP_ENV`, `APP_VERSION`, `GIT_SHA` and `DISTRIBUTION_CHANNEL`. These go out with every analytics event and error. The API's `GET /health` returns the same three, so you can always tell which code you're looking at.
+Each build embeds `APP_ENV`, `APP_VERSION`, `GIT_SHA` and `DISTRIBUTION_CHANNEL`. These go out with every analytics event and error. The API's `GET /health` returns `APP_ENV`, `APP_VERSION` and `GIT_SHA`, so you can always tell which code you're looking at.

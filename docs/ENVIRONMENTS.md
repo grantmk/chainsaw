@@ -6,11 +6,11 @@ Every change moves **development (your local machine) → staging → production
 
 | Env (`APP_ENV`) | Runs on | Purpose | Gets | Who uses it | Data |
 | --- | --- | --- | --- | --- | --- |
-| `development` | **Your local machine** (any OS) | Building, debugging, content authoring, all builds and test suites | Your working copy | You, agents | Docker Postgres, synthetic seeds, Mailpit |
+| `development` | **Your local machine** (any OS) | Building, debugging, all builds and test suites | Your working copy | You, agents | Docker Postgres, synthetic seeds, Mailpit |
 | `staging` | Public server | Release candidates: production-like deploy + smoke tests; testers can look | Every candidate `chainsaw ship` uploads | You, internal testers (TestFlight internal, Play internal track) | Synthetic data at realistic volume. **Never real user data** |
 | `production` | Public server | Real users | Each candidate, **immediately** after staging smoke tests pass | Everyone | Real data, backed up |
 
-Staging and production are separate **Kamal** destinations ([ADR 0022](decisions/0022-kamal-deploys.md)) on the public server: **any Linux server with Docker and SSH, any provider** ([ADR 0008](decisions/0008-hosting.md), [ADR 0019](decisions/0019-immediate-promotion-any-dev-os-any-server.md)). By default that's one server; they can be split onto two by changing the host mapping in `chainsaw.config.ts`. An always-on `ops` project there runs the **release controller** , **xprem** (the open-source OTA update server, [ADR 0018](decisions/0018-self-hosted-ota-updates.md)) and a private Docker registry. Each environment has its own database, secrets and subdomains:
+Staging and production are separate **Kamal** destinations ([ADR 0022](decisions/0022-kamal-deploys.md)) on the public server: **any Linux server with Docker and SSH, any provider** ([ADR 0008](decisions/0008-hosting.md), [ADR 0019](decisions/0019-immediate-promotion-any-dev-os-any-server.md)). By default that's one server; they can be split onto two by changing the host mapping in `chainsaw.config.ts`. Always-on Kamal accessories there run the **release controller** (with its `ops` database), **xprem** (the open-source OTA update server, [ADR 0018](decisions/0018-self-hosted-ota-updates.md)) and a private Docker registry. Each environment has its own database, secrets and subdomains:
 
 | | development (local) | staging | production |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ You or an agent run it after merging to `main`. Optionally, `chainsaw watch` run
 1. Refuses uncommitted or unpushed work. It builds from a **clean `git worktree` of the pushed commit**, never your working copy.
 2. Runs every check: lint, typecheck, unit + integration tests (Postgres in Docker), Playwright, **Maestro** on the iOS simulator and Android emulator.
 3. Builds each artifact once: API image (for the server's CPU architecture), web bundles, OTA update or mobile binaries, desktop installers. macOS builds run on a Mac: your machine if it is one, otherwise a Mac build host over SSH.
-4. Uploads the candidate (image → the server's private registry; bundles → the release controller; OTA update → xprem (stored on R2); installers → R2; mobile binaries → TestFlight / Play internal) and registers it with the release controller.
+4. Uploads the candidate (images for API, web app and admin → the server's private registry; OTA update → xprem (stored on R2); installers → R2; mobile binaries → TestFlight / Play internal) and registers it with the release controller.
 
 After that everything runs on the server and doesn't need your machine: staging deploy, smoke tests, production release, monitoring, rollback.
 

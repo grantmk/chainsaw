@@ -1,6 +1,6 @@
 # 0012. Agent-driven provisioning from high-privilege bootstrap keys
 
-- **Status:** Accepted (goal and guardrails) · Proposed (tooling: Pulumi TypeScript + a `chainsaw` CLI; secrets manager). Production approval gates refined by [0013](0013-environments-and-automatic-promotion.md): releases through the pipeline are pre-approved by `promotion.config.ts`
+- **Status:** Accepted (goal and guardrails) · Proposed (tooling: Pulumi TypeScript + a `chainsaw` CLI; secrets manager). Expo is no longer a provisioned service ([0020](0020-no-expo-paid-services.md)). Production approval gates refined by [0013](0013-environments-and-automatic-promotion.md): releases through the pipeline are pre-approved by `promotion.config.ts`
 - **Date:** 2026-11-30
 
 ## Context

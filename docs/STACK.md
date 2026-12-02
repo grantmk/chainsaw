@@ -24,7 +24,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Error / crash tracking | PostHog Error Tracking only, behind a thin wrapper so Sentry could be added later | ✅ | [0006](decisions/0006-analytics-and-errors-posthog.md) |
 | Admin dashboard | **react-admin** (`ra-core`, MIT) + Shadcn Admin Kit; TanStack Query; talks only to our API; includes the Releases console | ✅ | [0007](decisions/0007-admin-dashboard.md), [0024](decisions/0024-react-admin.md), [0015](decisions/0015-release-console-in-admin.md) |
 | Marketing website | **WordPress** (+ MariaDB) on the public server, edited live; theme/plugins in the repo; `wp-admin` behind Cloudflare Access | ✅ | [0021](decisions/0021-wordpress-marketing-site.md) |
-| Hosting | **One Linux server** (any provider): staging + production + release controller, deployed with **Kamal**; kamal-proxy for HTTPS/routing (Cloudflare origin certs) | ✅ | [0008](decisions/0008-hosting.md), [0022](decisions/0022-kamal-deploys.md) |
+| Hosting | **One Linux server** (any provider; start at **4 vCPU / 8 GB**): staging + production + release controller + WordPress, deployed with **Kamal**; kamal-proxy for HTTPS/routing (Cloudflare origin certs) | ✅ | [0008](decisions/0008-hosting.md), [0022](decisions/0022-kamal-deploys.md) |
 | Deploys | `chainsaw ship` builds images locally → our registry → **Kamal** deploys the same version to staging, then production; rollback with `kamal rollback` | ✅ | [0022](decisions/0022-kamal-deploys.md) |
 | Backups | **WAL-G** (continuous, point-in-time restore) + **docker-db-backup** (nightly portable dumps of Postgres and WordPress's MariaDB) + **rclone** (WordPress uploads), all to a private R2 bucket; provider snapshots; monthly restore drill | ✅ | [0025](decisions/0025-backups-with-existing-tools.md) |
 | Desktop downloads + update feeds | Public **Cloudflare R2** bucket on `downloads.<domain>`, one locked path per version (not on the VPS) | ✅ | [0010](decisions/0010-desktop-direct-distribution.md), [0011](decisions/0011-cloudflare-r2-instead-of-s3.md) |
@@ -46,8 +46,8 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Forms + validation | react-hook-form + the shared Zod schemas | One schema validates on both client and server |
 | Secure storage | expo-secure-store (native), httpOnly cookies (web/desktop) | Handled by the Better Auth Expo plugin |
 | Native builds + store upload | `expo prebuild` + Gradle / Xcode, **fastlane** (open source) for signing, TestFlight/App Store and Play uploads. No EAS, no Expo account | [0020](decisions/0020-no-expo-paid-services.md) |
-| OTA updates | `expo-updates` client + **xprem** (open source, MIT, self-hosted Expo Updates server) in the `ops` project; storage on R2; signed updates | Ships JS-only fixes to iOS/Android without store review ([0018](decisions/0018-self-hosted-ota-updates.md)) |
-| Push notifications | expo-notifications | Optional module, see ROADMAP |
+| OTA updates | `expo-updates` client + **xprem** (open source, MIT, self-hosted Expo Updates server) as a Kamal accessory; storage on R2; signed updates | Ships JS-only fixes to iOS/Android without store review ([0018](decisions/0018-self-hosted-ota-updates.md)) |
+| Push notifications | expo-notifications device tokens, sent directly to APNs/FCM (no Expo push service) | Optional module, see ROADMAP |
 | In-app purchases | RevenueCat | Optional module, see ROADMAP |
 
 ## Backend detail
@@ -75,4 +75,4 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 
 ## Accounts this stack needs
 
-Apple Developer Program, Google Play Console, Microsoft Partner Center, AWS (SES + SNS only), Cloudflare (DNS + R2), PostHog, GitHub, and a VPS provider. See [PUBLISHING.md](PUBLISHING.md) for each one.
+Apple Developer Program, Google Play Console, Microsoft Partner Center, AWS (SES + SNS only), Cloudflare (DNS + R2), PostHog, Infisical, GitHub, and a Linux server (any provider). See [PUBLISHING.md](PUBLISHING.md) for each one.

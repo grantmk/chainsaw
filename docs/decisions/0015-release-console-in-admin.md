@@ -1,17 +1,17 @@
 # 0015. Release console in the admin dashboard
 
-- **Status:** Proposed
+- **Status:** Proposed (built as a custom react-admin route, [0024](0024-react-admin.md))
 - **Date:** 2026-12-01
-- **Extends:** [0007](0007-admin-dashboard.md) (admin pages), [0013](0013-environments-and-automatic-promotion.md) (manual controls), [0014](0014-content-data-promotion.md) (content releases)
+- **Extends:** [0007](0007-admin-dashboard.md) (admin pages), [0013](0013-environments-and-automatic-promotion.md) (manual controls)
 
 ## Context
-Promotion development → staging → production is automatic ([0013](0013-environments-and-automatic-promotion.md)). The manual controls (pause, promote now, roll back, hotfix, approvals) need a home. The owner wants to see and drive promotion from the admin dashboard, for both code and content.
+Promotion staging → production is automatic and immediate ([0013](0013-environments-and-automatic-promotion.md), [0019](0019-immediate-promotion-any-dev-os-any-server.md)). The manual controls (pause, roll back, approvals) need a home. The owner wants to see and drive promotion from the admin dashboard.
 
 ## Decision
 Add a **Releases** page to the admin dashboard. It's a front end to the same pipeline, not a second deployment system: **the release controller on the public server ([0017](0017-local-dev-and-builds-public-staging-prod.md)) stays the orchestrator and the source of truth**. The console reads its state and asks it to act.
 
 ### What it shows
-One view across development, staging and production, for each track:
+One view across staging → production (plus the latest candidate shipped from development), for each track:
 - server + web
 - mobile JS updates
 - store binaries
@@ -47,4 +47,3 @@ Nothing in the console can skip tests or the health check. It can only do what t
 ## Consequences
 - One place to see where every change is, and to act on it.
 - The production API can ask the release controller to release. Mitigated by the internal-only service token, release-manager role + 2FA + re-auth, and the fact that gates still run. No GitHub token is involved.
-- The console depends on GitHub's API. If GitHub is down, so is promotion; nothing is lost, it just waits.

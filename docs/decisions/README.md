@@ -10,13 +10,13 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0004](0004-auth-better-auth.md) | Auth: Better Auth | Proposed |
 | [0005](0005-email-amazon-ses.md) | Email: Amazon SES + React Email | Accepted (SES) |
 | [0006](0006-analytics-and-errors-posthog.md) | Analytics + error tracking: PostHog | Accepted (analytics), Proposed (errors) |
-| [0007](0007-admin-dashboard.md) | Admin dashboard: custom React + Vite | Proposed |
-| [0008](0008-hosting.md) | Hosting: a single server to start | Accepted (deploys via Kamal, 0022) |
+| [0007](0007-admin-dashboard.md) | Admin dashboard scope | Proposed (built on react-admin, 0024) |
+| [0008](0008-hosting.md) | Hosting: a single VPS to start | Accepted (deploys via Kamal, 0022) |
 | [0009](0009-windows-installers-on-s3.md) | Windows Store installers hosted on S3, not the VPS | Superseded by 0011 |
 | [0010](0010-desktop-direct-distribution.md) | Desktop: store builds plus signed direct downloads, Tauri updater, one feed per channel | Accepted (hosting superseded by 0011) |
 | [0011](0011-cloudflare-r2-instead-of-s3.md) | Cloudflare R2 instead of Amazon S3 for downloads and backups | Accepted |
 | [0012](0012-agent-driven-provisioning.md) | Agent-driven provisioning from high-privilege bootstrap keys | Accepted (guardrails), Proposed (tooling) |
-| [0013](0013-environments-and-automatic-promotion.md) | Development, staging and production with automatic promotion | Accepted (defaults proposed) |
+| [0013](0013-environments-and-automatic-promotion.md) | Development, staging and production with automatic promotion | Accepted (refined by 0017, 0019, 0022, 0023) |
 | [0014](0014-content-data-promotion.md) | Content data: authored in development, promoted as releases | Superseded by 0023 |
 | [0015](0015-release-console-in-admin.md) | Release console in the admin dashboard | Proposed |
 | [0016](0016-ci-on-our-server.md) | CI, builds and release orchestration on our own server (no GitHub Actions) | Superseded by 0017 |

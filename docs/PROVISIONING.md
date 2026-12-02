@@ -6,7 +6,7 @@ This doc is the analysis behind that: what can be automated per service, which k
 
 ## The reality in one paragraph
 
-**Infrastructure** (Cloudflare, VPS, AWS SES, GitHub, PostHog, Expo) can be **fully automated** once the accounts exist. **App stores** can be automated for **all recurring work**: certificates, builds, uploads, metadata, screenshots, testers, submission, rollout. Each store still has a **one-time set of human steps per account and per app**, because the API doesn't exist for those steps (creating the app record) or because you are legally attesting to something (privacy labels, content ratings, tax and banking). The agent's job on those steps is to **prepare everything, tell you exactly what to click or paste, wait, check through the API that it's done, and carry on.**
+**Infrastructure** (Cloudflare, the server, AWS SES, GitHub, PostHog, Infisical) can be **fully automated** once the accounts exist. **App stores** can be automated for **all recurring work**: certificates, builds, uploads, metadata, screenshots, testers, submission, rollout. Each store still has a **one-time set of human steps per account and per app**, because the API doesn't exist for those steps (creating the app record) or because you are legally attesting to something (privacy labels, content ratings, tax and banking). The agent's job on those steps is to **prepare everything, tell you exactly what to click or paste, wait, check through the API that it's done, and carry on.**
 
 ## Three kinds of work
 
@@ -28,10 +28,10 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | Create the bootstrap API token | 🧍 |
 | Zone settings (SSL mode, HSTS, etc.) | 🤖 |
 | DNS records: VPS A/AAAA, SES DKIM/SPF/DMARC/MAIL FROM, verification TXT records | 🤖 |
-| R2 buckets, custom domain `downloads.<domain>`, lifecycle rules | 🤖 |
+| R2 buckets (`downloads` + `media` public on custom domains; `backups`, xprem storage and Pulumi state private), lifecycle rules | 🤖 |
 | R2 **bucket locks** | 🤖 **gated** (permanent) |
 | Cache rules, Cloudflare Access for the admin panel | 🤖 |
-| Mint narrowly scoped tokens for CI / VPS / backups | 🤖 |
+| Mint narrowly scoped tokens for `chainsaw ship`, the server and backups | 🤖 |
 
 ### Server (any provider): 🤖 entirely after the account
 | Task | Kind |
@@ -67,13 +67,13 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | Turn on error tracking / session replay, set input masking | 🤖 |
 | Default dashboards, feature flags (kill switches) | 🤖 |
 
-### Your local machine (development + builds): 🤖, once you have a Mac
+### Your local machine (development + builds): 🤖 (any OS; Apple builds need a Mac or a Mac build host)
 | Task | Kind |
 | --- | --- |
 | Install toolchain versions (Node via `.nvmrc`, Rust via `rust-toolchain.toml`, Docker, Xcode command-line tools, Android SDK, Maestro) | 🤖 (Xcode itself from the App Store: 🧍) |
 | Local Docker services (Postgres, Mailpit); dev secrets from Infisical | 🤖 |
 | Optional Cloudflare Tunnel (`api.dev.<domain>` → your machine) | 🤖 |
-| Signing material for local builds (Apple certificates into the keychain, Windows signing credentials, Tauri updater key) | 🤖 from the secrets manager; the updater key backup is confirmed by you |
+| Signing material for local builds (Apple certificates, installed into a temporary keychain per build; Windows signing credentials; Tauri updater key) | 🤖 from the secrets manager; the updater key backup is confirmed by you |
 
 ### The release controller (on the public server): 🤖
 | Task | Kind |
@@ -129,7 +129,7 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | **Submit to the Store** | 🤖 **gated** |
 
 ### Generated secrets: 🤖 creates them, 🧍 confirms the backup
-Tauri updater key, OTA update code-signing key, Android upload keystore, database passwords, session secrets, R2 tokens, the IAM sending user. The agent generates each, stores it in the secrets manager, and pushes it to wherever it's needed (GitHub/EAS/VPS). For keys whose loss is unrecoverable (**Tauri updater key**, **OTA code-signing key**, Android upload key if not EAS-managed), the agent stops until you confirm a second copy exists.
+Tauri updater key, OTA update code-signing key, Android upload keystore, database passwords, session secrets, R2 tokens, the IAM sending user. The agent generates each, stores it in the secrets manager, and pushes it to wherever it's needed (GitHub/EAS/VPS). For keys whose loss is unrecoverable (**Tauri updater key**, **OTA code-signing key**, Android upload keystore), the agent stops until you confirm a second copy exists.
 
 ## The irreducible human checklist
 
@@ -143,6 +143,7 @@ Once per **you** (shared across all apps):
    - Cloudflare
    - VPS provider
    - PostHog
+   - Infisical
    - GitHub
 3. Turn on hardware-key 2FA everywhere it's supported.
 4. Windows signing identity validation.
@@ -163,15 +164,15 @@ Everything else is the agent's job.
 
 These are the high-privilege keys you provide. Each one is used to **mint narrower credentials** for day-to-day use, and only stays active as long as necessary.
 
-| Service | Bootstrap credential | What the agent mints from it for CI/runtime |
+| Service | Bootstrap credential | What the agent mints from it for builds/runtime |
 | --- | --- | --- |
-| Cloudflare | Account API token with *API Tokens: Edit* + zone/R2/Access permissions | Zone-scoped DNS token; per-bucket R2 tokens (CI downloads-write, VPS backups-write, restore backups-read) |
+| Cloudflare | Account API token with *API Tokens: Edit* + zone/R2/Access permissions | Zone-scoped DNS token; per-bucket R2 tokens (`chainsaw ship` downloads-write, server backups-write, restore backups-read) |
 | AWS | IAM user limited to SES, SNS and creating IAM users under a fixed path (never root keys) | Sending-only IAM user for the API |
 | VPS | Project API token | None needed after setup (deploys use SSH keys) |
 | GitHub | Fine-grained token or GitHub App with admin on the app repo | Nothing long-lived: the server receives built artifacts from `chainsaw ship`, not code from GitHub. No GitHub token on any server |
-| Apple | App Store Connect API key, **Admin** role (`.p8` + key ID + issuer ID) | A lower-role (**App Manager**) key for CI where it suffices |
+| Apple | App Store Connect API key, **Admin** role (`.p8` + key ID + issuer ID) | A lower-role (**App Manager**) key for `chainsaw ship` where it suffices |
 | Google | Service account JSON (Play Console permissions) | Same service account, release-manager permissions only |
-| Microsoft | Entra app (tenant ID, client ID, secret) linked to Partner Center; Azure service principal for Artifact Signing | Signing-only principal for CI |
+| Microsoft | Entra app (tenant ID, client ID, secret) linked to Partner Center; Azure service principal for Artifact Signing | Signing-only principal for `chainsaw ship` |
 | PostHog | Personal API key with project-write scopes | Per-project public keys (non-secret); a scoped key for source-map upload |
 
 ## Approval gates
@@ -197,7 +198,7 @@ Together, these keys amount to **total control of the business**. A leaked set m
 The design therefore assumes keys **will** be targeted.
 
 1. **Keys never enter the chat or the repo.** They live in a **secrets manager**. The provisioning tool reads them at runtime (`infisical run` injects them as environment variables; see [ADR 0012](decisions/0012-agent-driven-provisioning.md)). Chat transcripts are stored and shouldn't be treated as a secret store. In Claude Code cloud sessions, simple bearer-token APIs can alternatively use the environment's network credentials, which the proxy injects so the agent never sees the value.
-2. **Bootstrap, then step down.** The high-privilege keys mint narrowly scoped credentials. CI and the VPS only ever hold the scoped ones. Bootstrap keys stay in the secrets manager, used only during provisioning sessions, and are **rotated after initial setup**.
+2. **Bootstrap, then step down.** The high-privilege keys mint narrowly scoped credentials. Your machine's build steps and the server only ever hold the scoped ones. Bootstrap keys stay in the secrets manager, used only during provisioning sessions, and are **rotated after initial setup**.
 3. **Declarative, previewed changes.** The agent doesn't improvise API calls. It runs the provisioning code in this repo. Infrastructure changes show a preview (diff) before applying, and gated steps wait for approval.
 4. **Prompt-injection hygiene.** A session holding bootstrap keys does **only provisioning**: no browsing arbitrary websites, no reading untrusted issues or emails. Untrusted text is the main way an agent gets tricked into misusing credentials.
 5. **Audit trail.** Every change the provisioning tool makes is appended to a log (no secret values). Cloudflare and AWS keep their own audit logs (CloudTrail) on top.
@@ -216,7 +217,7 @@ pnpm chainsaw provision --env development --apply   # do it, stopping at gates a
 2. Check the current state of every service through its API.
 3. Show the plan: 🤖 steps it will run, 🤝/🧍 steps it needs from you, gated steps needing approval.
 4. Apply in dependency order:
-   Cloudflare zone → VPS → DNS → AWS SES (+ DNS records) → R2 → GitHub repo and secrets → PostHog → Expo → Apple → Google → Microsoft.
+   Cloudflare zone → VPS → DNS → AWS SES (+ DNS records) → R2 → GitHub repo → PostHog → Infisical identities → Apple → Google → Microsoft.
 5. At each human step: print exact instructions and values, wait, check through the API, continue. The run can be stopped and resumed safely at any point.
 6. Write non-secret outputs (IDs, URLs) to the repo; write secrets to the secrets manager and sync them to where they're used (the release controller, your machine's build steps).
 7. Finish with a report: what was done, what's waiting on you or a third party (e.g. SES review), and which bootstrap keys to rotate now.

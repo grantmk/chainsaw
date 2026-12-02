@@ -1,6 +1,6 @@
 # 0011. Cloudflare R2 instead of Amazon S3 for all file storage
 
-- **Status:** Accepted
+- **Status:** Accepted (more buckets since: `media` ([0023](0023-one-database-no-content-system.md)), xprem storage ([0018](0018-self-hosted-ota-updates.md)), Pulumi state ([0012](0012-agent-driven-provisioning.md)); tokens go to `chainsaw ship` and the server, not CI ([0017](0017-local-dev-and-builds-public-staging-prod.md)))
 - **Date:** 2026-11-30
 - **Supersedes:**
   - [0009](0009-windows-installers-on-s3.md) (the storage service only; the reasoning for keeping installers off the VPS still stands)

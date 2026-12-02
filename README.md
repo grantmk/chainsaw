@@ -2,9 +2,9 @@
 
 A reusable starter repo for building an app, debugging it, and shipping it through the **App Store (iOS), Google Play, Mac App Store, Microsoft Store, and signed macOS + Windows downloads from our own website**. It also includes the backend, an admin dashboard, and a marketing website.
 
-Each new app starts as a copy of chainsaw. The repo handles the parts every app repeats (auth, email, analytics, crash reporting, admin, CI, store submission), so the work goes into what makes the app different.
+Each new app starts as a copy of chainsaw. The repo handles the parts every app repeats (auth, email, analytics, crash reporting, admin, tests and builds, store submission), so the work goes into what makes the app different.
 
-**The core idea:** you give an AI agent high-privilege API keys for every service, and it **sets up everything an API allows**: Cloudflare, the VPS, SES, GitHub, PostHog, Expo, App Store Connect, Google Play, Microsoft Partner Center. Where no API exists (accounts, legal and payment details, a few store forms), it prepares everything, tells you exactly what to do, checks the result, and carries on. See [docs/PROVISIONING.md](docs/PROVISIONING.md).
+**The core idea:** you give an AI agent high-privilege API keys for every service, and it **sets up everything an API allows**: Cloudflare, the server, SES, GitHub, PostHog, Infisical, App Store Connect, Google Play, Microsoft Partner Center. Where no API exists (accounts, legal and payment details, a few store forms), it prepares everything, tells you exactly what to do, checks the result, and carries on. See [docs/PROVISIONING.md](docs/PROVISIONING.md).
 
 > **Status:** stack defined, not built yet. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -14,7 +14,7 @@ TypeScript everywhere, in one pnpm + Turborepo monorepo.
 **Expo (React Native)**, open-source parts only (no Expo paid services), builds iOS, Android and web. **Tauri** wraps the web build for macOS and Windows, both for the stores and as signed direct downloads with auto-update.
 **Node.js + Express + PostgreSQL (Drizzle)** run the backend, with **Better Auth** for sign-in and **Amazon SES** for email.
 **PostHog** covers product analytics, session replay, feature flags and error/crash tracking.
-The admin dashboard is **React + Vite**. The marketing site is **WordPress**.
+The admin dashboard is **react-admin + Shadcn Admin Kit**. The marketing site is **WordPress**.
 **Development runs on your local machine**, which also runs all tests and builds. **Staging and production run on a public server**, deployed with Kamal, with automatic promotion from staging to production.
 
 Full detail: **[docs/STACK.md](docs/STACK.md)**

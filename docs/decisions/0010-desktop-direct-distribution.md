@@ -1,6 +1,6 @@
 # 0010. Desktop: store builds plus signed direct downloads from our website
 
-- **Status:** Accepted (CI section superseded by [0017](0017-local-dev-and-builds-public-staging-prod.md): desktop builds run on the local Mac, macOS natively and Windows cross-compiled; extends [0009](0009-windows-installers-on-s3.md) from Windows Store installers to all desktop downloads and update files). Hosting section superseded by [0011](0011-cloudflare-r2-instead-of-s3.md): Cloudflare R2 + custom domain instead of S3 + CloudFront; same layout
+- **Status:** Accepted (CI section superseded by [0017](0017-local-dev-and-builds-public-staging-prod.md): desktop builds run in `chainsaw ship`, macOS on a Mac (dev machine or Mac build host, [0019](0019-immediate-promotion-any-dev-os-any-server.md)) and Windows natively or cross-compiled; the updater key is backed up in Infisical + the offline `age` export ([0012](0012-agent-driven-provisioning.md)); extends [0009](0009-windows-installers-on-s3.md) from Windows Store installers to all desktop downloads and update files). Hosting section superseded by [0011](0011-cloudflare-r2-instead-of-s3.md): Cloudflare R2 + custom domain instead of S3 + CloudFront; same layout
 - **Date:** 2026-11-30
 
 ## Context

@@ -1,6 +1,6 @@
 # 0003. Backend: Express + PostgreSQL + Drizzle; REST with shared Zod schemas
 
-- **Status:** Accepted (Node, Express, Postgres: given requirements) · Proposed (Drizzle, API contract approach, pg-boss)
+- **Status:** Accepted (Node, Express, Postgres: given requirements) · Proposed (Drizzle, API contract approach, pg-boss). Migrations now run via Kamal's pre-deploy hook, not CI ([0022](0022-kamal-deploys.md))
 - **Date:** 2026-11-30
 
 ## Context

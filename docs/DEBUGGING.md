@@ -19,8 +19,8 @@ Debuggability is the main reason chainsaw exists. Everything here gets built int
 | `userId` | API at signup | Logs, PostHog `distinct_id` (via `identify`), error reports, admin |
 | `requestId` | Client, per request (`x-request-id`) | API logs, error responses, PostHog exceptions |
 | `sessionId` | PostHog SDK | Session replay, events, exceptions |
-| `GIT_SHA` / `APP_VERSION` | CI at build time | Every event, every error, `/health` |
-| `DISTRIBUTION_CHANNEL` | CI at build time (`mac-direct`, `windows-store`, …) | Every event, every error, `x-app-channel` header |
+| `GIT_SHA` / `APP_VERSION` | `chainsaw ship` at build time | Every event, every error, `/health` |
+| `DISTRIBUTION_CHANNEL` | `chainsaw ship` at build time (`mac-direct`, `windows-store`, …) | Every event, every error, `x-app-channel` header |
 
 Rule: call `posthog.identify(userId)` right after login, and `posthog.reset()` on logout. Without this, nothing else connects.
 
@@ -37,7 +37,7 @@ Rule: call `posthog.identify(userId)` right after login, and `posthog.reset()` o
 ### Clients (app, desktop, admin)
 
 - **PostHog session replay:** see what the user did before the bug. Enabled on web and mobile; inputs masked by default.
-- **Error tracking with readable stack traces:** CI uploads source maps (JS) and native debug symbols (iOS dSYMs, Android R8/ProGuard mappings) for every build. Without them, stack traces are unreadable.
+- **Error tracking with readable stack traces:** `chainsaw ship` uploads source maps (JS) and native debug symbols (iOS dSYMs, Android R8/ProGuard mappings) for every build. Without them, stack traces are unreadable.
 - **Hidden debug menu** (only in non-production builds, or for admin users):
   - current env, version, sha, `userId`, `sessionId`
   - environment switcher (development on your machine / staging / production API)
@@ -77,10 +77,10 @@ Gate risky features behind PostHog feature flags. A flag can turn off a broken f
 
 | Layer | Tool | Runs |
 | --- | --- | --- |
-| Unit | Vitest | Every commit (CI) |
-| API integration | Vitest + Supertest + real Postgres (Docker) | Every commit (CI) |
-| Web / admin E2E | Playwright | Every PR |
-| Mobile E2E | Maestro (critical flows: sign up, sign in, core action, delete account) | Before each store release |
+| Unit | Vitest | Every `chainsaw ship` (and locally while working) |
+| API integration | Vitest + Supertest + real Postgres (Docker) | Every `chainsaw ship` |
+| Web / admin E2E | Playwright | Every `chainsaw ship`; a smoke subset against staging |
+| Mobile E2E | Maestro (critical flows: sign up, sign in, core action, delete account) | Every `chainsaw ship` |
 
 ## Known gotchas
 

@@ -1,6 +1,6 @@
 # 0019. Immediate promotion; any development OS; any Linux server
 
-- **Status:** Accepted
+- **Status:** Accepted (content rollback no longer applies, [0023](0023-one-database-no-content-system.md))
 - **Date:** 2026-12-02
 - **Refines:**
   - [0013](0013-environments-and-automatic-promotion.md): removes soak windows and release trains

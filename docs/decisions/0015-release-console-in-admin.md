@@ -16,24 +16,22 @@ One view across development, staging and production, for each track:
 - mobile JS updates
 - store binaries
 - desktop builds
-- content releases
 
-For each environment it shows the version / sha / content release currently live, the candidate in flight, gate results (tests, smoke, health check), rollout % and post-release health. History links to the pipeline run, the git diff, and PostHog filtered to that version.
+For each environment it shows the version / sha currently live, the candidate in flight, gate results (tests, smoke, health check), rollout % and post-release health. History links to the pipeline run, the git diff, and PostHog filtered to that version.
 
 ### What it can do
 | Action | Effect | Gates |
 | --- | --- | --- |
-| **Publish content release** (your local development admin, next to the content editor) | Cuts a content release; the content train takes it from there | Validation runs as normal |
 | **Pause / resume** | Stops/restarts all or one track's promotion | n/a |
-| **Roll back** an environment/track | Runs the rollback workflow (previous image, web build, OTA update, content release, desktop feed; pauses store rollouts) | n/a (always allowed) |
-| **Approve / reject** | Destructive migrations, content releases over the removal threshold | Recorded as an approval in the release controller's `ops` database |
+| **Roll back** an environment/track | Runs the rollback workflow (`kamal rollback` for API/web/admin, previous OTA branch, previous desktop feed; pauses store rollouts) | n/a (always allowed) |
+| **Approve / reject** | Destructive migrations | Recorded as an approval in the release controller's `ops` database |
 | **Advance / halt rollout** | Moves a staged rollout to its next step, or halts it | Health check before advancing |
 
 Nothing in the console can skip tests or the health check. It can only do what the pipeline already allows. Changing `promotion.config.ts` stays a pull request.
 
 ### Where it lives
 - **Fully interactive only in the production admin** (`admin.<domain>`). Only the production API holds the internal service token for the release controller (reached over the server's internal Docker network). Staging and your local machine therefore can't trigger a production promotion through the console (your machine ships candidates; it doesn't approve or promote them).
-- The staging admin shows the same page **read-only** (the same admin build, promoted like everything else), with a link to the production console. Your local admin can show status too, via `chainsaw release status`. Exception: **Publish content release** lives in your local development admin, where content is edited.
+- The staging admin shows the same page **read-only** (the same admin build, promoted like everything else), with a link to the production console. Your local admin can show status too, via `chainsaw release status`.
 - **Fallback:** if the production API is down, the same actions are available from the `chainsaw release` CLI on the server (over SSH), rollback included.
 
 ### Who can use it
@@ -47,6 +45,6 @@ Nothing in the console can skip tests or the health check. It can only do what t
 - **Interactive console in every environment's admin:** convenient, but means development/staging servers hold a token that can release to production. Rejected for isolation.
 
 ## Consequences
-- One place to see where every change and content release is, and to act on it.
+- One place to see where every change is, and to act on it.
 - The production API can ask the release controller to release. Mitigated by the internal-only service token, release-manager role + 2FA + re-auth, and the fact that gates still run. No GitHub token is involved.
 - The console depends on GitHub's API. If GitHub is down, so is promotion; nothing is lost, it just waits.

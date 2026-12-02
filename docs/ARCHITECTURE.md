@@ -14,8 +14,10 @@ flowchart LR
     SITE[Marketing site<br/>WordPress]
   end
 
-  subgraph VPS["Public server (Docker Compose): staging + production + release controller"]
-    CADDY[Caddy<br/>HTTPS · routing · static files]
+  subgraph VPS["Public server (Kamal): staging + production + release controller"]
+    PROXY[kamal-proxy<br/>HTTPS · routing]
+    STATIC[nginx images<br/>web app · admin]
+    WP[WordPress + MariaDB<br/>marketing site]
     API[API<br/>Node + Express]
     JOBS[Job worker<br/>pg-boss]
     DB[(PostgreSQL)]
@@ -30,10 +32,13 @@ flowchart LR
     DL[(Cloudflare R2<br/>public · downloads.domain<br/>installers · update feeds)]
   end
 
-  IOS & AND & WEB & MAC & WIN -->|REST + session| CADDY
-  ADM -->|REST, admin role| CADDY
-  CADDY --> API
-  CADDY -.->|serves static builds of| WEB & ADM & SITE
+  IOS & AND & WEB & MAC & WIN -->|REST + session| PROXY
+  ADM -->|REST, admin role| PROXY
+  PROXY --> API
+  PROXY --> STATIC
+  PROXY --> WP
+  STATIC -.->|serves| WEB & ADM
+  WP -.->|serves| SITE
   API --> DB
   BAK --> DB
   BAK --> BKT
@@ -48,7 +53,7 @@ flowchart LR
 
 ### How a request moves
 
-0. Caddy terminates HTTPS and forwards `api.<domain>` traffic to the API container.
+0. kamal-proxy terminates HTTPS (Cloudflare origin certificate) and forwards `api.<domain>` traffic to the API container.
 1. The client generates a `requestId` (UUID) and sends it as the `x-request-id` header.
 2. Express middleware attaches `requestId` and `userId` to the request logger. Every log line for that request carries both.
 3. Zod validates input against the schema in `packages/shared`. A failure returns `400` with field errors.
@@ -70,15 +75,14 @@ chainsaw/
 ├── packages/
 │   ├── shared/         # Zod schemas, types, constants: the contract between client and server
 │   ├── api-client/     # Typed fetch client built on the shared schemas (used by app + admin)
-│   ├── db/             # Drizzle schema (`app` + `content` schemas), migrations, seed scripts
+│   ├── db/             # Drizzle schema (one database: users, app data, editable content), migrations, seed scripts
 │   ├── emails/         # React Email templates
 │   ├── telemetry/      # Wrapper around PostHog: typed event names, identify, captureException
 │   ├── ui/             # (later) shared design tokens / NativeWind preset
 │   └── config/         # tsconfig, eslint, env schema helpers
 ├── infra/
 │   ├── docker-compose.yml        # Development on your machine: Postgres + Mailpit (+ optional cloudflared tunnel)
-│   ├── docker-compose.prod.yml   # Public server: caddy + per-env api, worker, postgres (staging/production projects), backup, ops (release controller + registry)
-│   ├── Caddyfile                 # Subdomain routing + static sites
+│   ├── kamal/                    # config/deploy.yml + deploy.staging.yml / deploy.production.yml, hooks (pre-deploy migrations), secrets via Infisical
 │   └── vps/                      # Provisioning/hardening, backup + restore scripts
 ├── tools/
 │   └── chainsaw/       # `chainsaw provision` (Pulumi + store/PostHog steps) `chainsaw ship` (local pipeline: test, build, upload candidate) and `chainsaw release` (release controller service on the server + CLI)
@@ -88,13 +92,9 @@ chainsaw/
 └── CLAUDE.md           # Rules for AI agents working in this repo
 ```
 
-### Two kinds of data
+### One database
 
-The database has two schemas:
-- `app`: customer data. Written by each environment's users; never moves between environments.
-- `content`: app-provided content. Written only in development; promoted as releases ([ADR 0014](decisions/0014-content-data-promotion.md)).
-
-Customer data may reference content by stable UUID. Content never references customer data.
+Each environment has **one Postgres database** holding users, app data and any admin-editable content, so an app moves as one database ([ADR 0023](decisions/0023-one-database-no-content-system.md)). App content is mostly code; editable data is edited through admin pages via the API.
 
 ### Dependency rules
 
@@ -153,9 +153,9 @@ Details: [PUBLISHING.md](PUBLISHING.md), [ADR 0010](decisions/0010-desktop-direc
 | Env (`APP_ENV`) | API | Database | OTA channel | Gets |
 | --- | --- | --- | --- | --- |
 | `development` | `localhost:3000` on **your machine** (optional tunnel `api.dev.<domain>`) | Docker Postgres on your machine | `development` (dev client) | Your working copy; Mailpit catches all email |
-| `staging` | `api.staging.<domain>` | Own Postgres (Compose project on the public server) | `staging` | Candidates from `chainsaw ship`; TestFlight / Play internal |
+| `staging` | `api.staging.<domain>` | Own Postgres (Kamal accessory on the public server) | `staging` | Candidates from `chainsaw ship`; TestFlight / Play internal |
 | `production` | `api.<domain>` | Own Postgres; nightly backups to Cloudflare R2 | `production` | Each candidate, immediately after staging smoke tests pass |
 
-**Development runs on your local machine**, which also runs every test suite and builds every artifact (`chainsaw ship`). **Staging and production run on public server(s)**: one server by default, splittable later. They run as separate Compose projects with memory limits, plus an always-on `ops` project holding the **release controller** (with its `ops` database) and a private Docker registry ([ADR 0017](decisions/0017-local-dev-and-builds-public-staging-prod.md)). Promotion staging → production is automatic and immediate, and runs on the server even when your machine is off. The `ops` project also runs **xprem** for OTA updates ([ADR 0018](decisions/0018-self-hosted-ota-updates.md)): see **[ENVIRONMENTS.md](ENVIRONMENTS.md)**.
+**Development runs on your local machine**, which also runs every test suite and builds every artifact (`chainsaw ship`). **Staging and production run on public server(s)** (one by default, splittable later) as **Kamal** destinations behind kamal-proxy, plus Kamal accessories for the **release controller** (with its `ops` database), a private Docker registry and xprem ([ADR 0022](decisions/0022-kamal-deploys.md), [ADR 0017](decisions/0017-local-dev-and-builds-public-staging-prod.md)). Promotion staging → production is automatic and immediate, and runs on the server even when your machine is off: see **[ENVIRONMENTS.md](ENVIRONMENTS.md)**.
 
 Each build embeds `APP_ENV`, `APP_VERSION`, `GIT_SHA` and `DISTRIBUTION_CHANNEL`. These go out with every analytics event and error. The API's `GET /health` returns the same three, so you can always tell which code you're looking at.

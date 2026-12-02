@@ -39,7 +39,7 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | Account, payment, API token | 🧍 |
 | Create server, SSH key, cloud firewall, enable snapshots | 🤖 **gated** (costs money) |
 | Bootstrap via cloud-init: deploy user, ufw, unattended upgrades, Docker | 🤖 |
-| Deploy the Compose stack, Caddy TLS, backup container | 🤖 |
+| First Kamal setup (`kamal setup`): kamal-proxy with Cloudflare origin certificates, accessories, backup job | 🤖 |
 
 ### AWS (SES + SNS only): 🤖 mostly; production access needs a human at AWS
 | Task | Kind |
@@ -77,7 +77,7 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 ### The release controller (on the public server): 🤖
 | Task | Kind |
 | --- | --- |
-| Deploy the `ops` Compose project: release controller, `ops` database, private Docker registry, xprem (OTA) with R2 storage + code-signing key | 🤖 |
+| Deploy the release controller, its `ops` database, the private Docker registry and xprem (OTA, with R2 storage + code-signing key) as Kamal accessories | 🤖 |
 | Infisical machine identity for the controller (reads staging/production secrets) | 🤖 |
 | A ship token for your machine (uploads candidates to the controller and registry) | 🤖 |
 

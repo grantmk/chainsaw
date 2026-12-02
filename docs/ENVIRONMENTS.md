@@ -10,13 +10,13 @@ Every change moves **development (your local machine) → staging → production
 | `staging` | Public server | Release candidates: production-like deploy + smoke tests; testers can look | Every candidate `chainsaw ship` uploads | You, internal testers (TestFlight internal, Play internal track) | Synthetic data at realistic volume. **Never real user data** |
 | `production` | Public server | Real users | Each candidate, **immediately** after staging smoke tests pass | Everyone | Real data, backed up |
 
-Staging and production run as separate Docker Compose projects on the public server: **any Linux server with Docker and SSH, any provider** ([ADR 0008](decisions/0008-hosting.md), [ADR 0019](decisions/0019-immediate-promotion-any-dev-os-any-server.md)). By default that's one server; they can be split onto two by changing the host mapping in `chainsaw.config.ts`. An always-on `ops` project there runs the **release controller** , **xprem** (the open-source OTA update server, [ADR 0018](decisions/0018-self-hosted-ota-updates.md)) and a private Docker registry. Each environment has its own database, secrets and subdomains:
+Staging and production are separate **Kamal** destinations ([ADR 0022](decisions/0022-kamal-deploys.md)) on the public server: **any Linux server with Docker and SSH, any provider** ([ADR 0008](decisions/0008-hosting.md), [ADR 0019](decisions/0019-immediate-promotion-any-dev-os-any-server.md)). By default that's one server; they can be split onto two by changing the host mapping in `chainsaw.config.ts`. An always-on `ops` project there runs the **release controller** , **xprem** (the open-source OTA update server, [ADR 0018](decisions/0018-self-hosted-ota-updates.md)) and a private Docker registry. Each environment has its own database, secrets and subdomains:
 
 | | development (local) | staging | production |
 | --- | --- | --- | --- |
 | API | `localhost:3000` (optional public tunnel: `api.dev.<domain>`) | `api.staging.<domain>` | `api.<domain>` |
 | Web app | `localhost` dev server | `app.staging.<domain>` | `app.<domain>` |
-| Admin | `localhost` dev server (content editor lives here) | `admin.staging.<domain>` | `admin.<domain>` |
+| Admin | `localhost` dev server | `admin.staging.<domain>` | `admin.<domain>` |
 | Marketing site (WordPress) | Local WordPress in Docker (theme/plugin work) | Not used | `<domain>`, edited live ([0021](decisions/0021-wordpress-marketing-site.md)) |
 | Web access | Your machine (tunnelled pages behind Cloudflare Access) | Cloudflare Access (you + testers), `noindex` | Public |
 
@@ -28,14 +28,13 @@ What gets tested in staging should be **exactly** what reaches production, not a
 
 | Artifact | Built | How it's promoted |
 | --- | --- | --- |
-| API + worker | One Docker image per commit (tagged by git sha, pinned by digest) | The same image digest is deployed to each environment in turn; each environment runs its own migrations |
-| Web app, admin | One static bundle per commit | Copied into the next environment's release folder. Env config comes from a per-environment `/config.json` served by Caddy. Rollback = switch the `current` symlink back |
+| API + worker | One Docker image per commit (tagged by git sha; digest checked) | `kamal deploy -d staging`, then `-d production`, with the same version; a pre-deploy hook runs migrations |
+| Web app, admin | One small nginx image per commit containing the static bundle | Deployed by Kamal to staging, then production, like the API. Env config comes from a per-environment `/config.json` mounted into the container. Rollback = `kamal rollback` |
 | Mobile, JS-only change | One **OTA update** per commit (same native fingerprint), published to **xprem** ([ADR 0018](decisions/0018-self-hosted-ota-updates.md)) | The `staging` channel, then the `production` channel, are pointed at the *same* update. Runtime config is chosen by the binary's channel |
 | Mobile, native change | `staging` (internal distribution, `.staging` bundle ID) and `production` profiles built from the same commit by `chainsaw ship` (Gradle on any OS; Xcode on a Mac), signed and uploaded with fastlane. Development uses a dev client build (`.dev` bundle ID) that you rebuild only when native code changes | The staging variant is installed by testers. The **production binary** is uploaded to TestFlight / the Play internal track during staging, and that exact binary is submitted / promoted to production |
 | Desktop | Built by `chainsaw ship`: macOS on a Mac (your machine or a Mac build host), Windows natively or cross-compiled. A `.staging` variant (direct download only) plus production variants for all four channels, from the same commit ([ADR 0010](decisions/0010-desktop-direct-distribution.md)). Development uses `tauri dev` | Production installers are built at candidate time and parked in R2 under `candidates/<version>/`. Promotion copies them to the locked version folder, publishes the update feeds and submits to the stores |
 | Marketing site (WordPress) | Theme + plugin list per commit | The theme/plugins deploy with production. **Pages and posts are edited live** in production WordPress and are not promoted ([0021](decisions/0021-wordpress-marketing-site.md)) |
 | Database schema | Migrations in the commit | Run locally first, then on staging, then production. Expand/contract only ([ADR 0003](decisions/0003-backend-express-postgres-drizzle.md)) |
-| Content data | A content release (NDJSON snapshot + manifest) cut in development (your local admin) | The same release is applied to staging, then production. It requires the target environment's migrations to be at or past its minimum ([ADR 0014](decisions/0014-content-data-promotion.md)) |
 
 ## The pipeline
 
@@ -76,8 +75,8 @@ Safety happens **after** release: production is watched continuously, and a regr
 
 | Target | Rollout | Automatic halt / rollback |
 | --- | --- | --- |
-| API + worker | Deploy new digest, wait for `/health` | `/health` fails or the server error rate spikes within 15 min → redeploy the previous digest (safe because migrations are expand-only) |
-| Web / admin / site | Atomic symlink switch | Error spike in PostHog → switch the symlink back |
+| API + worker | `kamal deploy`: new container must pass `/health` before traffic switches | Error spike → `kamal rollback` to the previous version (safe because migrations are expand-only) |
+| Web app / admin | `kamal deploy` (health-checked switch) | Error spike in PostHog → `kamal rollback` |
 | OTA update (xprem) | The `production` channel is remapped to the new update's branch | Error/crash rate above baseline → remap the channel back to the previous branch |
 | iOS / Mac App Store | Auto-submit for review → **phased release** after approval | Crash spike → pause the phased release via the App Store Connect API |
 | Google Play | **Staged rollout** %, e.g. 5% → 20% → 50% → 100% | Crash spike → halt the rollout via the Play API |
@@ -95,9 +94,7 @@ export default {
   paused: false,                     // master switch: hold candidates in staging (also in the Releases console)
   rollout: { ota: [100], ios: "phased", android: [5, 20, 50, 100] },
   health: { maxNewErrorGroups: 0, maxErrorRateIncrease: 0.2 },   // triggers automatic rollback
-  content: { maxArchivedShare: 0.1 },
-  manualApprovalFor: ["destructive-migrations",   // migrations tagged `-- chainsaw:destructive`
-                      "large-content-removals"],  // content releases over maxArchivedShare
+  manualApprovalFor: ["destructive-migrations"],  // migrations tagged `-- chainsaw:destructive`
 };
 ```
 
@@ -105,8 +102,7 @@ export default {
 
 The production admin dashboard (`admin.<domain>`) has a **Releases** console showing every track across staging → production (plus the latest candidate shipped from development). It shows what's live, what's in flight, gate results, rollout % and health, and it's where you act ([ADR 0015](decisions/0015-release-console-in-admin.md)). It's a front end to the pipeline: the release controller on the server does the work ([ADR 0017](decisions/0017-local-dev-and-builds-public-staging-prod.md)), so every action below is also available from the `chainsaw release` CLI over SSH if the production API is down. Release actions need the release-manager role, 2FA and a fresh login, and are audit-logged.
 
-- **Publish content release:** in your *local* (development) admin, next to the content editor.
-- **Approve / reject:** destructive migrations and large content removals.
+- **Approve / reject:** destructive migrations.
 - **Advance / halt** a staged rollout.
 - **Pause / resume** all promotion. Pausing is how you hold a candidate in staging to test it by hand.
 - **Roll back** an environment to a previous version.
@@ -125,16 +121,16 @@ The production admin dashboard (`admin.<domain>`) has a **Releases** console sho
 | Email | **Mailpit** on your machine (nothing is sent) | SES with a **recipient allowlist enforced in code** (only your domain + test addresses) | SES, everyone |
 | Auth (Apple/Google sign-in) | Redirect URIs on `localhost` / the dev tunnel | Own redirect URIs / Services IDs | Own redirect URIs / Services IDs |
 | R2 downloads | Not used (`tauri dev`) | `staging/` feeds | Production paths + `candidates/` |
-| Content (`content` schema) | **Authored here**, in your local admin (editable) | Read-only; receives content releases | Read-only; receives content releases |
 | Secrets | Infisical environment `development`, read on your machine | `staging`, read by the release controller | `production`, read only by the release controller |
 | OTA updates | Dev client (live reload; no OTA) | Channel `staging` on xprem | Channel `production` on xprem |
 | App stores | Not used | TestFlight internal, Play internal track | Store releases |
 
-## Two kinds of data
+## Data
 
-- **Customer data** (accounts, anything users create, anything about a person, in the `app` schema) **never leaves its environment**. Development and staging use synthetic seed data. A scrubbed copy of production in staging is possible later, but needs PII scrubbing designed first.
-- **Content data** (what the app itself provides: articles, catalogues, reference data, in the `content` schema) is **authored in development and promoted like code**: development → staging → production as immutable, versioned **content releases**. Staging and production are read-only for content. Releases are validated, applied atomically, rolled back by re-applying the previous release, and promote immediately like everything else. A release that would archive a large share of rows waits for approval. Media files live once on `media.<domain>`, named by content hash, and are shared by all environments. Full design: [ADR 0014](decisions/0014-content-data-promotion.md).
+**One Postgres database per environment holds everything for the app**: users, app data and any editable content, so an app is easy to move ([ADR 0023](decisions/0023-one-database-no-content-system.md)).
+- **App content** is mostly **code** (copy, reference and seed data in the repo), so it ships with `chainsaw ship`. Data that must be editable without a code change gets **admin pages** (react-admin, [ADR 0024](decisions/0024-react-admin.md)), edited through our API in the environment where it's needed (usually production), with an audit log and an optional `published` flag for drafts. Uploaded media goes to R2 (`media.<domain>`).
+- **Customer data never leaves its environment.** Development and staging use synthetic seed data.
 
 ## Provisioning
 
-`chainsaw provision --env development` sets up your local machine (Docker services, dev secrets, the optional Cloudflare Tunnel, the dev PostHog project). `--env staging|production` sets up each server environment: DNS, Compose project, database, secrets, PostHog project, OTA channel, auth redirect URIs. See [PROVISIONING.md](PROVISIONING.md).
+`chainsaw provision --env development` sets up your local machine (Docker services, dev secrets, the optional Cloudflare Tunnel, the dev PostHog project). `--env staging|production` sets up each server environment: DNS, Kamal destination, database, secrets, PostHog project, OTA channel, auth redirect URIs. See [PROVISIONING.md](PROVISIONING.md).

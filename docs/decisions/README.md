@@ -11,13 +11,13 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0005](0005-email-amazon-ses.md) | Email: Amazon SES + React Email | Accepted (SES) |
 | [0006](0006-analytics-and-errors-posthog.md) | Analytics + error tracking: PostHog | Accepted (analytics), Proposed (errors) |
 | [0007](0007-admin-dashboard.md) | Admin dashboard: custom React + Vite | Proposed |
-| [0008](0008-hosting.md) | Hosting: a single VPS (Docker Compose + Caddy) to start | Accepted |
+| [0008](0008-hosting.md) | Hosting: a single server to start | Accepted (deploys via Kamal, 0022) |
 | [0009](0009-windows-installers-on-s3.md) | Windows Store installers hosted on S3, not the VPS | Superseded by 0011 |
 | [0010](0010-desktop-direct-distribution.md) | Desktop: store builds plus signed direct downloads, Tauri updater, one feed per channel | Accepted (hosting superseded by 0011) |
 | [0011](0011-cloudflare-r2-instead-of-s3.md) | Cloudflare R2 instead of Amazon S3 for downloads and backups | Accepted |
 | [0012](0012-agent-driven-provisioning.md) | Agent-driven provisioning from high-privilege bootstrap keys | Accepted (guardrails), Proposed (tooling) |
 | [0013](0013-environments-and-automatic-promotion.md) | Development, staging and production with automatic promotion | Accepted (defaults proposed) |
-| [0014](0014-content-data-promotion.md) | Content data: authored in development, promoted as releases | Proposed |
+| [0014](0014-content-data-promotion.md) | Content data: authored in development, promoted as releases | Superseded by 0023 |
 | [0015](0015-release-console-in-admin.md) | Release console in the admin dashboard | Proposed |
 | [0016](0016-ci-on-our-server.md) | CI, builds and release orchestration on our own server (no GitHub Actions) | Superseded by 0017 |
 | [0017](0017-local-dev-and-builds-public-staging-prod.md) | Development and builds on the local machine; staging and production on public server(s) | Accepted |
@@ -25,6 +25,9 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0019](0019-immediate-promotion-any-dev-os-any-server.md) | Immediate promotion; any development OS; any Linux server | Accepted |
 | [0020](0020-no-expo-paid-services.md) | No Expo paid services: local native builds, fastlane for signing and upload | Accepted (fastlane proposed) |
 | [0021](0021-wordpress-marketing-site.md) | Marketing site: WordPress instead of Astro | Accepted |
+| [0022](0022-kamal-deploys.md) | Kamal deploys everything on the server (replaces Caddy + Compose) | Accepted |
+| [0023](0023-one-database-no-content-system.md) | One database, no content system: content is code or admin-edited rows | Accepted |
+| [0024](0024-react-admin.md) | Admin dashboard on react-admin + Shadcn Admin Kit | Accepted |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

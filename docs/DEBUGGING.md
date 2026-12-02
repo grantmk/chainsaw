@@ -20,7 +20,6 @@ Debuggability is the main reason chainsaw exists. Everything here gets built int
 | `requestId` | Client, per request (`x-request-id`) | API logs, error responses, PostHog exceptions |
 | `sessionId` | PostHog SDK | Session replay, events, exceptions |
 | `GIT_SHA` / `APP_VERSION` | CI at build time | Every event, every error, `/health` |
-| `CONTENT_VERSION` | Content release applied to the environment | `/health`, every event (so "wrong article text" bugs can be traced to a release) |
 | `DISTRIBUTION_CHANNEL` | CI at build time (`mac-direct`, `windows-store`, …) | Every event, every error, `x-app-channel` header |
 
 Rule: call `posthog.identify(userId)` right after login, and `posthog.reset()` on logout. Without this, nothing else connects.
@@ -33,7 +32,7 @@ Rule: call `posthog.identify(userId)` right after login, and `posthog.reset()` o
 - **VS Code `launch.json`:** attach the debugger to the API (`node --inspect`) and to Vitest.
 - **Seed scripts:** `pnpm db:seed` creates realistic users and data, including edge cases (empty account, huge account, banned user).
 - **Production data reproduction:** restore the latest nightly backup into a scratch database (`pnpm db:restore-scratch`, planned) to reproduce data-dependent bugs. This doubles as the backup restore drill. Treat it as production data (PII) and delete it afterwards.
-- **Staging/production logs:** `ssh` to the server → `docker compose logs api --since 1h | jq 'select(.requestId=="...")'`.
+- **Staging/production logs:** `kamal app logs -d production --grep <requestId>` (or `-d staging`).
 
 ### Clients (app, desktop, admin)
 

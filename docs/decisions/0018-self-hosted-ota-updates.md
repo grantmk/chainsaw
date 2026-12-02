@@ -10,7 +10,7 @@ Over-the-air (OTA) updates ship JavaScript-only changes to installed iOS/Android
 ## Decision
 Run **[xprem](https://github.com/mercuretechnologies/xprem)** (formerly expo-open-ota). Its MIT-licensed core covers what we need: publishing, branches, channels, rollbacks, the dashboard and Prometheus metrics. Its paid extras (RBAC, SSO, branch protection) aren't needed.
 - **Client:** the app's standard `expo-updates` library, with `updates.url` pointing at xprem (`updates.<domain>`). Each build has its channel (`staging` / `production`) baked in.
-- **Server:** xprem's Docker image, run in the `ops` Compose project on the public server. Its dashboard sits behind Cloudflare Access.
+- **Server:** xprem's Docker image, run as a Kamal accessory on the public server ([0022](0022-kamal-deploys.md)). Its dashboard sits behind Cloudflare Access.
 - **Storage:** Cloudflare R2 (supported natively).
 - **Code signing:** standard `expo-updates` code signing. The private key comes from Infisical as an environment variable. **Back it up:** losing it means installed apps can't accept updates until a new store build ships.
 - **Publishing:** `chainsaw ship` publishes each update once with xprem's CLI (`eoas`) to a branch.

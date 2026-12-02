@@ -99,7 +99,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 
 ## Web
 
-All three are static builds, copied to the VPS by the deploy workflow and served by Caddy (see [ADR 0008](decisions/0008-hosting.md)).
+The web app and admin are static builds packaged as small nginx images and deployed by Kamal ([ADR 0022](decisions/0022-kamal-deploys.md)). The marketing site is WordPress.
 
 - **App:** `expo export -p web` → `app.<domain>`. Add a PWA manifest and icons.
 - **Marketing site:** WordPress at `<domain>`, edited live; theme/plugins ship with `chainsaw ship` ([0021](decisions/0021-wordpress-marketing-site.md)).

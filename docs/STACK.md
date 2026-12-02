@@ -22,17 +22,17 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Transactional email | Amazon SES (v2 API) + React Email templates | ✅ SES · 🟡 React Email | [0005](decisions/0005-email-amazon-ses.md) |
 | Analytics | PostHog (events, funnels, session replay, feature flags) | ✅ | [0006](decisions/0006-analytics-and-errors-posthog.md) |
 | Error / crash tracking | PostHog Error Tracking, behind a thin wrapper so Sentry can be swapped in | 🟡 | [0006](decisions/0006-analytics-and-errors-posthog.md) |
-| Admin dashboard | React + Vite + TanStack (Router/Query/Table) + shadcn/ui; includes the **Releases** console for promotion | 🟡 | [0007](decisions/0007-admin-dashboard.md), [0015](decisions/0015-release-console-in-admin.md) |
+| Admin dashboard | **react-admin** (`ra-core`, MIT) + Shadcn Admin Kit; TanStack Query; talks only to our API; includes the Releases console | ✅ | [0007](decisions/0007-admin-dashboard.md), [0024](decisions/0024-react-admin.md), [0015](decisions/0015-release-console-in-admin.md) |
 | Marketing website | **WordPress** (+ MariaDB) on the public server, edited live; theme/plugins in the repo; `wp-admin` behind Cloudflare Access | ✅ | [0021](decisions/0021-wordpress-marketing-site.md) |
-| Hosting | **Single VPS**: Docker Compose runs API, worker, Postgres; Caddy handles HTTPS and serves static sites | ✅ | [0008](decisions/0008-hosting.md) |
-| Deploys | Built on **your machine** by `chainsaw ship`, pushed to a private registry on the server; the release controller deploys the same image digest to staging, then production | ✅ | [0017](decisions/0017-local-dev-and-builds-public-staging-prod.md) |
+| Hosting | **One Linux server** (any provider): staging + production + release controller, deployed with **Kamal**; kamal-proxy for HTTPS/routing (Cloudflare origin certs) | ✅ | [0008](decisions/0008-hosting.md), [0022](decisions/0022-kamal-deploys.md) |
+| Deploys | `chainsaw ship` builds images locally → our registry → **Kamal** deploys the same version to staging, then production; rollback with `kamal rollback` | ✅ | [0022](decisions/0022-kamal-deploys.md) |
 | Backups | Nightly `pg_dump` to a private **Cloudflare R2** bucket + VPS provider snapshots; monthly restore drill | ✅ | [0008](decisions/0008-hosting.md), [0011](decisions/0011-cloudflare-r2-instead-of-s3.md) |
 | Desktop downloads + update feeds | Public **Cloudflare R2** bucket on `downloads.<domain>`, one locked path per version (not on the VPS) | ✅ | [0010](decisions/0010-desktop-direct-distribution.md), [0011](decisions/0011-cloudflare-r2-instead-of-s3.md) |
 | Environments | `development` on **your local machine** (any OS) → `staging` → `production` on **public server(s)** (any Linux server, any provider; one by default) | ✅ | [0013](decisions/0013-environments-and-automatic-promotion.md), [0017](decisions/0017-local-dev-and-builds-public-staging-prod.md) |
 | Promotion | Automatic and **immediate**: build once, promote the same artifact; staging deploy + smoke tests, then straight to production; continuous health checks with automatic rollback; policy in `promotion.config.ts` | ✅ | [0013](decisions/0013-environments-and-automatic-promotion.md), [0019](decisions/0019-immediate-promotion-any-dev-os-any-server.md) |
 | Provisioning | AI agent runs a `chainsaw` CLI (TypeScript) + Pulumi from high-privilege bootstrap keys; approval gates; resumable | ✅ goal · 🟡 tooling | [0012](decisions/0012-agent-driven-provisioning.md) |
 | Secrets manager | **Infisical** (open source, MIT), Infisical Cloud to start; injected at runtime via `infisical run`; offline `age`-encrypted backup | 🟡 | [0012](decisions/0012-agent-driven-provisioning.md) |
-| Content data | `content` schema authored in development, promoted as immutable releases (R2) to staging → production; media on `media.<domain>` | 🟡 | [0014](decisions/0014-content-data-promotion.md) |
+| App content | **No content system.** Content is code; editable data lives in the same Postgres and gets admin pages | ✅ | [0023](decisions/0023-one-database-no-content-system.md) |
 | CI/CD | **Local:** `chainsaw ship` runs all tests and builds (any OS; macOS desktop builds need a Mac, the dev machine or a Mac build host over SSH; iOS on a Mac too; signing and store upload via fastlane; no Expo paid services). **Server:** the always-on release controller handles staging, production release, monitoring, rollback and OTA. No GitHub Actions, no CI server | ✅ · 🟡 details | [0017](decisions/0017-local-dev-and-builds-public-staging-prod.md), [0019](decisions/0019-immediate-promotion-any-dev-os-any-server.md) |
 
 ## App client detail
@@ -69,7 +69,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Unit / integration tests | Vitest |
 | Web / admin E2E | Playwright |
 | Mobile E2E | Maestro |
-| Development (local) | Docker Compose on your machine (macOS, Linux or Windows/WSL2): Postgres + Mailpit; optional Cloudflare Tunnel for a public dev URL. Staging/production use the same Compose setup plus Caddy |
+| Development (local) | Docker Compose on your machine (macOS, Linux or Windows/WSL2): Postgres + Mailpit; optional Cloudflare Tunnel for a public dev URL. Staging/production are deployed with Kamal |
 | Uptime | External uptime check on `/health` + disk/CPU/memory alerts |
 | Secrets | `.env` files never committed; `.env.example` lists every key; staging/production secrets live in Infisical and are read by the release controller at deploy time |
 

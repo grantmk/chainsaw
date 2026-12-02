@@ -1,6 +1,6 @@
 # 0008. Hosting: a single VPS to start
 
-- **Status:** Accepted (the server now hosts only staging + production + the release controller; development and builds are local, per [0017](0017-local-dev-and-builds-public-staging-prod.md). Deploy path via GitHub Actions/GHCR superseded by [0016](0016-ci-on-our-server.md)/[0017](0017-local-dev-and-builds-public-staging-prod.md); environments extended to development + staging + production by [0013](0013-environments-and-automatic-promotion.md); installer hosting amended by [0009](0009-windows-installers-on-s3.md); backup target changed from S3 to Cloudflare R2 by [0011](0011-cloudflare-r2-instead-of-s3.md))
+- **Status:** Accepted (Caddy + hand-run Compose replaced by Kamal, [0022](0022-kamal-deploys.md); the server now hosts only staging + production + the release controller; development and builds are local, per [0017](0017-local-dev-and-builds-public-staging-prod.md). Deploy path via GitHub Actions/GHCR superseded by [0016](0016-ci-on-our-server.md)/[0017](0017-local-dev-and-builds-public-staging-prod.md); environments extended to development + staging + production by [0013](0013-environments-and-automatic-promotion.md); installer hosting amended by [0009](0009-windows-installers-on-s3.md); backup target changed from S3 to Cloudflare R2 by [0011](0011-cloudflare-r2-instead-of-s3.md))
 - **Date:** 2026-11-30
 
 ## Context

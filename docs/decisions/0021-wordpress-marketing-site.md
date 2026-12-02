@@ -9,7 +9,7 @@ The owner wants the marketing site on WordPress: a browser editor anyone can use
 
 ## Decision
 - **WordPress** (GPL, open source) serves the marketing site at `<domain>`: landing pages, blog, privacy policy, terms, support and the `/download` page.
-- **Runs on the public server** as its own Docker Compose project (WordPress + MariaDB), behind the same front door as everything else.
+- **Runs on the public server** deployed with Kamal (WordPress + MariaDB), behind kamal-proxy like everything else ([0022](0022-kamal-deploys.md)).
 - **Content is edited live in production**, like any normal WordPress site. WordPress drafts and previews cover review. The marketing site holds no customer data, so it doesn't use the development → staging → production content flow.
 - **Theme, plugins and configuration live in the repo** and ship through `chainsaw ship` like code. A local WordPress (Docker) is used for theme/plugin work.
 - **Hardening:**

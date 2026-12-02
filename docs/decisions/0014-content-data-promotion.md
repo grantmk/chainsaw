@@ -1,6 +1,6 @@
 # 0014. Content data: authored in development, promoted as releases to staging and production
 
-- **Status:** Proposed
+- **Status:** Superseded by [0023](0023-one-database-no-content-system.md)
 - **Date:** 2026-11-30
 - **Refines:** [0013](0013-environments-and-automatic-promotion.md) (which said data never moves between environments; that stays true for customer data only)
 

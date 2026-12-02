@@ -39,10 +39,9 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] Website `/download` page reading the `latest.json` feeds
 
 ## Phase 5: Admin + marketing site
-- [ ] `apps/admin`: users table, user detail, impersonation, error lookup, generic table browser
+- [ ] `apps/admin` on react-admin + Shadcn Admin Kit ([ADR 0024](decisions/0024-react-admin.md)): data provider (Zod), Better Auth auth provider (roles, 2FA, re-login), users table/detail, impersonation, error lookup, generic table browser; pattern for agent-added edit pages
 - [ ] Admin **Releases** console ([ADR 0015](decisions/0015-release-console-in-admin.md)): cross-environment status, pause / rollback / approve / advance rollout through the release controller; release-manager role, 2FA + re-auth, audit log (after Phase 6b)
-- [ ] Admin content editor + Publish content release (development only)
-- [ ] `apps/site`: WordPress (+ MariaDB) Compose project, theme, minimal plugin list, hardening (Cloudflare Access on `wp-admin`, 2FA, auto-updates), backups to R2; pages: landing, privacy policy, terms, support, `/download` ([0021](decisions/0021-wordpress-marketing-site.md))
+- [ ] `apps/site`: WordPress (+ MariaDB) deployed with Kamal, theme, minimal plugin list, hardening (Cloudflare Access on `wp-admin`, 2FA, auto-updates), backups to R2; pages: landing, privacy policy, terms, support, `/download` ([0021](decisions/0021-wordpress-marketing-site.md))
 
 ## Phase 6: Release pipelines
 - [ ] Mobile builds in `chainsaw ship` ([ADR 0020](decisions/0020-no-expo-paid-services.md)): `expo prebuild` + Gradle/Xcode, fastlane signing + TestFlight/Play upload, temporary keychain, build-number tracking
@@ -50,7 +49,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] Desktop builds in `chainsaw ship` (Mac local or Mac build host over SSH): App Store `.pkg` + Developer ID notarized `.dmg`; Windows cross-compile (Store + direct `.exe`, signed with `jsign`); upload to R2 `candidates/`
 - [ ] Release controller service on the public server (`tools/chainsaw`, `ops` database, private registry): candidates, staging deploy + smoke, immediate production release, monitoring, approvals, rollbacks
 - [ ] VPS provisioning + hardening script (deploy user, SSH keys only, ufw, unattended upgrades, Docker)
-- [ ] `docker-compose.prod.yml` + Caddyfile on the public server: staging and production Compose projects with memory limits, `ops` project (release controller + private registry); Cloudflare Access on staging web
+- [ ] Kamal config ([ADR 0022](decisions/0022-kamal-deploys.md)): staging + production destinations, kamal-proxy with Cloudflare origin certs, accessories (Postgres, registry, release controller, xprem) named per environment, pre-deploy migration hook, Infisical secrets; Cloudflare Access on staging web
 - [ ] Local development: Compose services, optional Cloudflare Tunnel, Mailpit; dev client pointed at the local API
 - [ ] Deploy step (release controller): build image on the server (sha tag/digest) → migrate → `compose up -d`; keep the last N images; rollback by digest
 - [ ] Static site deploys (web app, admin) to the server
@@ -67,16 +66,10 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] Full Playwright + Maestro suites in `chainsaw ship` (local simulators/emulators; Mac build host when the dev machine isn't a Mac)
 - [ ] `chainsaw release check`: PostHog-based release health check
 - [ ] `promotion.config.ts` (pause, rollout steps, health thresholds, approvals); continuous post-release health monitoring
-- [ ] Production rollouts: API digest rollback, web symlink switch, OTA channel remap (xprem), iOS phased release, Play staged rollout, desktop feed publish/revert; automatic halt/rollback
+- [ ] Production rollouts: `kamal rollback` (API, web, admin), OTA channel remap (xprem), iOS phased release, Play staged rollout, desktop feed publish/revert; automatic halt/rollback
 - [ ] Manual controls: pause, rollback
 - [ ] CI check that blocks untagged destructive migrations; approval step for tagged ones
 - [ ] Non-production email recipient allowlist
-- [ ] Content data ([ADR 0014](decisions/0014-content-data-promotion.md)):
-  - `content` schema + DB roles (read-only for the API outside development, `content_importer`)
-  - `chainsaw content release` / `apply` / `pull`
-  - content R2 bucket + `media.<domain>`
-  - admin content editor (development only)
-  - immediate content promotion + large-removal safety check
 
 ## Phase 7: Agent-driven provisioning ([PROVISIONING.md](PROVISIONING.md), [ADR 0012](decisions/0012-agent-driven-provisioning.md))
 _Build alongside phases 2–6: each phase's infrastructure becomes a provisioning step as soon as it exists._

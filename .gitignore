@@ -14,3 +14,7 @@ coverage/
 ios/
 android/
 .expo/
+
+# Playwright
+test-results/
+playwright-report/

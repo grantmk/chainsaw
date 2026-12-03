@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./server": "./src/server.ts"
+    "./server": "./src/server.ts",
+    "./client": "./src/client.ts",
+    "./events": "./src/events.ts"
   },
   "scripts": {
     "lint": "eslint .",
@@ -14,6 +16,10 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "posthog-react-native": "^4.90.1"
+  },
+  "peerDependencies": {
+    "posthog-react-native": "*"
   }
 }

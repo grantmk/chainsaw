@@ -25,12 +25,15 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] OpenAPI document generated from the shared Zod schemas
 
 ## Phase 3: App client
-- [ ] `apps/app`: Expo + Expo Router + NativeWind + TanStack Query
-- [ ] `packages/api-client` + `packages/shared` schemas
-- [ ] Auth screens, settings, delete account, "please update" screen
-- [ ] `packages/telemetry`: PostHog init/identify/reset, error capture, version tagging
-- [ ] Hidden debug menu
-- [ ] Runs on iOS simulator, Android emulator, web
+- [x] `apps/app`: Expo SDK 58 + Expo Router + TanStack Query + Zustand; `app.config.ts` generated from `chainsaw.config.ts` with dev/staging/production variants
+- [x] `packages/api-client` (typed, Zod-validated, request ID + version + channel headers, short error codes) + `packages/shared` schemas
+- [x] Sign-in with emailed code, settings, sign out, delete account, "please update" screen (API answers 426 below `MIN_APP_VERSION`)
+- [x] `packages/telemetry` client: PostHog identify/reset, typed events, captureException with version/sha/env/channel
+- [x] Hidden debug menu (tap version 7×; production: admins only): env, version, sha, channel, user, recent request IDs, copy diagnostics, test error
+- [x] Web: production export builds; Playwright e2e (sign in, debug menu, sign out, delete account) passes against the real API + Mailpit
+- [ ] iOS simulator / Android emulator: Maestro flow written (`apps/app/.maestro/`), **not yet run** (needs a Mac / Android SDK)
+- [ ] Styling: decide NativeWind v5 (Tailwind 4) once stable; currently React Native StyleSheet + theme from `chainsaw.config.ts`
+- [ ] Debug menu: API environment switcher (development / staging / production)
 
 ## Phase 4: Desktop
 - [ ] `apps/desktop`: Tauri 2 shell bundling the Expo web export

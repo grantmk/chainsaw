@@ -5,14 +5,16 @@ import type { ServerTelemetry } from "@chainsaw/telemetry/server";
 
 /** Throw this from handlers for expected errors (4xx). Anything else becomes a 500. */
 export class HttpError extends Error {
-  constructor(
-    public readonly status: number,
-    public readonly code: ErrorCode,
-    message: string,
-    public readonly fields?: Record<string, string[]>,
-  ) {
+  readonly status: number;
+  readonly code: ErrorCode;
+  readonly fields: Record<string, string[]> | undefined;
+
+  constructor(status: number, code: ErrorCode, message: string, fields?: Record<string, string[]>) {
     super(message);
     this.name = "HttpError";
+    this.status = status;
+    this.code = code;
+    this.fields = fields;
   }
 }
 

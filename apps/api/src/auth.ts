@@ -5,6 +5,7 @@
  */
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { expo } from "@better-auth/expo";
 import { admin, emailOTP } from "better-auth/plugins";
 import type { Env } from "@chainsaw/config";
 import type { Db } from "@chainsaw/db";
@@ -42,6 +43,8 @@ export function authPlugins(sendOtpEmail: AuthDeps["sendOtpEmail"]) {
       },
     }),
     admin(),
+    // Native apps: accepts the app's scheme as an origin and returns session cookies to SecureStore.
+    expo(),
   ];
 }
 

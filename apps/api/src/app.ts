@@ -12,6 +12,7 @@ import type { ServerTelemetry } from "@chainsaw/telemetry/server";
 import type { Auth } from "./auth.ts";
 import { errorHandler, notFoundHandler } from "./errors.ts";
 import type { Logger } from "./logger.ts";
+import { requireMinAppVersion } from "./app-version.ts";
 import { requestContextMiddleware } from "./request-context.ts";
 import { requireSession } from "./session.ts";
 import { sesWebhookRouter, type SnsVerifier } from "./webhooks/ses.ts";
@@ -51,6 +52,9 @@ export function createApp(deps: AppDeps): Express {
   app.use(requestContextMiddleware);
   app.use(helmet());
   app.use(cors({ origin: env.WEB_ORIGINS, credentials: true, exposedHeaders: ["x-request-id"] }));
+
+  // Old app versions get 426 everywhere under /v1, including sign-in.
+  app.use("/v1", requireMinAppVersion(env.MIN_APP_VERSION));
 
   // Better Auth needs the raw body, so it's mounted before the JSON parser.
   app.all("/v1/auth/*splat", toNodeHandler(auth));

@@ -6,7 +6,7 @@ Each new app starts as a copy of chainsaw. The repo handles the parts every app 
 
 **The core idea:** you give an AI agent high-privilege API keys for every service, and it **sets up everything an API allows**: Cloudflare, the server, SES, GitHub, PostHog, Infisical, App Store Connect, Google Play, Microsoft Partner Center. Where no API exists (accounts, legal and payment details, a few store forms), it prepares everything, tells you exactly what to do, checks the result, and carries on. See [docs/PROVISIONING.md](docs/PROVISIONING.md).
 
-> **Status:** Phases 1–2 done: monorepo, `chainsaw ship` checks, and the backend core (API, auth, email, jobs, database). See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** Phases 1–3 done: monorepo, `chainsaw ship` checks, backend core (API, auth, email, jobs, database) and the Expo app (verified on web; iOS/Android not yet run). See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Quick start
 

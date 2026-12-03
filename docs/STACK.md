@@ -40,10 +40,10 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Concern | Choice | Notes |
 | --- | --- | --- |
 | Navigation | Expo Router (file-based) | Real URLs on web, deep links on mobile |
-| Styling | NativeWind (Tailwind for React Native) | Same Tailwind vocabulary as the admin dashboard |
+| Styling | React Native StyleSheet + a small theme from `chainsaw.config.ts` brand colours. NativeWind deferred: its Tailwind 4 version (v5) is still a preview and v4 predates RN 0.88 | Revisit when NativeWind v5 is stable |
 | Server state | TanStack Query | Caching, retries, offline-friendly |
 | Local state | Zustand | Only for state that isn't server state |
-| Forms + validation | react-hook-form + the shared Zod schemas | One schema validates on both client and server |
+| Forms + validation | react-hook-form + the shared Zod schemas (add when the first real form needs it) | One schema validates on both client and server |
 | Secure storage | expo-secure-store (native), httpOnly cookies (web/desktop) | Handled by the Better Auth Expo plugin |
 | Native builds + store upload | `expo prebuild` + Gradle / Xcode, **fastlane** (open source) for signing, TestFlight/App Store and Play uploads. No EAS, no Expo account | [0020](decisions/0020-no-expo-paid-services.md) |
 | OTA updates | `expo-updates` client + **xprem** (open source, MIT, self-hosted Expo Updates server) as a Kamal accessory; storage on R2; signed updates | Ships JS-only fixes to iOS/Android without store review ([0018](decisions/0018-self-hosted-ota-updates.md)) |

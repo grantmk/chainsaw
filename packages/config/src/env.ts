@@ -63,6 +63,13 @@ export const envSchema = z
           .map((o) => o.trim().toLowerCase())
           .filter(Boolean),
       ),
+    /** Apps older than this (semver, from x-app-version) get HTTP 426 and a "please update" screen. */
+    MIN_APP_VERSION: optionalString.pipe(
+      z
+        .string()
+        .regex(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/, "must be a semver version like 1.4.0")
+        .optional(),
+    ),
     GOOGLE_CLIENT_ID: optionalString,
     GOOGLE_CLIENT_SECRET: optionalString,
     APPLE_CLIENT_ID: optionalString,
@@ -118,9 +125,12 @@ export const envSchema = z
 export type Env = z.infer<typeof envSchema>;
 
 export class EnvError extends Error {
-  constructor(public readonly problems: string[]) {
+  readonly problems: string[];
+
+  constructor(problems: string[]) {
     super(`Invalid environment configuration:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
     this.name = "EnvError";
+    this.problems = problems;
   }
 }
 

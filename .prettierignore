@@ -6,3 +6,6 @@ coverage
 
 # Docs are hand-formatted (Prettier would re-pad every table on each edit)
 *.md
+
+.expo
+*.yaml

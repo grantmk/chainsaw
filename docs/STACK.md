@@ -55,11 +55,12 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Concern | Choice | Notes |
 | --- | --- | --- |
 | Validation | Zod (schemas in `packages/shared`) | Request/response validation middleware |
-| Logging | pino (JSON in deployed environments, pino-pretty locally) | Every line carries `requestId` and `userId` |
+| Logging | pino + pino-http (JSON in deployed environments, pino-pretty locally) | Every line carries `requestId` (and `userId` on signed-in routes); `requestId` also reaches library callbacks via AsyncLocalStorage |
+| HTTP hardening | helmet (security headers), cors (only `WEB_ORIGINS`, with credentials) | |
 | Config | Zod-validated env (`packages/config` → `env.ts`) | The app won't boot with missing or invalid config, and says which key is wrong |
 | Background jobs | pg-boss (job queue that runs inside Postgres) | Avoids adding Redis until it's actually needed |
-| Email | `@aws-sdk/client-sesv2`; Mailpit locally | Bounces and complaints come back through SNS → webhook |
-| Testing | Vitest + Supertest against a real Postgres | No mocking the database |
+| Email | nodemailer: SMTP to Mailpit locally, SES v2 (`@aws-sdk/client-sesv2`) in staging/production; React Email templates | Bounces and complaints come back through SNS → webhook, verified with AWS's `sns-validator` |
+| Testing | Vitest + Supertest against a real Postgres via Testcontainers (needs Docker) | No mocking the database |
 
 ## Quality + tooling
 

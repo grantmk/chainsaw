@@ -20,7 +20,9 @@ export const envSchema = z
     APP_VERSION: z.string().min(1).default("0.0.0-dev"),
     GIT_SHA: z.string().min(1).default("dev"),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-    LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+    LOG_LEVEL: z
+      .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+      .default("info"),
     DATABASE_URL: z
       .string()
       .regex(/^postgres(ql)?:\/\/.+/, "must be a postgres:// connection string"),
@@ -30,8 +32,41 @@ export const envSchema = z
         .regex(/^smtps?:\/\/.+/)
         .optional(),
     ),
+    /** Public base URL of this API, e.g. http://localhost:3000 or https://api.example.com */
+    API_URL: z.url(),
+    /** Comma-separated origins allowed to call the API with cookies (web app, admin). */
+    WEB_ORIGINS: z
+      .string()
+      .default("")
+      .transform((v) =>
+        v
+          .split(",")
+          .map((o) => o.trim())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.url())),
+    /** Better Auth signing secret: at least 32 random characters. */
+    BETTER_AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
     POSTHOG_KEY: optionalString,
     POSTHOG_HOST: optionalString.pipe(z.url().optional()),
+    /** AWS region for SES (staging/production). Credentials come from the standard AWS_* vars. */
+    SES_REGION: optionalString,
+    /** SNS topic ARN for SES bounces/complaints; the webhook is disabled when unset. */
+    SES_SNS_TOPIC_ARN: optionalString,
+    /** Staging only: comma-separated addresses or @domains allowed to receive email. */
+    EMAIL_ALLOWLIST: z
+      .string()
+      .default("")
+      .transform((v) =>
+        v
+          .split(",")
+          .map((o) => o.trim().toLowerCase())
+          .filter(Boolean),
+      ),
+    GOOGLE_CLIENT_ID: optionalString,
+    GOOGLE_CLIENT_SECRET: optionalString,
+    APPLE_CLIENT_ID: optionalString,
+    APPLE_CLIENT_SECRET: optionalString,
   })
   .superRefine((env, ctx) => {
     if (env.APP_ENV !== "development" && !env.POSTHOG_KEY) {
@@ -40,6 +75,36 @@ export const envSchema = z
         path: ["POSTHOG_KEY"],
         message: `is required when APP_ENV=${env.APP_ENV}`,
       });
+    }
+    if (env.APP_ENV === "development" && !env.SMTP_URL) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SMTP_URL"],
+        message: "is required in development (local Mailpit: smtp://localhost:1025)",
+      });
+    }
+    if (env.APP_ENV !== "development" && !env.SES_REGION) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SES_REGION"],
+        message: `is required when APP_ENV=${env.APP_ENV}`,
+      });
+    }
+    if (env.APP_ENV === "staging" && env.EMAIL_ALLOWLIST.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_ALLOWLIST"],
+        message: "is required in staging so real people are never emailed",
+      });
+    }
+    for (const provider of ["GOOGLE", "APPLE"] as const) {
+      if (Boolean(env[`${provider}_CLIENT_ID`]) !== Boolean(env[`${provider}_CLIENT_SECRET`])) {
+        ctx.addIssue({
+          code: "custom",
+          path: [`${provider}_CLIENT_SECRET`],
+          message: `${provider}_CLIENT_ID and ${provider}_CLIENT_SECRET must be set together`,
+        });
+      }
     }
     if (env.APP_ENV !== "development" && env.SMTP_URL) {
       ctx.addIssue({

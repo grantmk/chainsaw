@@ -76,15 +76,15 @@ chainsaw/
 ├── apps/
 │   ├── app/            # Expo app → iOS, Android, Web (one codebase)
 │   ├── desktop/        # Tauri 2 shell; bundles apps/app's web export → macOS, Windows (store + direct overlay configs)
-│   ├── api/            # Express API + job worker (two entrypoints, same code)
+│   ├── api/            # Express API (src/server.ts) + job worker (src/worker.ts): same code, two entrypoints
 │   ├── admin/          # Admin dashboard: react-admin (ra-core) + Shadcn Admin Kit
 │   └── site/           # WordPress marketing site: theme, plugin list, config (content lives in WordPress)
 ├── packages/
 │   ├── shared/         # Zod schemas, types, constants: the contract between client and server
 │   ├── api-client/     # Typed fetch client built on the shared schemas (used by app + admin)
-│   ├── db/             # Drizzle schema (one database: users, app data, editable content), migrations, seed scripts
+│   ├── db/             # Drizzle schema (one database: users, app data, editable content), migrations, seed, test-database helper
 │   ├── emails/         # React Email templates
-│   ├── telemetry/      # Wrapper around PostHog: typed event names, identify, captureException
+│   ├── telemetry/      # Wrapper around PostHog (server part now; client part in Phase 3)
 │   ├── ui/             # (later) shared design tokens / NativeWind preset
 │   └── config/         # @chainsaw/config: chainsaw.config.ts schema + env schema (Zod); shared tsconfig/eslint live at the repo root
 ├── infra/

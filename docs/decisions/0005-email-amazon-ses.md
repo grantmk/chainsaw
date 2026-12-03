@@ -1,6 +1,6 @@
 # 0005. Email: Amazon SES + React Email
 
-- **Status:** Accepted (SES) · Proposed (React Email, Mailpit)
+- **Status:** Accepted (SES, React Email, Mailpit). Sending goes through nodemailer, whose SES transport wraps `@aws-sdk/client-sesv2`, so dev (SMTP) and production (SES) share one code path
 - **Date:** 2026-11-30
 
 ## Context

@@ -6,7 +6,7 @@ Each new app starts as a copy of chainsaw. The repo handles the parts every app 
 
 **The core idea:** you give an AI agent high-privilege API keys for every service, and it **sets up everything an API allows**: Cloudflare, the server, SES, GitHub, PostHog, Infisical, App Store Connect, Google Play, Microsoft Partner Center. Where no API exists (accounts, legal and payment details, a few store forms), it prepares everything, tells you exactly what to do, checks the result, and carries on. See [docs/PROVISIONING.md](docs/PROVISIONING.md).
 
-> **Status:** Phase 1 done: monorepo skeleton, app config, local services and `chainsaw ship` checks. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** Phases 1–2 done: monorepo, `chainsaw ship` checks, and the backend core (API, auth, email, jobs, database). See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Quick start
 
@@ -16,7 +16,10 @@ corepack enable         # pnpm version from package.json
 pnpm install
 cp .env.example .env
 pnpm services:up        # Postgres + Mailpit in Docker (Mailpit UI: http://localhost:8025)
-pnpm check              # lint, typecheck, test (Turborepo)
+pnpm --filter @chainsaw/db db:migrate && pnpm --filter @chainsaw/db db:seed   # with .env loaded
+pnpm --filter @chainsaw/api dev          # API on http://localhost:3000 (try /health)
+pnpm --filter @chainsaw/api dev:worker   # background jobs (sends email to Mailpit)
+pnpm check              # lint, typecheck, test (Turborepo; tests need Docker running)
 pnpm chainsaw ship      # from a clean, pushed main: re-runs every check in a clean worktree
 ```
 

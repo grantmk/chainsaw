@@ -4,7 +4,7 @@ import { authClient } from "@/lib/auth.ts";
 import { config } from "@/lib/config.ts";
 import { telemetry } from "@/lib/telemetry.ts";
 
-/** Passwordless sign-in: email → one-time code → signed in (docs/decisions/0004-auth-better-auth.md). */
+/** Passwordless sign-in: email → one-time code → signed in (docs/adr/0004-auth-better-auth.md). */
 export default function SignIn() {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");

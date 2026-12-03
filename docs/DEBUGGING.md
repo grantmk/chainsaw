@@ -35,7 +35,7 @@ Rule: `telemetry.identify(userId)` after sign-in and `telemetry.reset()` on sign
 - ✅ **Audit log:** every admin action (ban, impersonate, set role…) is written to `audit_log` with the actor and `requestId`.
 - ✅ **Email log:** every email and its outcome (`queued`, `sent`, `failed`, `blocked`, `bounced`, `complained`) is in `email_log` with its `requestId`; read Mailpit (http://localhost:8025) locally.
 - ⏳ **VS Code `launch.json`** for attaching the debugger to the API and Vitest.
-- ⏳ **Production data reproduction** with the restore-drill script ([0025](decisions/0025-backups-with-existing-tools.md)) (Phase 6).
+- ⏳ **Production data reproduction** with the restore-drill script ([0025](adr/0025-backups-with-existing-tools.md)) (Phase 6).
 - ⏳ **Staging/production logs:** `kamal app logs -d production --grep <requestId>` (Phase 6).
 
 ### Clients (app, desktop, admin)
@@ -93,6 +93,8 @@ _Add entries here as they're found: symptom → cause → fix._
 - **`pnpm setup` edits your shell profile instead of setting up the repo** → `setup` is a built-in pnpm command → ours is `pnpm bootstrap`. Don't name root scripts after pnpm commands (`setup`, `init`, `install`, `link`, …).
 - **Two React versions / "Incompatible React versions" in email rendering** → pnpm auto-installs the latest React for packages that list it as a peer (e.g. server-side auth plugins) → React is pinned in the pnpm `catalog`, declared at the root and forced with `overrides` in `pnpm-workspace.yaml`; bump it only together with the Expo SDK.
 - **Turborepo replays a stale "pass"** → task hashes must include dependencies and root configs → `transit` dependsOn and `globalDependencies` in `turbo.json`; keep new root config files in that list.
+- **`skills sync` says "No matching skills found" for a skill whose folder exists** → the CLI matches the `name` in the SKILL.md frontmatter, not the folder (Vercel's are `vercel-react-native-skills`, …) → reference the frontmatter name.
+- **Agent skills missing in Claude Code after `skills sync`** → with several agents in one `-a` list the CLI skipped `.claude/skills` links (skills 1.10.0) → our scripts pass `-a claude-code` only; other agents read the shared `.agents/skills/` anyway.
 - **A tool fails at runtime after `pnpm install` (e.g. tsx/esbuild "binary not found")** → pnpm blocks dependency install scripts by default → add the package to `onlyBuiltDependencies` in `pnpm-workspace.yaml` (only after checking what its script does).
 - **typescript-eslint errors after a TypeScript upgrade** → typescript-eslint supports TypeScript `<6.1` (as of Dec 2026); TypeScript 7 is the new native compiler → keep `typescript` pinned to `~6.0` until typescript-eslint supports 7.
 - **`docker compose pull` fails with `429 Too Many Requests`** → anonymous Docker Hub rate limit (common on shared IPs) → `docker login`, or pull via a mirror (e.g. `mirror.gcr.io/library/postgres:18-alpine`) and retag.

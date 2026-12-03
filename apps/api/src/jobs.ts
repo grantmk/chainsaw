@@ -1,7 +1,7 @@
 import { PgBoss } from "pg-boss";
 import type { Logger } from "./logger.ts";
 
-/** Background jobs run on pg-boss, using Postgres as the queue (docs/decisions/0003-...). */
+/** Background jobs run on pg-boss, using Postgres as the queue (docs/adr/0003-...). */
 export const QUEUES = {
   email: "email.send",
 } as const;

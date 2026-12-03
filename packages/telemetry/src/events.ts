@@ -1,6 +1,6 @@
 /**
  * Every analytics event name and its properties, in one place, so there are no typo'd event names
- * (docs/decisions/0006-analytics-and-errors-posthog.md). Add new events here.
+ * (docs/adr/0006-analytics-and-errors-posthog.md). Add new events here.
  */
 export interface AnalyticsEvents {
   sign_in_code_requested: Record<string, never>;

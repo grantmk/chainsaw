@@ -1,4 +1,4 @@
-/** Background job worker: same image as the API, different command (docs/decisions/0022-kamal-deploys.md). */
+/** Background job worker: same image as the API, different command (docs/adr/0022-kamal-deploys.md). */
 import { parseEnv, posthogHostFor } from "@chainsaw/config";
 import { createDatabase } from "@chainsaw/db";
 import { createServerTelemetry } from "@chainsaw/telemetry/server";

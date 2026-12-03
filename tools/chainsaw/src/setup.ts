@@ -4,6 +4,7 @@ import { execa } from "execa";
 import type { AppConfig } from "@chainsaw/config";
 import { repoRoot } from "./git.ts";
 import { renderDevEnv } from "./setup-env.ts";
+import { skillsMode } from "./skills-mode.ts";
 
 /** Clone → running dev environment: .env, Docker services, migrations, seed data. Idempotent. */
 export async function setup(cwd: string): Promise<void> {
@@ -31,5 +32,13 @@ export async function setup(cwd: string): Promise<void> {
   await run("pnpm", ["db:migrate"]);
   console.log("▶ Seeding sample data");
   await run("pnpm", ["db:seed"]);
+  const lockPath = join(root, "skills-lock.json");
+  const mode = skillsMode(existsSync(lockPath) ? readFileSync(lockPath, "utf8") : null);
+  console.log(
+    mode === "all"
+      ? "▶ Restoring agent skills (pinned in package.json)"
+      : "▶ Linking chainsaw's own agent skills",
+  );
+  await run("pnpm", [mode === "all" ? "skills:sync" : "skills:local"]);
   console.log("\n✔ Ready. Run `pnpm dev` (API, worker, Expo). Mailpit: http://localhost:8025");
 }

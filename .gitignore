@@ -18,3 +18,11 @@ android/
 # Playwright
 test-results/
 playwright-report/
+
+# Agent skills: referenced in package.json ("skills") and pinned in skills-lock.json;
+# the downloaded/linked files are restored with `pnpm skills:restore`, never committed.
+.agents/skills/
+.claude/skills/
+.cursor/skills/
+.gemini/skills/
+.github/skills/

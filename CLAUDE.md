@@ -10,14 +10,22 @@ chainsaw is a reusable starter for shipping one app through the App Store, Googl
 - `docs/PUBLISHING.md`: store requirements and release checklist.
 - `docs/ENVIRONMENTS.md`: development/staging/production and the automatic promotion pipeline.
 - `docs/PROVISIONING.md`: what the agent automates per service, the bootstrap keys, human steps, approval gates.
-- `docs/decisions/`: ADRs explaining *why*.
+- `docs/adr/`: ADRs explaining *why*.
+- `docs/SKILLS.md`: the agent skills, and which to use when.
 
 When you change something:
-- Adding/swapping a library, service or tool → update `docs/STACK.md`, and add an ADR in `docs/decisions/` (use the template in its README) if it's a meaningful choice. Never edit an accepted ADR's reasoning. Supersede it with a new one.
+- Adding/swapping a library, service or tool → update `docs/STACK.md`, and add an ADR in `docs/adr/` (use the template in its README) if it's a meaningful choice. Never edit an accepted ADR's reasoning. Supersede it with a new one.
 - Changing layout or package boundaries → update `docs/ARCHITECTURE.md`.
 - Finishing a roadmap item → tick it in `docs/ROADMAP.md`.
 - Fixing a bug whose cause could recur → add a line to "Known gotchas" in `docs/DEBUGGING.md`.
 - Don't record decisions only in code comments or commit messages.
+
+## Agent skills
+
+- New app from this template: `/chainsaw-kickoff`. Adding a feature: `/chainsaw-feature`. A bug report, error code or request ID: `/chainsaw-trace`, then `/diagnosing-bugs`.
+- Before saying work is done: `/verification-before-completion`.
+- Skills are referenced in `package.json` (`"skills"`, pinned commits) and installed with `pnpm skills:sync`; never copy skill files into the repo. After editing `packages/agent-skills`, run `pnpm skills:local` and commit `skills-lock.json`.
+- Domain docs for skills: `GLOSSARY.md` and `docs/adr/` (see `docs/agents/domain.md`).
 
 ## Provisioning with bootstrap keys
 

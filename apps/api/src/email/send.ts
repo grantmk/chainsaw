@@ -15,7 +15,7 @@ export interface EmailJob {
 
 /**
  * Records the email and queues it for the worker, so a slow or failing provider never slows the
- * API and failures retry (docs/decisions/0005-email-amazon-ses.md).
+ * API and failures retry (docs/adr/0005-email-amazon-ses.md).
  */
 export async function queueEmail(
   deps: { db: Db; boss: PgBoss },

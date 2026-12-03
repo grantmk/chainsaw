@@ -20,7 +20,11 @@
     "db:migrate": "pnpm --filter @chainsaw/db db:migrate",
     "db:seed": "pnpm --filter @chainsaw/db db:seed",
     "db:reset": "pnpm --filter @chainsaw/db db:reset",
-    "bootstrap": "tsx tools/chainsaw/src/cli.ts setup"
+    "bootstrap": "tsx tools/chainsaw/src/cli.ts setup",
+    "skills:sync": "DISABLE_TELEMETRY=1 skills sync -a claude-code -y",
+    "skills:restore": "DISABLE_TELEMETRY=1 skills install --frozen-lockfile -a claude-code",
+    "skills:update": "DISABLE_TELEMETRY=1 skills check",
+    "skills:local": "DISABLE_TELEMETRY=1 skills sync --no-remote -a claude-code -y"
   },
   "devDependencies": {
     "@chainsaw/config": "workspace:*",
@@ -36,6 +40,92 @@
     "typescript": "catalog:",
     "typescript-eslint": "^8.74.0",
     "react": "catalog:",
-    "react-dom": "catalog:"
-  }
+    "react-dom": "catalog:",
+    "skills": "1.10.0",
+    "@chainsaw/agent-skills": "workspace:*"
+  },
+  "skills": [
+    "npm:@chainsaw/agent-skills",
+    {
+      "source": "mattpocock/skills",
+      "ref": "d1478fcb140db0b93c0c8df17bcfd311844749d0",
+      "skills": [
+        "grill-with-docs",
+        "grilling",
+        "to-spec",
+        "to-tickets",
+        "domain-modeling",
+        "tdd",
+        "diagnosing-bugs",
+        "codebase-design",
+        "prototype",
+        "research",
+        "code-review",
+        "wizard",
+        "writing-for-agents"
+      ]
+    },
+    {
+      "source": "obra/superpowers",
+      "ref": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "skills": [
+        "verification-before-completion"
+      ]
+    },
+    {
+      "source": "anthropics/skills",
+      "ref": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "skills": [
+        "skill-creator"
+      ]
+    },
+    {
+      "source": "expo/skills",
+      "ref": "a857fb5364531d58c6e702b3398acfbf40bbaf4b",
+      "skills": [
+        "expo-overview",
+        "expo-router",
+        "expo-dev-client",
+        "expo-upgrade",
+        "expo-data-fetching",
+        "expo-project-structure",
+        "expo-native-ui",
+        "expo-module"
+      ]
+    },
+    {
+      "source": "vercel-labs/agent-skills",
+      "ref": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "skills": [
+        "vercel-react-native-skills",
+        "vercel-composition-patterns"
+      ]
+    },
+    {
+      "source": "microsoft/playwright-cli",
+      "ref": "bca79d3697a752a0b7fbfaeb09bcff18b9dab0a2",
+      "skills": [
+        "playwright-cli"
+      ]
+    },
+    {
+      "source": "trailofbits/skills",
+      "ref": "149d7b21f4067765b82e67029730b42d228ef4b4",
+      "skills": [
+        "differential-review",
+        "supply-chain-risk-auditor",
+        "sharp-edges"
+      ]
+    },
+    {
+      "source": "WordPress/agent-skills",
+      "ref": "2410a9f553542c213f1605db8e02e70acae8e43a",
+      "skills": [
+        "wp-block-themes",
+        "wp-plugin-development",
+        "wp-wpcli-and-ops",
+        "wp-performance"
+      ]
+    }
+  ]
 }

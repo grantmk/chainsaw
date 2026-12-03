@@ -2,7 +2,7 @@
 
 The core idea of chainsaw: **you hand an AI agent a set of high-privilege API keys, and it sets up every service for a new app wherever an API makes that possible.** You only do what no API allows: accounts, legal identity, payments, and questions where you are legally attesting to the answers.
 
-This doc is the analysis behind that: what can be automated per service, which keys are needed, what stays human, and how to do it without the keys becoming a liability. The decision record is [ADR 0012](decisions/0012-agent-driven-provisioning.md).
+This doc is the analysis behind that: what can be automated per service, which keys are needed, what stays human, and how to do it without the keys becoming a liability. The decision record is [ADR 0012](adr/0012-agent-driven-provisioning.md).
 
 ## The reality in one paragraph
 
@@ -179,7 +179,7 @@ These are the high-privilege keys you provide. Each one is used to **mint narrow
 
 The agent **must stop and ask** before any action that is costly, public, or hard to undo:
 - **Spending money:** creating servers, buying certificates, paid plan upgrades.
-- **Going public outside the pipeline:** submitting to any store, releasing to production, changing rollout %, publishing a production OTA update or desktop feed **by hand**. Releases through the automated pipeline are pre-approved by `promotion.config.ts` ([ENVIRONMENTS.md](ENVIRONMENTS.md), [ADR 0013](decisions/0013-environments-and-automatic-promotion.md)). Changing that file is the approval.
+- **Going public outside the pipeline:** submitting to any store, releasing to production, changing rollout %, publishing a production OTA update or desktop feed **by hand**. Releases through the automated pipeline are pre-approved by `promotion.config.ts` ([ENVIRONMENTS.md](ENVIRONMENTS.md), [ADR 0013](adr/0013-environments-and-automatic-promotion.md)). Changing that file is the approval.
 - **Permanent:** R2 bucket locks, deleting anything, rotating a key that's in use.
 - **Production DNS:** changing records on a live domain.
 - **Real people:** sending email to real users or testers.
@@ -197,7 +197,7 @@ Together, these keys amount to **total control of the business**. A leaked set m
 
 The design therefore assumes keys **will** be targeted.
 
-1. **Keys never enter the chat or the repo.** They live in a **secrets manager**. The provisioning tool reads them at runtime (`infisical run` injects them as environment variables; see [ADR 0012](decisions/0012-agent-driven-provisioning.md)). Chat transcripts are stored and shouldn't be treated as a secret store. In Claude Code cloud sessions, simple bearer-token APIs can alternatively use the environment's network credentials, which the proxy injects so the agent never sees the value.
+1. **Keys never enter the chat or the repo.** They live in a **secrets manager**. The provisioning tool reads them at runtime (`infisical run` injects them as environment variables; see [ADR 0012](adr/0012-agent-driven-provisioning.md)). Chat transcripts are stored and shouldn't be treated as a secret store. In Claude Code cloud sessions, simple bearer-token APIs can alternatively use the environment's network credentials, which the proxy injects so the agent never sees the value.
 2. **Bootstrap, then step down.** The high-privilege keys mint narrowly scoped credentials. Your machine's build steps and the server only ever hold the scoped ones. Bootstrap keys stay in the secrets manager, used only during provisioning sessions, and are **rotated after initial setup**.
 3. **Declarative, previewed changes.** The agent doesn't improvise API calls. It runs the provisioning code in this repo. Infrastructure changes show a preview (diff) before applying, and gated steps wait for approval.
 4. **Prompt-injection hygiene.** A session holding bootstrap keys does **only provisioning**: no browsing arbitrary websites, no reading untrusted issues or emails. Untrusted text is the main way an agent gets tricked into misusing credentials.

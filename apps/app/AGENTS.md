@@ -11,7 +11,7 @@ Before writing code that touches an Expo or React Native API:
 
 ## Rules
 
-- **No Expo paid services** (no EAS Build/Submit/Update): builds run locally via `chainsaw ship`; OTA updates go through self-hosted xprem (`docs/decisions/0018-…`, `0020-…`).
+- **No Expo paid services** (no EAS Build/Submit/Update): builds run locally via `chainsaw ship`; OTA updates go through self-hosted xprem (`docs/adr/0018-…`, `0020-…`).
 - Add native packages with `npx expo install <pkg>` (picks SDK-compatible versions), never `pnpm add`.
 - App identity (name, scheme, bundle IDs, colours) comes from the repo-root `chainsaw.config.ts` via `app.config.ts`. Never hard-code it.
 - `ios/` and `android/` are generated (`expo prebuild`) and git-ignored. Configure native behaviour through `app.config.ts` and config plugins.

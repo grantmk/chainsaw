@@ -1,5 +1,5 @@
 # Local development services (APP_ENV=development). Start with `pnpm services:up` (reads ../.env).
-# Staging/production are deployed with Kamal, not this file (docs/decisions/0022-kamal-deploys.md).
+# Staging/production are deployed with Kamal, not this file (docs/adr/0022-kamal-deploys.md).
 # COMPOSE_PROJECT_NAME and the ports come from .env, so several apps built from chainsaw can run
 # side by side without sharing a database. Services listen on 127.0.0.1 only: Mailpit shows sign-in codes.
 name: ${COMPOSE_PROJECT_NAME:-chainsaw-dev}

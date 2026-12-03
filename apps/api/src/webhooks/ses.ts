@@ -1,5 +1,5 @@
 /**
- * SES bounce/complaint notifications via SNS (docs/decisions/0005-email-amazon-ses.md).
+ * SES bounce/complaint notifications via SNS (docs/adr/0005-email-amazon-ses.md).
  * Hard bounces and complaints are added to the suppression list so we stop emailing them.
  */
 import { eq } from "drizzle-orm";

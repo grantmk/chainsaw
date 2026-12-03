@@ -1,11 +1,11 @@
 /**
  * App tables that every app built from chainsaw gets. App-specific tables go in their own files
- * next to this one. One database holds everything (docs/decisions/0023-one-database-no-content-system.md).
+ * next to this one. One database holds everything (docs/adr/0023-one-database-no-content-system.md).
  */
 import { index, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { users } from "./auth.ts";
 
-/** Every admin write action (docs/decisions/0007-admin-dashboard.md). */
+/** Every admin write action (docs/adr/0007-admin-dashboard.md). */
 export const auditLog = pgTable(
   "audit_log",
   {

@@ -1,5 +1,5 @@
 /**
- * Better Auth (docs/decisions/0004-auth-better-auth.md): email one-time codes, optional Apple and
+ * Better Auth (docs/adr/0004-auth-better-auth.md): email one-time codes, optional Apple and
  * Google sign-in, admin plugin (roles, ban, impersonate), and self-service account deletion
  * (required by both app stores). Users and sessions live in our own Postgres.
  */

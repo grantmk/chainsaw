@@ -4,7 +4,7 @@ import type { Env } from "@chainsaw/config";
 
 /**
  * One sending path for every environment: SMTP to Mailpit in development, Amazon SES (v2 API)
- * in staging/production (docs/decisions/0005-email-amazon-ses.md). AWS credentials come from the
+ * in staging/production (docs/adr/0005-email-amazon-ses.md). AWS credentials come from the
  * standard AWS_* environment variables.
  */
 export function createMailTransport(env: Pick<Env, "SMTP_URL" | "SES_REGION">): Transporter {

@@ -4,6 +4,8 @@ A reusable starter repo for building an app, debugging it, and shipping it throu
 
 Each new app starts as a copy of chainsaw. The repo handles the parts every app repeats (auth, email, analytics, crash reporting, admin, tests and builds, store submission), so the work goes into what makes the app different.
 
+**Starting a new app:** copy the repo, open it with your coding agent and run `/chainsaw-kickoff`. It grills the idea, writes the spec and ADRs, sets the app's identity, installs the agent skills and gets everything running.
+
 **The core idea:** you give an AI agent high-privilege API keys for every service, and it **sets up everything an API allows**: Cloudflare, the server, SES, GitHub, PostHog, Infisical, App Store Connect, Google Play, Microsoft Partner Center. Where no API exists (accounts, legal and payment details, a few store forms), it prepares everything, tells you exactly what to do, checks the result, and carries on. See [docs/PROVISIONING.md](docs/PROVISIONING.md).
 
 > **Status:** Phases 1–3 done: monorepo, `chainsaw ship` checks, backend core (API, auth, email, jobs, database) and the Expo app (verified on web; iOS/Android not yet run). See [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -42,7 +44,8 @@ Full detail: **[docs/STACK.md](docs/STACK.md)**
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the pieces connect, the repo layout, environments, and how to start a new app from chainsaw |
 | [docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md) | Development, staging, production, and how changes promote automatically between them |
 | [docs/PROVISIONING.md](docs/PROVISIONING.md) | What the agent automates per service, which keys it needs, what stays human, and the security guardrails |
+| [docs/SKILLS.md](docs/SKILLS.md) | The agent skills every app gets, and which to use when |
 | [docs/DEBUGGING.md](docs/DEBUGGING.md) | The debugging tools built in from day one, and the playbook for a bug report |
 | [docs/PUBLISHING.md](docs/PUBLISHING.md) | Accounts, signing and store requirements per target, with a release checklist |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Build order and open decisions |
-| [docs/decisions/](docs/decisions/) | Architecture Decision Records (ADRs): why each choice was made and what was rejected |
+| [docs/adr/](docs/adr/) | Architecture Decision Records (ADRs): why each choice was made and what was rejected |

@@ -87,6 +87,7 @@ chainsaw/
 │   ├── emails/         # React Email templates
 │   ├── telemetry/      # Wrapper around PostHog: server (posthog-node) and app (posthog-react-native), typed events
 │   ├── ui/             # (later) shared design tokens / NativeWind preset
+│   ├── agent-skills/   # chainsaw's own agent skills (kickoff, feature, trace); see docs/SKILLS.md
 │   └── config/         # @chainsaw/config: chainsaw.config.ts schema + env schema (Zod); shared tsconfig/eslint live at the repo root
 ├── infra/
 │   ├── docker-compose.yml        # Development on your machine: Postgres + Mailpit (+ optional cloudflared tunnel)
@@ -96,13 +97,14 @@ chainsaw/
 │   └── chainsaw/       # `chainsaw provision` (Pulumi + store/PostHog steps) `chainsaw ship` (local pipeline: test, build, upload candidate) and `chainsaw release` (release controller service on the server + CLI)
 ├── chainsaw.config.ts  # App identity: name, slug, bundle IDs, domains, colours
 ├── promotion.config.ts # Promotion policy: pause switch, rollout steps, health thresholds, approvals
-├── docs/               # You are here
+├── docs/               # You are here (adr/ = decisions, agents/ = config read by agent skills)
+├── GLOSSARY.md         # The app's vocabulary (created at kickoff by /domain-modeling)
 └── CLAUDE.md           # Rules for AI agents working in this repo
 ```
 
 ### One database
 
-Each environment has **one Postgres database** holding users, app data and any admin-editable content, so an app moves as one database ([ADR 0023](decisions/0023-one-database-no-content-system.md)). App content is mostly code; editable data is edited through admin pages via the API.
+Each environment has **one Postgres database** holding users, app data and any admin-editable content, so an app moves as one database ([ADR 0023](adr/0023-one-database-no-content-system.md)). App content is mostly code; editable data is edited through admin pages via the API.
 
 ### Dependency rules
 
@@ -149,7 +151,7 @@ The API, the Expo `app.config.ts` (names, bundle IDs, scheme, colours) and the a
 
 ## Starting a new app from chainsaw
 
-1. Create the new repo from chainsaw (GitHub template, or clone and re-point `origin`).
+1. Create the new repo from chainsaw (GitHub template, or clone and re-point `origin`), then run `/chainsaw-kickoff` in your coding agent. It walks the steps below.
 2. Keep chainsaw as a git remote named `upstream`, so later improvements can be merged with `git fetch upstream && git merge upstream/main`.
 3. Edit `chainsaw.config.ts` (name, slug, IDs, domains, PostHog region). ⏳ A guided `chainsaw init` is planned.
 4. Have the agent run `pnpm chainsaw provision --env staging` (then `production`) with the bootstrap keys available from the secrets manager. It sets up every service and walks you through the human-only steps ([PROVISIONING.md](PROVISIONING.md)).
@@ -167,7 +169,7 @@ Example: "notes" that a signed-in user can create and list.
 5. **Client:** add methods to `packages/api-client` (validated with the shared schemas) and a test.
 6. **Screen:** add `apps/app/src/app/notes.tsx` (Expo Router), use `useQuery`/`useMutation` with `api.*`, show errors with `userMessage()`, give interactive elements a `testID`, and add a Playwright test in `apps/app/e2e/`.
 7. **Telemetry:** add event names to `packages/telemetry/src/events.ts` and capture through `telemetry`.
-8. **Admin-editable?** Add a react-admin page (Phase 5) instead of building a CMS ([ADR 0023](decisions/0023-one-database-no-content-system.md)).
+8. **Admin-editable?** Add a react-admin page (Phase 5) instead of building a CMS ([ADR 0023](adr/0023-one-database-no-content-system.md)).
 9. **Docs:** if it introduces a new tool or pattern, update `docs/STACK.md` and add an ADR.
 
 ## Distribution channels
@@ -184,7 +186,7 @@ Each build bakes in a `DISTRIBUTION_CHANNEL`. It's attached to every analytics e
 | `windows-direct` | Windows | Tauri NSIS `.exe`, signed | Tauri updater |
 | `web` | Browser | Expo web export | Every deploy |
 
-Details: [PUBLISHING.md](PUBLISHING.md), [ADR 0010](decisions/0010-desktop-direct-distribution.md).
+Details: [PUBLISHING.md](PUBLISHING.md), [ADR 0010](adr/0010-desktop-direct-distribution.md).
 
 ## Environments
 
@@ -194,6 +196,6 @@ Details: [PUBLISHING.md](PUBLISHING.md), [ADR 0010](decisions/0010-desktop-direc
 | `staging` | `api.staging.<domain>` | Own Postgres (Kamal accessory on the public server) | `staging` | Candidates from `chainsaw ship`; TestFlight / Play internal |
 | `production` | `api.<domain>` | Own Postgres; continuous + nightly backups to Cloudflare R2 | `production` | Each candidate, immediately after staging smoke tests pass |
 
-**Development runs on your local machine**, which also runs every test suite and builds every artifact (`chainsaw ship`). **Staging and production run on public server(s)** (one by default, splittable later) as **Kamal** destinations behind kamal-proxy, plus Kamal accessories for the **release controller** (with its `ops` database), a private Docker registry and xprem ([ADR 0022](decisions/0022-kamal-deploys.md), [ADR 0017](decisions/0017-local-dev-and-builds-public-staging-prod.md)). Promotion staging → production is automatic and immediate, and runs on the server even when your machine is off: see **[ENVIRONMENTS.md](ENVIRONMENTS.md)**.
+**Development runs on your local machine**, which also runs every test suite and builds every artifact (`chainsaw ship`). **Staging and production run on public server(s)** (one by default, splittable later) as **Kamal** destinations behind kamal-proxy, plus Kamal accessories for the **release controller** (with its `ops` database), a private Docker registry and xprem ([ADR 0022](adr/0022-kamal-deploys.md), [ADR 0017](adr/0017-local-dev-and-builds-public-staging-prod.md)). Promotion staging → production is automatic and immediate, and runs on the server even when your machine is off: see **[ENVIRONMENTS.md](ENVIRONMENTS.md)**.
 
 Each build embeds `APP_ENV`, `APP_VERSION`, `GIT_SHA` and `DISTRIBUTION_CHANNEL`. These go out with every analytics event and error. The API's `GET /health` returns `APP_ENV`, `APP_VERSION` and `GIT_SHA`, so you can always tell which code you're looking at.

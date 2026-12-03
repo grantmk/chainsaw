@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { Command } from "commander";
+import { doctor } from "./doctor.ts";
 import { setup } from "./setup.ts";
 import { ship } from "./ship.ts";
 
@@ -22,6 +23,13 @@ program
       await ship(process.cwd(), opts);
     },
   );
+
+program
+  .command("doctor")
+  .description("Check what still needs doing before this app can ship (e.g. template placeholders)")
+  .action(async () => {
+    process.exitCode = await doctor(process.cwd());
+  });
 
 program
   .command("setup")

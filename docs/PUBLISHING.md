@@ -13,7 +13,7 @@ Per-target requirements and a release checklist. Store rules change often, so **
 | Website download | macOS (signed + notarized DMG) | Tauri, built on a Mac (dev machine or Mac build host) | Tauri in-app updater |
 | Website download | Windows (signed EXE) | Tauri, built by `chainsaw ship` (Windows natively, or cross-compiled) | Tauri in-app updater |
 
-Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desktop-direct-distribution.md).
+Desktop build flavours, signing and update feeds: [ADR 0010](adr/0010-desktop-direct-distribution.md).
 
 ## Accounts (one-time)
 
@@ -24,9 +24,9 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 | Microsoft Partner Center | Microsoft Store | Check current fee | Register the app as an EXE/MSI app |
 | Windows code signing | Direct + Store Windows installers | ~$10/mo (Azure Artifact Signing) or OV cert (~$150–500/yr) | Artifact Signing: organizations, or individuals in USA/Canada only. Otherwise an OV certificate. EV no longer skips SmartScreen, so don't pay for it |
 | AWS | SES (+ SNS) only | Pay per use | SES starts in sandbox mode; request production access early (takes days) |
-| Cloudflare | DNS + R2 (backups, desktop downloads + update feeds) | R2 free tier, then pay per GB stored; **no download fees** | Protect with hardware-key 2FA: it holds DNS, downloads and backups ([ADR 0011](decisions/0011-cloudflare-r2-instead-of-s3.md)) |
+| Cloudflare | DNS + R2 (backups, desktop downloads + update feeds) | R2 free tier, then pay per GB stored; **no download fees** | Protect with hardware-key 2FA: it holds DNS, downloads and backups ([ADR 0011](adr/0011-cloudflare-r2-instead-of-s3.md)) |
 | PostHog | Analytics, errors | Generous free tier | US or EU region set per app in `chainsaw.config.ts` (affects GDPR and the privacy policy) |
-| A Linux server (any provider) | Staging + production, release controller, xprem (OTA) | ~$10–40/mo | One server to start ([ADR 0008](decisions/0008-hosting.md)) |
+| A Linux server (any provider) | Staging + production, release controller, xprem (OTA) | ~$10–40/mo | One server to start ([ADR 0008](adr/0008-hosting.md)) |
 | Domain | Everything | ~$10–20/yr | DNS on Cloudflare. SES needs DKIM, SPF and DMARC records |
 
 ## Requirements every target shares
@@ -42,7 +42,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 
 ## iOS (App Store)
 
-- **Build:** `chainsaw ship` → `expo prebuild` → Xcode via fastlane, on **a Mac** (the dev machine or the Mac build host) ([ADR 0020](decisions/0020-no-expo-paid-services.md)).
+- **Build:** `chainsaw ship` → `expo prebuild` → Xcode via fastlane, on **a Mac** (the dev machine or the Mac build host) ([ADR 0020](adr/0020-no-expo-paid-services.md)).
 - **Submit:** fastlane `pilot` → TestFlight → `deliver` submits for App Store review. Authenticated with the App Store Connect API key.
 - **Signing:** certificates and profiles are created by provisioning through the App Store Connect API, stored in Infisical, and installed into a temporary keychain for each build.
 - **Hotfixes:** OTA updates via xprem for JS-only changes (must stay within Apple's rules: no changing the app's core purpose). Native changes need a new store build.
@@ -57,7 +57,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 
 ## macOS (Mac App Store)
 
-- **Build:** `apps/desktop` → `tauri build --bundles app --target universal-apple-darwin --config tauri.appstore.conf.json`. Runs on **a Mac** as part of `chainsaw ship`: your dev machine if it's a Mac, otherwise a Mac build host over SSH ([0017](decisions/0017-local-dev-and-builds-public-staging-prod.md)); Apple's tools only run on macOS.
+- **Build:** `apps/desktop` → `tauri build --bundles app --target universal-apple-darwin --config tauri.appstore.conf.json`. Runs on **a Mac** as part of `chainsaw ship`: your dev machine if it's a Mac, otherwise a Mac build host over SSH ([0017](adr/0017-local-dev-and-builds-public-staging-prod.md)); Apple's tools only run on macOS.
 - **Package and upload:** produce a signed `.pkg` from the `.app` and upload it with Transporter / `xcrun altool` (or the App Store Connect API).
 - **Signing:** "Apple Distribution" certificate for the app, "Mac Installer Distribution" certificate for the `.pkg`, plus a Mac App Store provisioning profile. Stored in Infisical.
 - **Requirements:** App Sandbox entitlement is required; declare only the entitlements you use (network client, user-selected files, etc.).
@@ -69,7 +69,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 - **Build:** same Mac, base config → universal `.dmg`.
 - **Signing:** **Developer ID Application** certificate (not the App Store certificates) + hardened runtime.
 - **Notarization:** submit to Apple's notary service (Tauri does this when `APPLE_API_KEY`/`APPLE_API_ISSUER` credentials are set; use an App Store Connect API key, not an Apple ID password), then staple the ticket. Un-notarized apps are blocked by Gatekeeper.
-- **Hosting:** `downloads.<domain>/mac/<version>/…dmg` on Cloudflare R2 ([ADR 0010](decisions/0010-desktop-direct-distribution.md), [ADR 0011](decisions/0011-cloudflare-r2-instead-of-s3.md)).
+- **Hosting:** `downloads.<domain>/mac/<version>/…dmg` on Cloudflare R2 ([ADR 0010](adr/0010-desktop-direct-distribution.md), [ADR 0011](adr/0011-cloudflare-r2-instead-of-s3.md)).
 - **Updates:** Tauri updater reads `updates/mac-direct/latest.json`. Every update file is signed with the Tauri updater key.
 - **Gotchas:** keep entitlements close to the sandboxed store build so both behave the same. Test the downloaded DMG on a clean Mac (or a fresh user account) before announcing: quarantine/Gatekeeper behaviour only shows up on a real download.
 
@@ -81,7 +81,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
   - The WebView2 install mode must be **offline** (embedded) for Store builds.
   - The installer must support **silent install** (NSIS: `/S`).
   - Code-sign the installer (see Windows code signing in the accounts table).
-- **Hosting the installer:** the Store doesn't host EXE/MSI files. It downloads yours from the URL you submit on every install. Upload each signed installer to the R2 downloads bucket at a per-version path that never changes (bucket-locked; [ADR 0011](decisions/0011-cloudflare-r2-instead-of-s3.md)). A new version means a new URL and a resubmission.
+- **Hosting the installer:** the Store doesn't host EXE/MSI files. It downloads yours from the URL you submit on every install. Upload each signed installer to the R2 downloads bucket at a per-version path that never changes (bucket-locked; [ADR 0011](adr/0011-cloudflare-r2-instead-of-s3.md)). A new version means a new URL and a resubmission.
 - **Updates:** Microsoft's current guidance is that the Store **does not** update EXE/MSI apps for existing users; the app must update itself. So this flavour runs the Tauri updater against its **own** feed, `updates/windows-store/latest.json`. (Microsoft announced Store-delivered Win32 updates in 2025; re-check if that has shipped.)
 - **Gotchas:** don't serve installers from the VPS (an outage would break Store installs), don't use GitHub Releases on a private repo (files need a login), and never use R2's rate-limited `r2.dev` URL; always use `downloads.<domain>`.
 
@@ -99,10 +99,10 @@ Desktop build flavours, signing and update feeds: [ADR 0010](decisions/0010-desk
 
 ## Web
 
-The web app and admin are static builds packaged as small nginx images and deployed by Kamal ([ADR 0022](decisions/0022-kamal-deploys.md)). The marketing site is WordPress.
+The web app and admin are static builds packaged as small nginx images and deployed by Kamal ([ADR 0022](adr/0022-kamal-deploys.md)). The marketing site is WordPress.
 
 - **App:** `expo export -p web` → `app.<domain>`. Add a PWA manifest and icons.
-- **Marketing site:** WordPress at `<domain>`, edited live; theme/plugins ship with `chainsaw ship` ([0021](decisions/0021-wordpress-marketing-site.md)).
+- **Marketing site:** WordPress at `<domain>`, edited live; theme/plugins ship with `chainsaw ship` ([0021](adr/0021-wordpress-marketing-site.md)).
 - **Admin:** Vite static build → `admin.<domain>`, with access limited to admins by the API (and optionally Cloudflare Access).
 - **Gotchas:** set long-cache headers on hashed assets and no-cache on `index.html`; upload source maps to PostHog but don't serve them publicly.
 

@@ -1,0 +1,8 @@
+{
+  "name": "@chainsaw/agent-skills",
+  "private": true,
+  "description": "chainsaw's own agent skills (agentskills.io format), linked into every agent by `skills sync`.",
+  "files": [
+    "skills"
+  ]
+}

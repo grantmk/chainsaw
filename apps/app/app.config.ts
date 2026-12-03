@@ -35,7 +35,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
   },
   web: {
-    // Static single-page app, served from an nginx image (docs/decisions/0022-kamal-deploys.md).
+    // Static single-page app, served from an nginx image (docs/adr/0022-kamal-deploys.md).
     output: "single",
     favicon: "./assets/images/favicon.png",
   },

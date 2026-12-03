@@ -45,26 +45,26 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] Website `/download` page reading the `latest.json` feeds
 
 ## Phase 5: Admin + marketing site
-- [ ] `apps/admin` on react-admin + Shadcn Admin Kit ([ADR 0024](decisions/0024-react-admin.md)): data provider (Zod), Better Auth auth provider (roles, 2FA, re-login), users table/detail, impersonation, error lookup, generic table browser; pattern for agent-added edit pages
-- [ ] Admin **Releases** console ([ADR 0015](decisions/0015-release-console-in-admin.md)): cross-environment status, pause / rollback / approve / advance rollout through the release controller; release-manager role, 2FA + re-auth, audit log (after Phase 6b)
-- [ ] `apps/site`: WordPress (+ MariaDB) deployed with Kamal, theme, minimal plugin list, hardening (Cloudflare Access on `wp-admin`, 2FA, auto-updates), backups to R2; pages: landing, privacy policy, terms, support, `/download` ([0021](decisions/0021-wordpress-marketing-site.md))
+- [ ] `apps/admin` on react-admin + Shadcn Admin Kit ([ADR 0024](adr/0024-react-admin.md)): data provider (Zod), Better Auth auth provider (roles, 2FA, re-login), users table/detail, impersonation, error lookup, generic table browser; pattern for agent-added edit pages
+- [ ] Admin **Releases** console ([ADR 0015](adr/0015-release-console-in-admin.md)): cross-environment status, pause / rollback / approve / advance rollout through the release controller; release-manager role, 2FA + re-auth, audit log (after Phase 6b)
+- [ ] `apps/site`: WordPress (+ MariaDB) deployed with Kamal, theme, minimal plugin list, hardening (Cloudflare Access on `wp-admin`, 2FA, auto-updates), backups to R2; pages: landing, privacy policy, terms, support, `/download` ([0021](adr/0021-wordpress-marketing-site.md))
 
 ## Phase 6: Release pipelines
-- [ ] Mobile builds in `chainsaw ship` ([ADR 0020](decisions/0020-no-expo-paid-services.md)): `expo prebuild` + Gradle/Xcode, fastlane signing + TestFlight/Play upload, temporary keychain, build-number tracking
-- [ ] **xprem** OTA server ([0018](decisions/0018-self-hosted-ota-updates.md)): Kamal accessory, R2 storage, code-signing key from Infisical, dashboard behind Cloudflare Access; `chainsaw ship` publishes, the release controller remaps channels; end-to-end test (staging build → publish → receive → roll back)
+- [ ] Mobile builds in `chainsaw ship` ([ADR 0020](adr/0020-no-expo-paid-services.md)): `expo prebuild` + Gradle/Xcode, fastlane signing + TestFlight/Play upload, temporary keychain, build-number tracking
+- [ ] **xprem** OTA server ([0018](adr/0018-self-hosted-ota-updates.md)): Kamal accessory, R2 storage, code-signing key from Infisical, dashboard behind Cloudflare Access; `chainsaw ship` publishes, the release controller remaps channels; end-to-end test (staging build → publish → receive → roll back)
 - [ ] Desktop builds in `chainsaw ship` (Mac local or Mac build host over SSH): App Store `.pkg` + Developer ID notarized `.dmg`; Windows cross-compile (Store + direct `.exe`, signed with `jsign`); upload to R2 `candidates/`
 - [ ] Release controller service on the public server (`tools/chainsaw`, `ops` database, private registry): candidates, staging deploy + smoke, immediate production release, monitoring, approvals, rollbacks
 - [ ] VPS provisioning + hardening script (deploy user, SSH keys only, ufw, unattended upgrades, Docker)
-- [ ] Kamal config ([ADR 0022](decisions/0022-kamal-deploys.md)): staging + production destinations, kamal-proxy with Cloudflare origin certs, accessories (Postgres, registry, release controller, xprem) named per environment, pre-deploy migration hook, Infisical secrets; Cloudflare Access on staging web
+- [ ] Kamal config ([ADR 0022](adr/0022-kamal-deploys.md)): staging + production destinations, kamal-proxy with Cloudflare origin certs, accessories (Postgres, registry, release controller, xprem) named per environment, pre-deploy migration hook, Infisical secrets; Cloudflare Access on staging web
 - [ ] Local development: Compose services, optional Cloudflare Tunnel, Mailpit; dev client pointed at the local API
 - [ ] nginx images for the web app and admin, deployed by Kamal
 - [ ] R2 buckets (`downloads` public on `downloads.<domain>` with bucket locks on version folders; `media` public on `media.<domain>`; `backups` private with 30-day lifecycle) + scoped API tokens
-- [ ] Backups ([0025](decisions/0025-backups-with-existing-tools.md)): Postgres image with WAL-G → R2, docker-db-backup (Postgres + MariaDB dumps), rclone for WordPress uploads, R2 lifecycle rules, provider snapshots, monthly restore-drill script
+- [ ] Backups ([0025](adr/0025-backups-with-existing-tools.md)): Postgres image with WAL-G → R2, docker-db-backup (Postgres + MariaDB dumps), rclone for WordPress uploads, R2 lifecycle rules, provider snapshots, monthly restore-drill script
 - [ ] External uptime check on `/health`; disk/CPU/memory alerts
 - [ ] Source map + native symbol upload to PostHog
 - [ ] `pnpm chainsaw:init` script for starting a new app
 
-## Phase 6b: Automatic promotion ([ENVIRONMENTS.md](ENVIRONMENTS.md), [ADR 0013](decisions/0013-environments-and-automatic-promotion.md))
+## Phase 6b: Automatic promotion ([ENVIRONMENTS.md](ENVIRONMENTS.md), [ADR 0013](adr/0013-environments-and-automatic-promotion.md))
 - [ ] Runtime config: per-environment `/config.json` for web; channel-based config for OTA updates; env-agnostic API image
 - [ ] Build-once in `chainsaw ship`: image (sha/digest, server architecture), web bundles, OTA update or fingerprint-triggered builds, desktop staging + production variants
 - [ ] `chainsaw ship` uploads candidates; controller auto-deploys to staging and runs the smoke suite
@@ -76,7 +76,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] `chainsaw ship` check that blocks untagged destructive migrations; approval step for tagged ones
 - [x] Non-production email recipient allowlist (`EMAIL_ALLOWLIST`, built in Phase 2)
 
-## Phase 7: Agent-driven provisioning ([PROVISIONING.md](PROVISIONING.md), [ADR 0012](decisions/0012-agent-driven-provisioning.md))
+## Phase 7: Agent-driven provisioning ([PROVISIONING.md](PROVISIONING.md), [ADR 0012](adr/0012-agent-driven-provisioning.md))
 _Build alongside phases 2–6: each phase's infrastructure becomes a provisioning step as soon as it exists._
 - [ ] Choose the secrets manager; define the bootstrap key list and the names they're stored under
 - [ ] `tools/chainsaw` CLI skeleton: step model (needs / produces / kind / gate), plan vs apply, resume, audit log
@@ -85,6 +85,13 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [ ] Human-step handling: exact instructions + drafted answers (privacy labels, data safety, content rating) + check through the API + resume
 - [ ] Mint scoped credentials and sync to the server/local machine; post-setup "rotate these bootstrap keys" report
 - [ ] Dry-run against a throwaway test app end to end
+
+## Agent skills ([ADR 0026](adr/0026-agent-skills-referenced-and-pinned.md))
+- [x] Curated skills referenced in `package.json` at pinned commits (33 validated with a real sync), `skills` CLI scripts, lock file, bootstrap integration
+- [x] chainsaw's own skills: `chainsaw-kickoff`, `chainsaw-feature`, `chainsaw-trace`; `chainsaw doctor`
+- [x] ADRs moved to `docs/adr/`; `docs/agents/` configured for Matt Pocock's skills
+- [ ] Run `/chainsaw-kickoff` end to end on a real first app and refine the skills from what it hits
+- [ ] Reconsider Better Auth's skills once their repo has a licence
 
 ## Audit follow-ups (December 2026 audit; the urgent fixes are done)
 - [x] Auth rate limiting per real client IP, hashed codes, re-verified account deletion, deletion cleanup, admin audit log, log redaction, CSRF origin check, env hardening
@@ -110,7 +117,7 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 ## Open decisions
 | # | Question | Default if no decision |
 | --- | --- | --- |
-| 1 | Is the Tauri desktop experience good enough, or does an app need truly native desktop? ([ADR 0002](decisions/0002-app-client-expo-plus-tauri.md)) | Tauri; decide per app |
+| 1 | Is the Tauri desktop experience good enough, or does an app need truly native desktop? ([ADR 0002](adr/0002-app-client-expo-plus-tauri.md)) | Tauri; decide per app |
 | 2 | Windows signing route: Azure Artifact Signing (needs an organization, or an individual in USA/Canada) or an OV certificate | Artifact Signing if eligible |
-| 3 | Secrets manager for bootstrap keys ([ADR 0012](decisions/0012-agent-driven-provisioning.md)) | Infisical Cloud (open source, MIT); SOPS + age if you want no service at all |
+| 3 | Secrets manager for bootstrap keys ([ADR 0012](adr/0012-agent-driven-provisioning.md)) | Infisical Cloud (open source, MIT); SOPS + age if you want no service at all |
 | 4 | Pulumi (TypeScript) vs OpenTofu for infrastructure | Pulumi, to keep one language |

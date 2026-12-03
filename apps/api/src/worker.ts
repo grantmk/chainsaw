@@ -1,5 +1,5 @@
 /** Background job worker: same image as the API, different command (docs/decisions/0022-kamal-deploys.md). */
-import { parseEnv } from "@chainsaw/config";
+import { parseEnv, posthogHostFor } from "@chainsaw/config";
 import { createDatabase } from "@chainsaw/db";
 import { createServerTelemetry } from "@chainsaw/telemetry/server";
 import { appConfig } from "./app-config.ts";
@@ -14,7 +14,7 @@ const database = createDatabase(env.DATABASE_URL);
 const boss = await createBoss(env.DATABASE_URL, logger);
 const telemetry = createServerTelemetry({
   apiKey: env.POSTHOG_KEY,
-  host: env.POSTHOG_HOST,
+  host: env.POSTHOG_HOST ?? posthogHostFor(appConfig.posthogRegion),
   context: { appEnv: env.APP_ENV, version: env.APP_VERSION, gitSha: env.GIT_SHA },
 });
 const deliverDeps = {

@@ -1,0 +1,35 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { execa } from "execa";
+import type { AppConfig } from "@chainsaw/config";
+import { repoRoot } from "./git.ts";
+import { renderDevEnv } from "./setup-env.ts";
+
+/** Clone → running dev environment: .env, Docker services, migrations, seed data. Idempotent. */
+export async function setup(cwd: string): Promise<void> {
+  const root = await repoRoot(cwd);
+  const envPath = join(root, ".env");
+  const { default: appConfig } = (await import(join(root, "chainsaw.config.ts"))) as {
+    default: AppConfig;
+  };
+
+  if (existsSync(envPath)) {
+    console.log("▶ .env exists, keeping it");
+  } else {
+    writeFileSync(
+      envPath,
+      renderDevEnv(readFileSync(join(root, ".env.example"), "utf8"), appConfig.slug),
+      { mode: 0o600 },
+    );
+    console.log(`▶ Created .env (fresh auth secret, Compose project ${appConfig.slug}-dev)`);
+  }
+
+  const run = (cmd: string, args: string[]) => execa(cmd, args, { cwd: root, stdio: "inherit" });
+  console.log("▶ Starting Postgres + Mailpit");
+  await run("pnpm", ["services:up"]);
+  console.log("▶ Migrating");
+  await run("pnpm", ["db:migrate"]);
+  console.log("▶ Seeding sample data");
+  await run("pnpm", ["db:seed"]);
+  console.log("\n✔ Ready. Run `pnpm dev` (API, worker, Expo). Mailpit: http://localhost:8025");
+}

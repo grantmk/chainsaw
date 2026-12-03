@@ -12,6 +12,11 @@ export interface Database {
 
 export function createDatabase(databaseUrl: string): Database {
   const pool = new pg.Pool({ connectionString: databaseUrl, max: 10 });
+  // Without a listener, an idle client's error (e.g. Postgres restarting) crashes the process.
+  // The pool discards the broken client and the next query reconnects.
+  pool.on("error", (err) => {
+    console.error(JSON.stringify({ level: "error", msg: "postgres pool error", err: err.message }));
+  });
   const db = drizzle(pool, { schema });
   return { db, pool, close: () => pool.end() };
 }

@@ -33,7 +33,11 @@ test("a new user can delete their account", async ({ page }) => {
   await signIn(page, email);
   await expect(page.getByText(`Hello, ${email}`)).toBeVisible();
   await page.getByTestId("open-settings").click();
+  await clearMailpit();
   page.once("dialog", (d) => void d.accept());
   await page.getByTestId("delete-account").click();
+  // Deletion is confirmed with a fresh emailed code.
+  await page.getByTestId("delete-code").fill(await latestCode(email));
+  await page.getByTestId("confirm-delete").click();
   await expect(page.getByTestId("email")).toBeVisible();
 });

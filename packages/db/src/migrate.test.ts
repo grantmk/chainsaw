@@ -25,6 +25,7 @@ describe("migrations", () => {
       "audit_log",
       "email_log",
       "email_suppression",
+      "rate_limits",
       "sessions",
       "users",
       "verifications",

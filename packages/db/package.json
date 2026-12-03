@@ -12,8 +12,9 @@
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx src/migrate-cli.ts",
-    "db:seed": "tsx src/seed.ts"
+    "db:migrate": "tsx --env-file-if-exists=../../.env src/migrate-cli.ts",
+    "db:seed": "tsx --env-file-if-exists=../../.env src/seed.ts",
+    "db:reset": "tsx --env-file-if-exists=../../.env src/reset.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
@@ -21,11 +22,11 @@
   },
   "devDependencies": {
     "@testcontainers/postgresql": "^12.2.2",
-    "@types/node": "^26.6.11",
+    "@types/node": "catalog:",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.15",
-    "typescript": "~6.0.3",
-    "vitest": "^5.1.2"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

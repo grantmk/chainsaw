@@ -9,17 +9,21 @@
   },
   "scripts": {
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
   },
   "dependencies": {
     "posthog-node": "^6.3.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
-    "typescript": "~6.0.3",
-    "posthog-react-native": "^4.90.1"
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "posthog-react-native": "^4.90.1",
+    "vitest": "catalog:",
+    "react-native": "0.88.1"
   },
   "peerDependencies": {
-    "posthog-react-native": "*"
+    "posthog-react-native": "*",
+    "react-native": "*"
   }
 }

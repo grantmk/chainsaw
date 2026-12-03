@@ -1,9 +1,24 @@
 /**
  * Server-side telemetry (API + worker). All error reporting goes through here, never raw PostHog
  * calls (CLAUDE.md). Without a PostHog key (e.g. local development) it is a no-op.
- * Client-side telemetry arrives with the app in Phase 3.
  */
 import { PostHog } from "posthog-node";
+
+/**
+ * Removes values that must never reach logs or telemetry. Drizzle query errors embed the SQL
+ * parameters (often emails) in their message: `Failed query: ...\nparams: a@b.com`.
+ */
+export function scrubError(error: unknown): unknown {
+  if (!(error instanceof Error) || !error.message.includes("\nparams:")) return error;
+  const scrubbed = new Error(error.message.replace(/\nparams:[\s\S]*$/, "\nparams: [redacted]"));
+  scrubbed.name = error.name;
+  if (error.stack) {
+    const frames = error.stack.split("\n").filter((line) => line.trimStart().startsWith("at "));
+    scrubbed.stack = [`${scrubbed.name}: ${scrubbed.message}`, ...frames].join("\n");
+  }
+  if ("cause" in error) scrubbed.cause = error.cause;
+  return scrubbed;
+}
 
 export interface TelemetryContext {
   appEnv: string;
@@ -40,7 +55,7 @@ export function createServerTelemetry(options: {
   return {
     captureException(error, context = {}) {
       const { userId, ...rest } = context;
-      client.captureException(error, {
+      client.captureException(scrubError(error), {
         ...(userId ? { distinctId: userId } : {}),
         properties: { ...base, ...rest },
       });

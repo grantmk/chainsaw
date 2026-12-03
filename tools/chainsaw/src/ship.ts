@@ -3,11 +3,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execa } from "execa";
 import { addWorktree, headSha, readRepoState, removeWorktree, repoRoot } from "./git.ts";
+import type { AppConfig } from "@chainsaw/config";
+import { placeholderProblems } from "./placeholders.ts";
 import { preflightProblems } from "./preflight.ts";
 
 export interface ShipOptions {
   branch: string;
   keepWorktree: boolean;
+  /** Only for developing the chainsaw template itself, which ships with example values. */
+  allowPlaceholderConfig: boolean;
 }
 
 /**
@@ -20,6 +24,12 @@ export async function ship(cwd: string, options: ShipOptions): Promise<void> {
 
   step("Preflight");
   const problems = preflightProblems(await readRepoState(root), { branch: options.branch });
+  if (!options.allowPlaceholderConfig) {
+    const { default: appConfig } = (await import(join(root, "chainsaw.config.ts"))) as {
+      default: AppConfig;
+    };
+    problems.push(...placeholderProblems(appConfig));
+  }
   if (problems.length > 0) {
     throw new Error(`Can't ship:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
   }

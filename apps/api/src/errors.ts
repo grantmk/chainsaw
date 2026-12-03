@@ -41,10 +41,14 @@ export function errorHandler(telemetry: ServerTelemetry): ErrorRequestHandler {
       code = "validation_failed";
       message = "Some fields are invalid.";
       fields = z.flattenError(err).fieldErrors as Record<string, string[]>;
-    } else if (isBodyParserError(err)) {
-      status = 400;
-      code = "validation_failed";
-      message = "The request body is not valid JSON.";
+    } else if (isClientHttpError(err)) {
+      // Body-parser and other http-errors (bad JSON, too large, bad charset): the client's fault.
+      status = err.status;
+      code = err.status === 413 ? "payload_too_large" : "validation_failed";
+      message =
+        err.status === 413
+          ? "The request body is too large."
+          : "The request body could not be read.";
     }
 
     if (status >= 500) {
@@ -64,8 +68,15 @@ export function errorHandler(telemetry: ServerTelemetry): ErrorRequestHandler {
   };
 }
 
-function isBodyParserError(err: unknown): boolean {
+function isClientHttpError(err: unknown): err is { status: number } {
   return (
-    typeof err === "object" && err !== null && "type" in err && err.type === "entity.parse.failed"
+    typeof err === "object" &&
+    err !== null &&
+    "status" in err &&
+    typeof err.status === "number" &&
+    err.status >= 400 &&
+    err.status < 500 &&
+    "expose" in err &&
+    err.expose === true
   );
 }

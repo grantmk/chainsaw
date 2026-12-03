@@ -5,6 +5,6 @@ export default defineConfig({
   schema: "./src/schema/index.ts",
   out: "./migrations",
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "postgres://chainsaw:chainsaw@localhost:5432/chainsaw",
+    url: process.env.DATABASE_URL ?? "postgres://app:app@localhost:5432/app",
   },
 });

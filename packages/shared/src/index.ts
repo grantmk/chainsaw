@@ -19,6 +19,7 @@ export const errorCodeSchema = z.enum([
   "not_found",
   "conflict",
   "rate_limited",
+  "payload_too_large",
   "upgrade_required",
   "internal_error",
 ]);

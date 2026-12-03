@@ -62,3 +62,8 @@ export function defineConfig(config: AppConfig): AppConfig {
   }
   return result.data;
 }
+
+/** PostHog ingestion host for the app's region, unless POSTHOG_HOST overrides it. */
+export function posthogHostFor(region: AppConfig["posthogRegion"]): string {
+  return region === "eu" ? "https://eu.i.posthog.com" : "https://us.i.posthog.com";
+}

@@ -1,5 +1,5 @@
 /** API entrypoint. The worker (worker.ts) runs from the same image with a different command. */
-import { parseEnv } from "@chainsaw/config";
+import { parseEnv, posthogHostFor } from "@chainsaw/config";
 import { createDatabase } from "@chainsaw/db";
 import { createServerTelemetry } from "@chainsaw/telemetry/server";
 import { createApp } from "./app.ts";
@@ -17,7 +17,7 @@ const database = createDatabase(env.DATABASE_URL);
 const boss = await createBoss(env.DATABASE_URL, logger);
 const telemetry = createServerTelemetry({
   apiKey: env.POSTHOG_KEY,
-  host: env.POSTHOG_HOST,
+  host: env.POSTHOG_HOST ?? posthogHostFor(appConfig.posthogRegion),
   context: { appEnv: env.APP_ENV, version: env.APP_VERSION, gitSha: env.GIT_SHA },
 });
 
@@ -49,7 +49,8 @@ const server = app.listen(env.PORT, () => {
 
 async function shutdown(signal: string): Promise<void> {
   logger.info({ signal }, "shutting down");
-  server.close();
+  // Stop accepting connections and wait for in-flight requests (Kamal waits before killing us).
+  await new Promise<void>((resolve) => server.close(() => resolve()));
   await boss.stop({ graceful: true });
   await database.close();
   await telemetry.shutdown();

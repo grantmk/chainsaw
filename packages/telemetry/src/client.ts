@@ -3,6 +3,7 @@
  * through here, never raw PostHog calls (CLAUDE.md). Without a PostHog key it is a no-op.
  */
 import PostHog from "posthog-react-native";
+import { Platform } from "react-native";
 import type { AnalyticsEventName, AnalyticsEvents } from "./events.ts";
 
 export interface ClientTelemetryContext {
@@ -33,6 +34,7 @@ export function createClientTelemetry(options: {
     app_version: options.context.appVersion,
     git_sha: options.context.gitSha,
     distribution_channel: options.context.channel,
+    platform: Platform.OS,
   };
   posthog.register(base);
   return {

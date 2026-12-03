@@ -3,6 +3,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { authClient } from "@/lib/auth.ts";
+import { canOpenDebugMenu } from "@/lib/debug-access.ts";
 import { telemetry } from "@/lib/telemetry.ts";
 import { useUpgradeStore } from "@/lib/upgrade.ts";
 
@@ -37,6 +38,11 @@ export default function RootLayout() {
         <Stack.Protected guard={!upgradeRequired && Boolean(session)}>
           <Stack.Screen name="index" />
           <Stack.Screen name="settings" options={{ headerShown: true, title: "Settings" }} />
+        </Stack.Protected>
+        {/* Guarded by role, not just the hidden gesture: on web anyone could type /debug. */}
+        <Stack.Protected
+          guard={!upgradeRequired && Boolean(session) && canOpenDebugMenu(session?.user)}
+        >
           <Stack.Screen name="debug" options={{ headerShown: true, title: "Debug" }} />
         </Stack.Protected>
       </Stack>

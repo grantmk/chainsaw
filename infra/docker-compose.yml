@@ -1,31 +1,33 @@
-# Local development services (APP_ENV=development). Start with `pnpm services:up`.
+# Local development services (APP_ENV=development). Start with `pnpm services:up` (reads ../.env).
 # Staging/production are deployed with Kamal, not this file (docs/decisions/0022-kamal-deploys.md).
-name: chainsaw-dev
+# COMPOSE_PROJECT_NAME and the ports come from .env, so several apps built from chainsaw can run
+# side by side without sharing a database. Services listen on 127.0.0.1 only: Mailpit shows sign-in codes.
+name: ${COMPOSE_PROJECT_NAME:-chainsaw-dev}
 
 services:
   postgres:
     # Postgres 18: the current major supported by our backup tooling (WAL-G). Bump deliberately.
     image: postgres:18-alpine
     environment:
-      POSTGRES_USER: chainsaw
-      POSTGRES_PASSWORD: chainsaw
-      POSTGRES_DB: chainsaw
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U chainsaw -d chainsaw"]
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
       interval: 2s
       timeout: 3s
       retries: 30
 
   mailpit:
-    # Catches every email sent in development. Web UI: http://localhost:8025
+    # Catches every email sent in development. Web UI: http://localhost:${MAILPIT_UI_PORT:-8025}
     image: axllent/mailpit:v1.34
     ports:
-      - "1025:1025" # SMTP
-      - "8025:8025" # Web UI
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
 
 volumes:
   postgres-data:

@@ -1,12 +1,17 @@
 /** Test harness: the real app wired to a throwaway Postgres (Testcontainers). */
-import { pino } from "pino";
+import { randomInt } from "node:crypto";
+import { Writable } from "node:stream";
+import { eq } from "drizzle-orm";
+import request from "supertest";
 import { vi } from "vitest";
 import { parseEnv, type Env } from "@chainsaw/config";
 import { createDatabase, type Database } from "@chainsaw/db";
+import { users } from "@chainsaw/db/schema";
 import { startTestDatabase } from "@chainsaw/db/testing";
 import type { ServerTelemetry } from "@chainsaw/telemetry/server";
 import { createApp } from "../app.ts";
 import { createAuth, type OtpPurpose } from "../auth.ts";
+import { createLogger } from "../logger.ts";
 import { currentRequestId } from "../request-context.ts";
 import type { SnsVerifier } from "../webhooks/ses.ts";
 
@@ -17,6 +22,8 @@ export interface TestApp {
   env: Env;
   database: Database;
   otps: { email: string; otp: string; purpose: OtpPurpose; requestId: string | undefined }[];
+  /** Every log line the app wrote, parsed. */
+  logs: Record<string, unknown>[];
   telemetry: ServerTelemetry & { captureException: ReturnType<typeof vi.fn> };
   verifier: SnsVerifier & { valid: boolean };
   confirmedSubscriptions: string[];
@@ -31,9 +38,14 @@ export function testEnv(databaseUrl: string, overrides: Record<string, string> =
     WEB_ORIGINS: TEST_ORIGIN,
     BETTER_AUTH_SECRET: "test-secret-that-is-at-least-32-characters-long",
     SMTP_URL: "smtp://localhost:1025",
-    LOG_LEVEL: "silent",
+    LOG_LEVEL: "info",
     ...overrides,
   });
+}
+
+/** A fresh client IP per call, so per-IP rate limits don't couple unrelated tests. */
+export function randomIp(): string {
+  return `203.0.${randomInt(0, 255)}.${randomInt(1, 254)}`;
 }
 
 export async function startTestApp(envOverrides: Record<string, string> = {}): Promise<TestApp> {
@@ -41,6 +53,14 @@ export async function startTestApp(envOverrides: Record<string, string> = {}): P
   const env = testEnv(testDb.url, envOverrides);
   const database = createDatabase(testDb.url);
   const otps: TestApp["otps"] = [];
+  const logs: TestApp["logs"] = [];
+  const sink = new Writable({
+    write(chunk: Buffer, _enc, cb) {
+      for (const line of chunk.toString().split("\n").filter(Boolean))
+        logs.push(JSON.parse(line) as Record<string, unknown>);
+      cb();
+    },
+  });
   const telemetry = { captureException: vi.fn(), shutdown: async () => {} };
   const verifier = {
     valid: true,
@@ -61,7 +81,7 @@ export async function startTestApp(envOverrides: Record<string, string> = {}): P
     database,
     auth,
     telemetry,
-    logger: pino({ level: "silent" }),
+    logger: createLogger(env, sink),
     snsVerifier: verifier,
     confirmSnsSubscription: async (url) => void confirmedSubscriptions.push(url),
   });
@@ -70,6 +90,7 @@ export async function startTestApp(envOverrides: Record<string, string> = {}): P
     env,
     database,
     otps,
+    logs,
     telemetry,
     verifier,
     confirmedSubscriptions,
@@ -78,4 +99,29 @@ export async function startTestApp(envOverrides: Record<string, string> = {}): P
       await testDb.stop();
     },
   };
+}
+
+/** Signs in through the real email-code flow and returns the session cookie. */
+export async function signIn(
+  t: TestApp,
+  email: string,
+  options: { role?: "admin" | "user" } = {},
+): Promise<string[]> {
+  const ip = randomIp();
+  await request(t.app)
+    .post("/v1/auth/email-otp/send-verification-otp")
+    .set("origin", TEST_ORIGIN)
+    .set("x-forwarded-for", ip)
+    .send({ email, type: "sign-in" })
+    .expect(200);
+  const otp = t.otps.findLast((o) => o.email === email)?.otp;
+  const res = await request(t.app)
+    .post("/v1/auth/sign-in/email-otp")
+    .set("origin", TEST_ORIGIN)
+    .set("x-forwarded-for", ip)
+    .send({ email, otp })
+    .expect(200);
+  if (options.role)
+    await t.database.db.update(users).set({ role: options.role }).where(eq(users.email, email));
+  return res.headers["set-cookie"] as unknown as string[];
 }

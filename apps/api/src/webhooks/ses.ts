@@ -63,7 +63,12 @@ export function sesWebhookRouter(deps: {
   router.post("/", express.text({ type: "*/*", limit: "256kb" }), async (req, res) => {
     if (!deps.topicArn) throw new HttpError(404, "not_found", "SES webhook is not configured.");
 
-    const raw: unknown = JSON.parse(String(req.body));
+    let raw: unknown;
+    try {
+      raw = JSON.parse(String(req.body));
+    } catch {
+      throw new HttpError(400, "validation_failed", "Body is not JSON.");
+    }
     if (typeof raw !== "object" || raw === null)
       throw new HttpError(400, "validation_failed", "Not an SNS message.");
     try {

@@ -27,18 +27,22 @@ export async function readRepoState(cwd: string): Promise<RepoState> {
     cwd,
   ).catch(() => null);
 
+  const remote =
+    branch === null
+      ? null
+      : await git(["config", "--get", `branch.${branch}.remote`], cwd).catch(() => null);
+
   let aheadOfUpstream = 0;
   let behindUpstream = 0;
   if (upstream !== null) {
-    const remote = upstream.split("/")[0] ?? "origin";
-    await git(["fetch", "--quiet", remote], cwd);
+    await git(["fetch", "--quiet", remote ?? "origin"], cwd);
     const counts = await git(["rev-list", "--left-right", "--count", `HEAD...${upstream}`], cwd);
     const [ahead, behind] = counts.split(/\s+/).map(Number);
     aheadOfUpstream = ahead ?? 0;
     behindUpstream = behind ?? 0;
   }
 
-  return { branch, dirtyFiles, upstream, aheadOfUpstream, behindUpstream };
+  return { branch, dirtyFiles, upstream, remote, aheadOfUpstream, behindUpstream };
 }
 
 export async function addWorktree(cwd: string, path: string, sha: string): Promise<void> {

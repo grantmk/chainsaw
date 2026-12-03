@@ -13,21 +13,29 @@
     "check": "turbo run lint typecheck test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "services:up": "docker compose -f infra/docker-compose.yml up -d --wait",
-    "services:down": "docker compose -f infra/docker-compose.yml down",
-    "chainsaw": "tsx tools/chainsaw/src/cli.ts"
+    "services:up": "docker compose --env-file .env -f infra/docker-compose.yml up -d --wait",
+    "services:down": "docker compose --env-file .env -f infra/docker-compose.yml down",
+    "chainsaw": "tsx tools/chainsaw/src/cli.ts",
+    "dev": "turbo run dev dev:worker --filter=@chainsaw/api --filter=@chainsaw/app",
+    "db:migrate": "pnpm --filter @chainsaw/db db:migrate",
+    "db:seed": "pnpm --filter @chainsaw/db db:seed",
+    "db:reset": "pnpm --filter @chainsaw/db db:reset",
+    "bootstrap": "tsx tools/chainsaw/src/cli.ts setup"
   },
   "devDependencies": {
     "@chainsaw/config": "workspace:*",
     "@eslint/js": "^10.0.1",
-    "@types/node": "^26.6.11",
+    "@types/node": "catalog:",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "prettier": "^3.10.1",
     "tsx": "^4.23.15",
     "turbo": "^2.11.13",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "^8.74.0"
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.74.0",
+    "react": "catalog:",
+    "react-dom": "catalog:"
   }
 }

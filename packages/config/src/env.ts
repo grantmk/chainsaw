@@ -44,9 +44,35 @@ export const envSchema = z
           .map((o) => o.trim())
           .filter(Boolean),
       )
-      .pipe(z.array(z.url())),
+      .pipe(
+        z.array(
+          z
+            .url()
+            .refine(
+              (u) => new URL(u).origin === u,
+              "must be a bare origin like https://app.example.com (no path or trailing slash)",
+            ),
+        ),
+      ),
     /** Better Auth signing secret: at least 32 random characters. */
-    BETTER_AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
+    BETTER_AUTH_SECRET: z
+      .string()
+      .min(32, "must be at least 32 characters")
+      .refine(
+        (v) => !v.startsWith("change-me"),
+        "is still the .env.example placeholder; generate one",
+      ),
+    /**
+     * Header holding the real client IP, used for rate limiting. Defaults: x-forwarded-for in
+     * development, cf-connecting-ip (Cloudflare) elsewhere. The origin must only accept traffic
+     * from that proxy, or clients could spoof the header.
+     */
+    CLIENT_IP_HEADER: optionalString,
+    /**
+     * Rate-limit auth endpoints (sign-in codes etc.). Defaults: off in development (locally every
+     * request shares one IP bucket, so it only gets in the way), on everywhere else.
+     */
+    AUTH_RATE_LIMIT: optionalString.pipe(z.enum(["on", "off"]).optional()),
     POSTHOG_KEY: optionalString,
     POSTHOG_HOST: optionalString.pipe(z.url().optional()),
     /** AWS region for SES (staging/production). Credentials come from the standard AWS_* vars. */
@@ -97,6 +123,20 @@ export const envSchema = z
         message: `is required when APP_ENV=${env.APP_ENV}`,
       });
     }
+    if (env.APP_ENV !== "development" && !env.API_URL.startsWith("https://")) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["API_URL"],
+        message: "must use https outside development",
+      });
+    }
+    if (env.APP_ENV === "production" && !env.SES_SNS_TOPIC_ARN) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SES_SNS_TOPIC_ARN"],
+        message: "is required in production, or bounces and complaints are never suppressed",
+      });
+    }
     if (env.APP_ENV === "staging" && env.EMAIL_ALLOWLIST.length === 0) {
       ctx.addIssue({
         code: "custom",
@@ -120,7 +160,14 @@ export const envSchema = z
         message: "is for local Mailpit only; staging/production send through SES",
       });
     }
-  });
+  })
+  .transform((env) => ({
+    ...env,
+    CLIENT_IP_HEADER:
+      env.CLIENT_IP_HEADER ??
+      (env.APP_ENV === "development" ? "x-forwarded-for" : "cf-connecting-ip"),
+    AUTH_RATE_LIMIT: env.AUTH_RATE_LIMIT ?? (env.APP_ENV === "development" ? "off" : "on"),
+  }));
 
 export type Env = z.infer<typeof envSchema>;
 

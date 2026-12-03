@@ -5,6 +5,7 @@ const clean: RepoState = {
   branch: "main",
   dirtyFiles: [],
   upstream: "origin/main",
+  remote: "origin",
   aheadOfUpstream: 0,
   behindUpstream: 0,
 };
@@ -35,6 +36,12 @@ describe("preflightProblems", () => {
 
   it("reports every problem at once", () => {
     const state: RepoState = { ...clean, branch: "x", dirtyFiles: ["a"], aheadOfUpstream: 1 };
-    expect(preflightProblems(state, options)).toHaveLength(3);
+    expect(preflightProblems(state, options)).toHaveLength(4); // wrong branch, dirty, wrong upstream, unpushed
+  });
+
+  it("rejects a branch tracking a different upstream branch", () => {
+    expect(preflightProblems({ ...clean, upstream: "origin/other" }, options)[0]).toMatch(
+      /tracks origin\/other/,
+    );
   });
 });

@@ -61,11 +61,12 @@ flowchart LR
 ### How a request moves
 
 1. kamal-proxy terminates HTTPS (Cloudflare origin certificate) and forwards `api.<domain>` traffic to the API container.
-2. The client generates a `requestId` (UUID) and sends it as the `x-request-id` header.
-3. Express middleware attaches `requestId` and `userId` to the request logger. Every log line for that request carries both.
-4. Zod validates input against the schema in `packages/shared`. A failure returns `400` with field errors.
-5. If the handler throws, the error middleware logs it, reports it to PostHog with `requestId`, and returns `{ error, code, requestId }`.
-6. The client shows a short error code built from `requestId`. Support pastes that code into the admin dashboard (or into the logs) and finds the exact request.
+2. The client generates a `requestId` (UUID) and sends it as `x-request-id`, plus `x-app-version` and `x-app-channel`. The API reuses a well-formed ID or makes its own, echoes it back, and makes it available to the whole request (AsyncLocalStorage), so even records created inside libraries (e.g. sign-in emails) carry it.
+3. Apps older than `MIN_APP_VERSION` get `426 upgrade_required` and show "please update".
+4. The handler validates input with schemas from `packages/shared` (`parseBody`/`parseQuery`/`parseParams`); a failure returns `400` with field errors. Cookie-authenticated writes from untrusted browser origins get `403`.
+5. Errors become `{ "error": { "code", "message", "requestId", "fields"? } }`. Unexpected ones (5xx) are logged and reported to PostHog with the `requestId`.
+6. The request's log line carries `requestId`, and `userId` once signed in.
+7. The client shows a short code built from the `requestId` (`ERR-3F9A1C2B`). Support searches the logs (and later the admin dashboard) for it.
 
 See [DEBUGGING.md](DEBUGGING.md) for how this trace is used.
 
@@ -84,7 +85,7 @@ chainsaw/
 │   ├── api-client/     # Typed fetch client built on the shared schemas (used by app + admin)
 │   ├── db/             # Drizzle schema (one database: users, app data, editable content), migrations, seed, test-database helper
 │   ├── emails/         # React Email templates
-│   ├── telemetry/      # Wrapper around PostHog (server part now; client part in Phase 3)
+│   ├── telemetry/      # Wrapper around PostHog: server (posthog-node) and app (posthog-react-native), typed events
 │   ├── ui/             # (later) shared design tokens / NativeWind preset
 │   └── config/         # @chainsaw/config: chainsaw.config.ts schema + env schema (Zod); shared tsconfig/eslint live at the repo root
 ├── infra/
@@ -115,30 +116,59 @@ Each environment has **one Postgres database** holding users, app data and any a
 Every name and identifier that differs from app to app lives in `chainsaw.config.ts`:
 
 ```ts
-export default {
+// App identity: the one file to edit when starting a new app from chainsaw (docs/ARCHITECTURE.md).
+// Everything else (Expo config, Tauri config, Kamal, emails, provisioning) reads from here.
+import { defineConfig } from "@chainsaw/config";
+
+export default defineConfig({
   name: "My App",
   slug: "my-app",
-  scheme: "myapp",                       // deep links: myapp://
-  bundleId: "com.example.myapp",         // iOS + macOS
+  scheme: "myapp",
+  bundleId: "com.example.myapp",
   androidPackage: "com.example.myapp",
   windowsIdentity: "Example.MyApp",
-  domains: { site: "example.com", app: "app.example.com", api: "api.example.com", admin: "admin.example.com" },
+  domains: {
+    site: "example.com",
+    app: "app.example.com",
+    api: "api.example.com",
+    admin: "admin.example.com",
+    downloads: "downloads.example.com",
+    media: "media.example.com",
+    updates: "updates.example.com",
+  },
   emailFrom: "My App <hello@example.com>",
-  posthogRegion: "eu",                   // "us" | "eu", asked when the app is set up
-  brand: { primary: "#...", background: "#..." },
-};
+  posthogRegion: "eu", // "us" | "eu": asked when the app is set up
+  brand: { primary: "#4F46E5", background: "#FFFFFF" },
+  servers: { staging: "server.example.com", production: "server.example.com" },
+});
 ```
 
-The Expo `app.config.ts`, `tauri.conf.json` (generated), the WordPress site config, the email templates and the API all read from it. Renaming an app means editing one file.
+The API, the Expo `app.config.ts` (names, bundle IDs, scheme, colours) and the app's theme read from it today; ⏳ the Tauri config (Phase 4) and the WordPress site config (Phase 5) will too. `chainsaw ship` refuses to ship while it still holds the template's example values.
+
+**Keep the `@chainsaw/*` package names** in apps built from chainsaw: they're internal, and keeping them makes merging later chainsaw improvements (`git merge upstream/main`) painless.
 
 ## Starting a new app from chainsaw
 
 1. Create the new repo from chainsaw (GitHub template, or clone and re-point `origin`).
 2. Keep chainsaw as a git remote named `upstream`, so later improvements can be merged with `git fetch upstream && git merge upstream/main`.
-3. Edit `chainsaw.config.ts`, then run the init script (planned: `pnpm chainsaw:init`). It regenerates native config and checks the identifiers.
+3. Edit `chainsaw.config.ts` (name, slug, IDs, domains, PostHog region). ⏳ A guided `chainsaw init` is planned.
 4. Have the agent run `pnpm chainsaw provision --env staging` (then `production`) with the bootstrap keys available from the secrets manager. It sets up every service and walks you through the human-only steps ([PROVISIONING.md](PROVISIONING.md)).
-5. Run `pnpm dev` locally (local dev needs no cloud keys: Postgres and Mailpit run in Docker).
-6. Build app-specific features. Keep general improvements generic so they can go back upstream to chainsaw.
+5. `pnpm bootstrap` (creates `.env`, starts Postgres + Mailpit, migrates, seeds), then `pnpm dev` (API, worker, Expo). Local development needs no cloud keys.
+6. Build app-specific features (recipe below). Keep general improvements generic so they can go back upstream to chainsaw.
+
+## Adding a feature (the recipe agents follow)
+
+Example: "notes" that a signed-in user can create and list.
+
+1. **Table:** add `packages/db/src/schema/notes.ts` (export it from `schema/index.ts`). Reference the owner with `userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" })`, so deleting an account deletes the user's data (app-store rule). Then `pnpm --filter @chainsaw/db db:generate --name notes` and commit the SQL migration. Migrations must stay backwards-compatible for one release.
+2. **Contract:** add request/response schemas to `packages/shared` (`createNoteRequestSchema`, `noteSchema`, …).
+3. **Route:** add `apps/api/src/routes/notes.ts` following `routes/me.ts`: `requireSession(auth)` (plus `requireRole("admin")` if needed), `parseBody(schema, req)`, Drizzle query scoped to `currentUser(res).id`, typed response. Mount it in `app.ts`.
+4. **Test first:** `apps/api/src/notes.test.ts` with `startTestApp()` + `signIn(t, email)` from `src/test/harness.ts` (real Postgres). Cover: unauthenticated 401, validation 400, the happy path, and that another user can't see your notes.
+5. **Client:** add methods to `packages/api-client` (validated with the shared schemas) and a test.
+6. **Screen:** add `apps/app/src/app/notes.tsx` (Expo Router), use `useQuery`/`useMutation` with `api.*`, show errors with `userMessage()`, give interactive elements a `testID`, and add a Playwright test in `apps/app/e2e/`.
+7. **Telemetry:** add event names to `packages/telemetry/src/events.ts` and capture through `telemetry`.
+8. **Admin-editable?** Add a react-admin page (Phase 5) instead of building a CMS ([ADR 0023](decisions/0023-one-database-no-content-system.md)).
+9. **Docs:** if it introduces a new tool or pattern, update `docs/STACK.md` and add an ADR.
 
 ## Distribution channels
 

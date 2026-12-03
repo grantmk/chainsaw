@@ -54,7 +54,7 @@ flowchart LR
 ```
 
 ### `chainsaw ship`
-You or an agent run it after merging to `main`. Optionally, `chainsaw watch` runs it automatically whenever `main` moves.
+You or an agent run it after merging to `main`. Optionally (⏳ planned), `chainsaw watch` runs it automatically whenever `main` moves.
 1. Refuses uncommitted or unpushed work. It builds from a **clean `git worktree` of the pushed commit**, never your working copy.
 2. Runs every check: lint, typecheck, unit + integration tests (Postgres in Docker), Playwright, **Maestro** on the iOS simulator and Android emulator.
 3. Builds each artifact once: API image (for the server's CPU architecture), web bundles, OTA update or mobile binaries, desktop installers. macOS builds run on a Mac: your machine if it is one, otherwise a Mac build host over SSH.
@@ -82,7 +82,7 @@ Safety happens **after** release: production is watched continuously, and a regr
 | Google Play | **Staged rollout** %, e.g. 5% → 20% → 50% → 100% | Crash spike → halt the rollout via the Play API |
 | Windows Store + direct desktop | Publish the update feeds (the apps update themselves) | Error spike → revert `latest.json` to the previous version. (Percentage rollouts would need a Cloudflare Worker to serve the feed; not built yet) |
 
-The **release health check** (`chainsaw release check --env <env> --version <v>`) queries PostHog for new error groups and error/crash rates on the new version versus the previous one. It runs continuously after each production release and triggers rollback.
+The **release health check** (⏳ planned: `chainsaw release check --env <env> --version <v>`) queries PostHog for new error groups and error/crash rates on the new version versus the previous one. It runs continuously after each production release and triggers rollback.
 
 ## The promotion policy
 
@@ -133,4 +133,4 @@ The production admin dashboard (`admin.<domain>`) has a **Releases** console sho
 
 ## Provisioning
 
-`chainsaw provision --env development` sets up your local machine (Docker services, dev secrets, the optional Cloudflare Tunnel, the dev PostHog project). `--env staging|production` sets up each server environment: DNS, Kamal destination, database, secrets, PostHog project, OTA channel, auth redirect URIs. See [PROVISIONING.md](PROVISIONING.md).
+⏳ Planned: `chainsaw provision --env development` sets up your local machine (Docker services, dev secrets, the optional Cloudflare Tunnel, the dev PostHog project). `--env staging|production` sets up each server environment: DNS, Kamal destination, database, secrets, PostHog project, OTA channel, auth redirect URIs. See [PROVISIONING.md](PROVISIONING.md).

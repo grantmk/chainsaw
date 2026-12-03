@@ -205,7 +205,7 @@ The design therefore assumes keys **will** be targeted.
 6. **Human accounts stay locked down.** API keys bypass 2FA, so the accounts that create them need hardware-key 2FA. Revoke any key you're not using.
 7. **Per-app isolation where cheap:** separate Cloudflare zones, R2 buckets, PostHog projects, VPS projects and repos per app, so one app's credentials can't touch another's.
 
-## How a provisioning run works
+## How a provisioning run works (⏳ planned, Phase 7; today `chainsaw` has `ship` and `setup` (run via `pnpm bootstrap`))
 
 ```
 pnpm chainsaw provision --env development           # preview: what exists, what will change, what needs you

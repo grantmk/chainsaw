@@ -20,7 +20,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | API contract | REST + shared Zod schemas, OpenAPI generated from them | 🟡 | [0003](decisions/0003-backend-express-postgres-drizzle.md) |
 | Auth | Better Auth (self-hosted, stores data in our Postgres) | 🟡 | [0004](decisions/0004-auth-better-auth.md) |
 | Transactional email | Amazon SES (v2 API) + React Email templates | ✅ SES · 🟡 React Email | [0005](decisions/0005-email-amazon-ses.md) |
-| Analytics | PostHog (events, funnels, session replay, feature flags); US or EU region chosen per app in `chainsaw.config.ts` | ✅ | [0006](decisions/0006-analytics-and-errors-posthog.md) |
+| Analytics | PostHog (events, funnels, feature flags; session replay planned) via `packages/telemetry`: `posthog-node` on the server, `posthog-react-native` in the app (including its web build). US or EU region chosen per app in `chainsaw.config.ts`, which sets the ingestion host | ✅ | [0006](decisions/0006-analytics-and-errors-posthog.md) |
 | Error / crash tracking | PostHog Error Tracking only, behind a thin wrapper so Sentry could be added later | ✅ | [0006](decisions/0006-analytics-and-errors-posthog.md) |
 | Admin dashboard | **react-admin** (`ra-core`, MIT) + Shadcn Admin Kit; TanStack Query; talks only to our API; includes the Releases console | ✅ | [0007](decisions/0007-admin-dashboard.md), [0024](decisions/0024-react-admin.md), [0015](decisions/0015-release-console-in-admin.md) |
 | Marketing website | **WordPress** (+ MariaDB) on the public server, edited live; theme/plugins in the repo; `wp-admin` behind Cloudflare Access | ✅ | [0021](decisions/0021-wordpress-marketing-site.md) |
@@ -54,7 +54,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 
 | Concern | Choice | Notes |
 | --- | --- | --- |
-| Validation | Zod (schemas in `packages/shared`) | Request/response validation middleware |
+| Validation | Zod (schemas in `packages/shared`) | `parseBody` / `parseQuery` / `parseParams` in route handlers (`apps/api/src/http.ts`); see the recipe in ARCHITECTURE.md |
 | Logging | pino + pino-http (JSON in deployed environments, pino-pretty locally) | Every line carries `requestId` (and `userId` on signed-in routes); `requestId` also reaches library callbacks via AsyncLocalStorage |
 | HTTP hardening | helmet (security headers), cors (only `WEB_ORIGINS`, with credentials) | |
 | Config | Zod-validated env (`packages/config` → `env.ts`) | The app won't boot with missing or invalid config, and says which key is wrong |

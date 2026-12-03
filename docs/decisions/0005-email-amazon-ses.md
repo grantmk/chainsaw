@@ -1,6 +1,6 @@
 # 0005. Email: Amazon SES + React Email
 
-- **Status:** Accepted (SES, React Email, Mailpit). Sending goes through nodemailer, whose SES transport wraps `@aws-sdk/client-sesv2`, so dev (SMTP) and production (SES) share one code path
+- **Status:** Accepted (SES, React Email, Mailpit). Sending goes through nodemailer, whose SES transport wraps `@aws-sdk/client-sesv2`, so dev (SMTP) and production (SES) share one code path. Note: `email_log.to` is stored in plain text (needed to trace and suppress); logs never contain it. Sign-in emails have no `userId` (the user may not exist yet); rows are deleted with the account
 - **Date:** 2026-11-30
 
 ## Context

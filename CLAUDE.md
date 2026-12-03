@@ -33,7 +33,7 @@ When you hold the owner's service keys (see `docs/PROVISIONING.md`):
 
 - Ship with `chainsaw ship` (from a clean, pushed commit on `main`); everything then reaches production through the promotion pipeline (`docs/ENVIRONMENTS.md`). Never deploy, submit or publish to production by hand; if you must, it's a gated action needing explicit approval.
 - Build once, promote the same artifact. Don't add build-time environment config where runtime config would work.
-- Changing `promotion.config.ts` or marking a migration `-- chainsaw:destructive` needs the owner's approval.
+- Changing `promotion.config.ts` (planned, Phase 6b) or marking a migration `-- chainsaw:destructive` needs the owner's approval.
 - Non-production environments must never email real users or hold real user data.
 - One database per environment holds everything (users, app data, editable content). App content is code by default; data that must be editable gets admin pages that go through the API. Never move customer data between environments.
 
@@ -47,4 +47,6 @@ When you hold the owner's service keys (see `docs/PROVISIONING.md`):
 - Analytics events and errors go through `packages/telemetry`, never raw PostHog calls.
 - DB migrations must be backwards-compatible for at least one release (old app versions stay installed).
 - For a bug: reproduce it with a failing test first, then fix.
-- Never commit secrets. Add new env keys to `.env.example` and to the env Zod schema.
+- Never commit secrets. Add new server env keys to `.env.example` and to the env Zod schema (`packages/config/src/env.ts`); a test fails if an empty `.env.example` key doesn't parse. App build-time variables (`APP_VARIANT`, `APP_ENV`, `API_URL`, `DISTRIBUTION_CHANNEL`, `POSTHOG_*`, `EXPO_PUBLIC_API_URL`) are read in `apps/app/app.config.ts` / `src/lib/config.ts`.
+- New features follow the recipe in `docs/ARCHITECTURE.md` ("Adding a feature"): schema with `onDelete: "cascade"` to the user, shared Zod contract, router in `apps/api/src/routes/`, test first with the harness, api-client method, screen, e2e test.
+- Don't name root scripts after pnpm's own commands (`setup`, `init`, `install`…); they shadow ours.

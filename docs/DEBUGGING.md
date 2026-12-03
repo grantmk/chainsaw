@@ -12,50 +12,48 @@ Debuggability is the main reason chainsaw exists. Everything here gets built int
 
 ## Built-in debugging tools
 
+Each item is marked **✅ built** or **⏳ planned (phase)**, so you and agents know what you can rely on today.
+
 ### IDs that tie everything together
 
 | ID | Created by | Appears in |
 | --- | --- | --- |
-| `userId` | API at signup | Logs, PostHog `distinct_id` (via `identify`), error reports, admin |
-| `requestId` | Client, per request (`x-request-id`) | API logs, error responses, PostHog exceptions |
-| `sessionId` | PostHog SDK | Session replay, events, exceptions |
-| `GIT_SHA` / `APP_VERSION` | `chainsaw ship` at build time | Every event, every error, `/health` |
-| `DISTRIBUTION_CHANNEL` | `chainsaw ship` at build time (`mac-direct`, `windows-store`, …) | Every event, every error, `x-app-channel` header |
+| `userId` | API at sign-up | ✅ API request log lines (signed-in routes), PostHog `identify`, error reports. ⏳ admin (Phase 5) |
+| `requestId` | Client per request (`x-request-id`, our API client and Better Auth calls); the API generates one if missing or malformed | ✅ API logs, error responses, `email_log`, `audit_log`, server error reports, the debug menu |
+| `sessionId` | PostHog SDK | ⏳ session replay is not switched on yet |
+| `GIT_SHA` / `APP_VERSION` | Build time (`chainsaw ship` sets them; `dev` / `0.0.0-dev` locally) | ✅ `/health`, server logs, client telemetry |
+| `DISTRIBUTION_CHANNEL` | Build time (`web` on the web build) | ✅ client telemetry, `x-app-channel` header. ⏳ server error reports |
 
-Rule: call `posthog.identify(userId)` right after login, and `posthog.reset()` on logout. Without this, nothing else connects.
+Rule: `telemetry.identify(userId)` after sign-in and `telemetry.reset()` on sign-out (the app does both). Without this, nothing connects.
 
 ### Server
 
-- **Structured logs (pino):** JSON in deployed environments, pretty-printed locally. Each request logs start and end with method, route, status, duration, `requestId` and `userId`.
-- **Error middleware:** one place turns thrown errors into `{ error, code, requestId }`. It reports unexpected errors (not 4xx validation errors) to PostHog with context.
-- **`GET /health`:** reports DB connectivity, version and git sha. Used by uptime checks and by you.
-- **VS Code `launch.json`:** attach the debugger to the API (`node --inspect`) and to Vitest.
-- **Seed scripts:** `pnpm db:seed` creates realistic users and data, including edge cases (empty account, huge account, banned user).
-- **Production data reproduction:** restore a backup (WAL-G to any point in time, or the nightly dump) into a scratch database with the restore-drill script ([0025](decisions/0025-backups-with-existing-tools.md)) to reproduce data-dependent bugs. This doubles as the backup restore drill. Treat it as production data (PII) and delete it afterwards.
-- **Staging/production logs:** `kamal app logs -d production --grep <requestId>` (or `-d staging`).
+- ✅ **Structured logs (pino):** JSON in deployed environments, pretty-printed locally. One line per completed request with method, path (no query string), status, duration, `requestId`, and `userId` once signed in. `/health` isn't logged. Cookies, auth headers, redirect targets and SQL parameters are never logged.
+- ✅ **Error handler:** one place turns thrown errors into `{ "error": { "code", "message", "requestId", "fields"? } }`. Unexpected errors (5xx) are logged and reported to PostHog; client errors (4xx) aren't.
+- ✅ **`GET /health`:** `{ status, appEnv, version, gitSha, checks: { database } }`; 503 when the database is down.
+- ✅ **Seed data:** `pnpm db:seed` creates an admin, a normal user, an unverified user and a banned user. `pnpm db:reset` starts over (development on localhost only).
+- ✅ **Audit log:** every admin action (ban, impersonate, set role…) is written to `audit_log` with the actor and `requestId`.
+- ✅ **Email log:** every email and its outcome (`queued`, `sent`, `failed`, `blocked`, `bounced`, `complained`) is in `email_log` with its `requestId`; read Mailpit (http://localhost:8025) locally.
+- ⏳ **VS Code `launch.json`** for attaching the debugger to the API and Vitest.
+- ⏳ **Production data reproduction** with the restore-drill script ([0025](decisions/0025-backups-with-existing-tools.md)) (Phase 6).
+- ⏳ **Staging/production logs:** `kamal app logs -d production --grep <requestId>` (Phase 6).
 
 ### Clients (app, desktop, admin)
 
-- **PostHog session replay:** see what the user did before the bug. Enabled on web and mobile; inputs masked by default.
-- **Error tracking with readable stack traces:** `chainsaw ship` uploads source maps (JS) and native debug symbols (iOS dSYMs, Android R8/ProGuard mappings) for every build. Without them, stack traces are unreadable.
-- **Hidden debug menu** (only in non-production builds, or for admin users):
-  - current env, version, sha, `userId`, `sessionId`
-  - environment switcher (development on your machine / staging / production API)
-  - feature flag overrides
-  - recent network requests with their `requestId`s
-  - "Copy diagnostics" button (puts all of the above on the clipboard for bug reports)
-  - "Throw test error" and "Native test crash" buttons, to check the error pipeline end to end
-- **User-facing error codes:** error screens show a short code (derived from `requestId`). Users quote it, and you search for it.
-- **Dev tools:** React Native DevTools (Expo), the web inspector in Tauri dev builds, browser devtools for web/admin.
+- ✅ **User-facing error codes:** errors show a short code like `ERR-3F9A1C2B` (from the `requestId`). Users quote it; you search logs for it.
+- ✅ **Hidden debug menu** (tap the version in Settings 7 times; outside production for everyone, in production admins only, enforced by the route guard): env, version, sha, channel, API URL, `userId`, recent requests with their `requestId`s, **Copy diagnostics**, **Send test error** (checks the error pipeline).
+- ⏳ Debug menu extras: environment switcher, feature-flag overrides, native test crash.
+- ⏳ **PostHog session replay** (inputs masked) and a global handler for uncaught errors (today only explicit `captureException` calls are reported).
+- ⏳ **Readable stack traces:** `chainsaw ship` uploading source maps and native symbols (Phase 6).
+- ✅ **Dev tools:** React Native DevTools (Expo), browser devtools for web. ⏳ Tauri web inspector (Phase 4).
 
-### Admin dashboard
+### Admin dashboard ⏳ (Phase 5)
 
-- Look up a user by email or ID → see profile, sessions, recent errors, a link to their PostHog person page and replays.
+- Look up a user by email or ID → profile, sessions, recent errors, PostHog person and replays.
 - Look up an error code / `requestId`.
-- **Impersonate user** (Better Auth admin plugin): see the app exactly as that user sees it. Every impersonation is recorded in an audit log.
-- Ban/unban, revoke sessions, resend verification email.
+- Impersonate a user (the API side exists and is audited), ban/unban, revoke sessions.
 
-### Feature flags and kill switches
+### Feature flags and kill switches ⏳
 
 Gate risky features behind PostHog feature flags. A flag can turn off a broken feature in seconds, which beats waiting for app store review.
 
@@ -77,10 +75,10 @@ Gate risky features behind PostHog feature flags. A flag can turn off a broken f
 
 | Layer | Tool | Runs |
 | --- | --- | --- |
-| Unit | Vitest | Every `chainsaw ship` (and locally while working) |
-| API integration | Vitest + Supertest + real Postgres (Docker) | Every `chainsaw ship` |
-| Web / admin E2E | Playwright | Every `chainsaw ship`; a smoke subset against staging |
-| Mobile E2E | Maestro (critical flows: sign up, sign in, core action, delete account) | Every `chainsaw ship` |
+| Unit | Vitest | `pnpm check` and every `chainsaw ship` |
+| API integration | Vitest + Supertest + real Postgres (Testcontainers; needs Docker) | `pnpm check` and every `chainsaw ship` |
+| Web / admin E2E | Playwright (`apps/app/e2e`) | ✅ manual: `pnpm --filter @chainsaw/app test:e2e` with the stack running. ⏳ in `chainsaw ship` (Phase 6b) |
+| Mobile E2E | Maestro (`apps/app/.maestro`) | ⏳ written, not yet run; in `chainsaw ship` in Phase 6b |
 
 ## Known gotchas
 
@@ -90,6 +88,11 @@ _Add entries here as they're found: symptom → cause → fix._
 - **New auth plugin, but no table/column for it** → Better Auth's tables are generated → `pnpm --filter @chainsaw/api auth:schema`, then `pnpm --filter @chainsaw/db db:generate` and commit the migration.
 - **Tests fail with "Could not find a working container runtime strategy"** → integration tests start Postgres with Testcontainers → start Docker.
 - **`ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX` (e.g. "parameter property is not supported in strip-only mode") when Expo loads `app.config.ts`** → Expo, like Node 22.6+, strips TypeScript types instead of compiling, so syntax that generates code (parameter properties, enums, namespaces) fails → `erasableSyntaxOnly` is on in every tsconfig so `tsc` catches it first; write fields out explicitly.
+- **Sign-in codes rate-limited for everyone at once / not at all** → Better Auth only enables rate limiting when `NODE_ENV=production`, and needs a header with the real client IP → we set `AUTH_RATE_LIMIT` (on outside development) and `CLIENT_IP_HEADER` (`cf-connecting-ip` behind Cloudflare) explicitly.
+- **"Delete account" fails with SESSION_EXPIRED** → Better Auth refuses deletion with sessions older than a day → the app confirms deletion with a fresh emailed code first.
+- **`pnpm setup` edits your shell profile instead of setting up the repo** → `setup` is a built-in pnpm command → ours is `pnpm bootstrap`. Don't name root scripts after pnpm commands (`setup`, `init`, `install`, `link`, …).
+- **Two React versions / "Incompatible React versions" in email rendering** → pnpm auto-installs the latest React for packages that list it as a peer (e.g. server-side auth plugins) → React is pinned in the pnpm `catalog`, declared at the root and forced with `overrides` in `pnpm-workspace.yaml`; bump it only together with the Expo SDK.
+- **Turborepo replays a stale "pass"** → task hashes must include dependencies and root configs → `transit` dependsOn and `globalDependencies` in `turbo.json`; keep new root config files in that list.
 - **A tool fails at runtime after `pnpm install` (e.g. tsx/esbuild "binary not found")** → pnpm blocks dependency install scripts by default → add the package to `onlyBuiltDependencies` in `pnpm-workspace.yaml` (only after checking what its script does).
 - **typescript-eslint errors after a TypeScript upgrade** → typescript-eslint supports TypeScript `<6.1` (as of Dec 2026); TypeScript 7 is the new native compiler → keep `typescript` pinned to `~6.0` until typescript-eslint supports 7.
 - **`docker compose pull` fails with `429 Too Many Requests`** → anonymous Docker Hub rate limit (common on shared IPs) → `docker login`, or pull via a mirror (e.g. `mirror.gcr.io/library/postgres:18-alpine`) and retag.

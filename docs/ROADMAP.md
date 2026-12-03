@@ -20,7 +20,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [x] `packages/emails` (React Email) + nodemailer sender (Mailpit in dev, SES v2 in staging/production); staging allowlist; SNS bounce/complaint webhook with AWS signature checks
 - [x] pg-boss worker entrypoint (`pnpm --filter @chainsaw/api dev:worker`), retries with backoff
 - [x] Account deletion (Better Auth `delete-user`; sessions and accounts cascade)
-- [x] Integration tests against real Postgres (Testcontainers): 43 tests across packages
+- [x] Integration tests against real Postgres (Testcontainers)
 - [ ] Sign in with Apple client-secret rotation (the secret is a JWT that expires; generate it from the `.p8` key)
 - [ ] OpenAPI document generated from the shared Zod schemas
 
@@ -74,7 +74,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] Production rollouts: `kamal rollback` (API, web, admin), OTA channel remap (xprem), iOS phased release, Play staged rollout, desktop feed publish/revert; automatic halt/rollback
 - [ ] Manual controls: pause, rollback
 - [ ] `chainsaw ship` check that blocks untagged destructive migrations; approval step for tagged ones
-- [ ] Non-production email recipient allowlist
+- [x] Non-production email recipient allowlist (`EMAIL_ALLOWLIST`, built in Phase 2)
 
 ## Phase 7: Agent-driven provisioning ([PROVISIONING.md](PROVISIONING.md), [ADR 0012](decisions/0012-agent-driven-provisioning.md))
 _Build alongside phases 2–6: each phase's infrastructure becomes a provisioning step as soon as it exists._
@@ -85,6 +85,20 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [ ] Human-step handling: exact instructions + drafted answers (privacy labels, data safety, content rating) + check through the API + resume
 - [ ] Mint scoped credentials and sync to the server/local machine; post-setup "rotate these bootstrap keys" report
 - [ ] Dry-run against a throwaway test app end to end
+
+## Audit follow-ups (December 2026 audit; the urgent fixes are done)
+- [x] Auth rate limiting per real client IP, hashed codes, re-verified account deletion, deletion cleanup, admin audit log, log redaction, CSRF origin check, env hardening
+- [x] Turborepo cache correctness, per-app local Docker, `pnpm bootstrap` / `pnpm dev`, route pattern + feature recipe, react-hooks lint, pnpm catalog
+- [ ] Delete the user's PostHog person on account deletion (needs a PostHog personal API key) and a retention job for `email_log`
+- [ ] App: PostHog session replay (masked) and a global uncaught-error handler
+- [ ] Faster tests: one Postgres container per run (Vitest globalSetup) with a cloned template database per file
+- [ ] Production entrypoint for the API image: bundle (tsdown/esbuild) vs tsx at runtime (decide before Phase 6)
+- [ ] One typed contract for routes + client (ts-rest or oRPC) instead of hand-written api-client methods; also gives the OpenAPI document
+- [ ] Job registry for the worker (`defineJob(name, schema, handler)`) once there's a second job type
+- [ ] `chainsaw.config.ts` `targets` list so web-only or mobile-only apps don't need desktop/store fields
+- [ ] Playwright `webServer` config so e2e starts the API, worker and web build itself
+- [ ] Align `apps/app` tsconfig strictness with the rest (`exactOptionalPropertyTypes` etc.) once Expo's types allow it
+- [ ] `chainsaw ship`: read the shipping branch from config / `origin/HEAD` instead of assuming `main`; test on Windows/WSL
 
 ## Optional modules (add when an app needs them)
 - Push notifications (expo-notifications device tokens + our backend sending directly to APNs/FCM; no Expo push service)

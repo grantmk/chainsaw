@@ -1,6 +1,6 @@
 # 0006. Analytics + error/crash tracking: PostHog
 
-- **Status:** Accepted (analytics and errors: PostHog only, re-check native crash coverage after the first release; region set per app in `chainsaw.config.ts`; source maps and symbols are uploaded by `chainsaw ship`, not CI, per [0017](0017-local-dev-and-builds-public-staging-prod.md))
+- **Status:** Accepted (analytics and errors: PostHog only, re-check native crash coverage after the first release; region set per app in `chainsaw.config.ts`; the app's web build uses `posthog-react-native` too (one SDK for every app platform) rather than `posthog-js`; source maps and symbols are uploaded by `chainsaw ship`, not CI, per [0017](0017-local-dev-and-builds-public-staging-prod.md))
 - **Date:** 2026-11-30
 
 ## Context

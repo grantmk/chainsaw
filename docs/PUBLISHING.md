@@ -124,4 +124,4 @@ Releases flow through the pipeline in [ENVIRONMENTS.md](ENVIRONMENTS.md): `chain
 
 ## Backwards compatibility rule
 
-Mobile and desktop users update slowly, so **the API must keep serving the oldest supported app version.** The API reads an `x-app-version` header and can return `426 Upgrade Required` below a minimum version. The client handles that by showing a "please update" screen. Store builds link to their store page; direct desktop builds start the in-app updater.
+Mobile and desktop users update slowly, so **the API must keep serving the oldest supported app version.** The API reads an `x-app-version` header and can return `426 Upgrade Required` below a minimum version. The client handles that by showing a "please update" screen (built). ⏳ Planned: store builds link to their store page; direct desktop builds start the in-app updater.

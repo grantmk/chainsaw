@@ -11,16 +11,16 @@ Each new app starts as a copy of chainsaw. The repo handles the parts every app 
 ## Quick start
 
 ```sh
-nvm use                 # Node from .nvmrc
+nvm use                 # Node from .nvmrc (minimum 22.13)
 corepack enable         # pnpm version from package.json
 pnpm install
-cp .env.example .env
-pnpm services:up        # Postgres + Mailpit in Docker (Mailpit UI: http://localhost:8025)
-pnpm --filter @chainsaw/db db:migrate && pnpm --filter @chainsaw/db db:seed   # with .env loaded
-pnpm --filter @chainsaw/api dev          # API on http://localhost:3000 (try /health)
-pnpm --filter @chainsaw/api dev:worker   # background jobs (sends email to Mailpit)
+pnpm bootstrap          # .env (fresh secret), Postgres + Mailpit in Docker, migrate, seed
+pnpm dev                # API http://localhost:3000, worker, Expo (press w for web)
+                        # Sign in as admin@example.com; the code arrives in Mailpit: http://localhost:8025
 pnpm check              # lint, typecheck, test (Turborepo; tests need Docker running)
 pnpm chainsaw ship      # from a clean, pushed main: re-runs every check in a clean worktree
+
+pnpm db:reset && pnpm db:seed   # start the local database over
 ```
 
 ## The stack in one breath

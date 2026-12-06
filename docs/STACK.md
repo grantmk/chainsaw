@@ -67,7 +67,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 
 | Concern | Choice |
 | --- | --- |
-| Lint / format | ESLint (flat config) + Prettier |
+| Lint / format | ESLint (flat config in `eslint.config.ts`, typescript-eslint `strictTypeChecked`: no `any`, written or leaking from a library) + Prettier |
 | Unit / integration tests | Vitest |
 | Web / admin E2E | Playwright |
 | Mobile E2E | Maestro |

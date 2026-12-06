@@ -20,7 +20,10 @@ export default function SignIn() {
       type: "sign-in",
     });
     setBusy(false);
-    if (e) return setError(e.message ?? "Couldn't send the code.");
+    if (e) {
+      setError(e.message ?? "Couldn't send the code.");
+      return;
+    }
     telemetry.capture("sign_in_code_requested", {});
     setStep("code");
   }
@@ -33,7 +36,10 @@ export default function SignIn() {
       otp: code.trim(),
     });
     setBusy(false);
-    if (e) return setError(e.message ?? "That code didn't work.");
+    if (e) {
+      setError(e.message ?? "That code didn't work.");
+      return;
+    }
     telemetry.capture("signed_in", { method: "email_otp" });
   }
 
@@ -86,7 +92,9 @@ export default function SignIn() {
           <Button
             label="Use a different email"
             variant="secondary"
-            onPress={() => setStep("email")}
+            onPress={() => {
+              setStep("email");
+            }}
           />
         </>
       )}

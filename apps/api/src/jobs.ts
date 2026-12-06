@@ -8,7 +8,9 @@ export const QUEUES = {
 
 export async function createBoss(databaseUrl: string, logger: Logger): Promise<PgBoss> {
   const boss = new PgBoss({ connectionString: databaseUrl, schema: "pgboss" });
-  boss.on("error", (err) => logger.error({ err }, "pg-boss error"));
+  boss.on("error", (err) => {
+    logger.error({ err }, "pg-boss error");
+  });
   await boss.start();
   // Email jobs carry one-time codes, so don't keep finished jobs around for long.
   await boss.createQueue(QUEUES.email, { deleteAfterSeconds: 60 * 60 });

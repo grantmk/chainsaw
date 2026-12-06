@@ -20,7 +20,10 @@ export function awsSnsVerifier(): SnsVerifier {
   return {
     verify: (message) =>
       new Promise((resolve, reject) => {
-        validator.validate(message, (err) => (err ? reject(err) : resolve()));
+        validator.validate(message, (err) => {
+          if (err) reject(err);
+          else resolve();
+        });
       }),
   };
 }
@@ -57,7 +60,11 @@ export function sesWebhookRouter(deps: {
   confirmSubscription?: (url: string) => Promise<void>;
 }): Router {
   const router = Router();
-  const confirm = deps.confirmSubscription ?? (async (url: string) => void (await fetch(url)));
+  const confirm =
+    deps.confirmSubscription ??
+    (async (url: string) => {
+      await fetch(url);
+    });
 
   // SNS posts JSON with Content-Type text/plain.
   router.post("/", express.text({ type: "*/*", limit: "256kb" }), async (req, res) => {

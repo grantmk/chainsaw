@@ -19,5 +19,10 @@ export async function startTestDatabase(): Promise<TestDatabase> {
   ).start();
   const url = container.getConnectionUri();
   await runMigrations(url);
-  return { url, stop: async () => void (await container.stop()) };
+  return {
+    url,
+    stop: async () => {
+      await container.stop();
+    },
+  };
 }

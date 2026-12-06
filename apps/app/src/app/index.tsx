@@ -16,7 +16,9 @@ export default function Home() {
         testID="open-settings"
         label="Settings"
         variant="secondary"
-        onPress={() => router.push("/settings")}
+        onPress={() => {
+          router.push("/settings");
+        }}
       />
     </Screen>
   );

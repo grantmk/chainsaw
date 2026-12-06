@@ -9,6 +9,10 @@ export const api = createApiClient({
   appVersion: config.appVersion,
   channel: config.channel,
   headers: authHeaders,
-  onRequest: (r) => useDebugStore.getState().record(r),
-  onUpgradeRequired: () => useUpgradeStore.getState().markRequired(),
+  onRequest: (r) => {
+    useDebugStore.getState().record(r);
+  },
+  onUpgradeRequired: () => {
+    useUpgradeStore.getState().markRequired();
+  },
 });

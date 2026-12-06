@@ -34,7 +34,7 @@ export interface AuthDeps {
   /** Deep-link scheme of the native app, trusted for OAuth callbacks (e.g. "myapp"). */
   appScheme: string;
   /** Queues the one-time-code email; called by Better Auth. */
-  sendOtpEmail(input: { email: string; otp: string; purpose: OtpPurpose }): Promise<void>;
+  sendOtpEmail: (input: { email: string; otp: string; purpose: OtpPurpose }) => Promise<void>;
 }
 
 export function authPlugins(sendOtpEmail: AuthDeps["sendOtpEmail"]) {

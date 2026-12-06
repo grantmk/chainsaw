@@ -50,7 +50,11 @@ const server = app.listen(env.PORT, () => {
 async function shutdown(signal: string): Promise<void> {
   logger.info({ signal }, "shutting down");
   // Stop accepting connections and wait for in-flight requests (Kamal waits before killing us).
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await new Promise<void>((resolve) =>
+    server.close(() => {
+      resolve();
+    }),
+  );
   await boss.stop({ graceful: true });
   await database.close();
   await telemetry.shutdown();

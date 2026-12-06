@@ -13,8 +13,9 @@ export const useDebugStore = create<{
   record(r: Omit<RecentRequest, "at">): void;
 }>((set) => ({
   requests: [],
-  record: (r) =>
+  record: (r) => {
     set((s) => ({
       requests: [{ ...r, at: new Date().toISOString() }, ...s.requests].slice(0, 20),
-    })),
+    }));
+  },
 }));

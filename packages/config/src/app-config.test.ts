@@ -11,6 +11,6 @@ describe("chainsaw.config.ts", () => {
 describe("defineConfig", () => {
   it("lists every problem in one error", () => {
     const bad = { ...appConfig, slug: "Not Kebab", posthogRegion: "asia" } as unknown as AppConfig;
-    expect(() => defineConfig(bad)).toThrowError(/slug[\s\S]*posthogRegion/);
+    expect(() => defineConfig(bad)).toThrow(/slug[\s\S]*posthogRegion/);
   });
 });

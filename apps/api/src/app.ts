@@ -16,6 +16,7 @@ import { requireMinAppVersion } from "./app-version.ts";
 import { requireTrustedOrigin } from "./origin-check.ts";
 import { requestContextMiddleware } from "./request-context.ts";
 import { meRouter } from "./routes/me.ts";
+import { sessionUser } from "./session-user.ts";
 import { sesWebhookRouter, type SnsVerifier } from "./webhooks/ses.ts";
 
 export interface AppDeps {
@@ -52,8 +53,8 @@ export function createApp(deps: AppDeps): Express {
       autoLogging: { ignore: (req) => req.url === "/health" },
       // Adds userId to the request's completion log line once requireSession has identified the user.
       customProps: (_req, res) => {
-        const userId = (res as unknown as { locals?: { userId?: unknown } }).locals?.userId;
-        return typeof userId === "string" ? { userId } : {};
+        const userId = sessionUser(res)?.id;
+        return userId ? { userId } : {};
       },
     }),
   );

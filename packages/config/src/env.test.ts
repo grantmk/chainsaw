@@ -48,7 +48,7 @@ describe("parseEnv", () => {
   it("requires PostHog and forbids Mailpit outside development", () => {
     expect(() =>
       parseEnv({ ...base, APP_ENV: "production", SMTP_URL: "smtp://localhost:1025" }),
-    ).toThrowError(/POSTHOG_KEY[\s\S]*SMTP_URL|SMTP_URL[\s\S]*POSTHOG_KEY/);
+    ).toThrow(/POSTHOG_KEY[\s\S]*SMTP_URL|SMTP_URL[\s\S]*POSTHOG_KEY/);
   });
 
   it("accepts a valid production env", () => {
@@ -62,7 +62,7 @@ describe("parseEnv", () => {
   });
 
   it("requires an email allowlist in staging", () => {
-    expect(() => parseEnv({ ...production, APP_ENV: "staging" })).toThrowError(/EMAIL_ALLOWLIST/);
+    expect(() => parseEnv({ ...production, APP_ENV: "staging" })).toThrow(/EMAIL_ALLOWLIST/);
     expect(
       parseEnv({ ...production, APP_ENV: "staging", EMAIL_ALLOWLIST: "@example.com" })
         .EMAIL_ALLOWLIST,
@@ -70,27 +70,21 @@ describe("parseEnv", () => {
   });
 
   it("requires social provider id and secret together", () => {
-    expect(() => parseEnv({ ...base, GOOGLE_CLIENT_ID: "id" })).toThrowError(
-      /GOOGLE_CLIENT_SECRET/,
-    );
+    expect(() => parseEnv({ ...base, GOOGLE_CLIENT_ID: "id" })).toThrow(/GOOGLE_CLIENT_SECRET/);
   });
 
   it("rejects the .env.example placeholder secret", () => {
     expect(() =>
       parseEnv({ ...base, BETTER_AUTH_SECRET: "change-me-to-32-plus-random-characters" }),
-    ).toThrowError(/BETTER_AUTH_SECRET/);
+    ).toThrow(/BETTER_AUTH_SECRET/);
   });
 
   it("requires https, bare origins and bounce handling outside development", () => {
-    expect(() => parseEnv({ ...production, API_URL: "http://api.example.com" })).toThrowError(
-      /API_URL/,
-    );
-    expect(() => parseEnv({ ...base, WEB_ORIGINS: "https://app.example.com/" })).toThrowError(
+    expect(() => parseEnv({ ...production, API_URL: "http://api.example.com" })).toThrow(/API_URL/);
+    expect(() => parseEnv({ ...base, WEB_ORIGINS: "https://app.example.com/" })).toThrow(
       /WEB_ORIGINS/,
     );
-    expect(() => parseEnv({ ...production, SES_SNS_TOPIC_ARN: "" })).toThrowError(
-      /SES_SNS_TOPIC_ARN/,
-    );
+    expect(() => parseEnv({ ...production, SES_SNS_TOPIC_ARN: "" })).toThrow(/SES_SNS_TOPIC_ARN/);
   });
 
   it("defaults the client IP header per environment", () => {

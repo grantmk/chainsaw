@@ -29,7 +29,7 @@ export default function Debug() {
           .filter(([k]) => k !== "recentRequests")
           .map(([k, v]) => (
             <Body key={k}>
-              {k}: {String(v)}
+              {k}: {typeof v === "string" ? v : JSON.stringify(v)}
             </Body>
           ))}
         <Body muted>Recent requests</Body>
@@ -46,11 +46,11 @@ export default function Debug() {
         <Button
           label="Send test error"
           variant="secondary"
-          onPress={() =>
+          onPress={() => {
             telemetry.captureException(new Error("Test error from the debug menu"), {
               source: "debug_menu",
-            })
-          }
+            });
+          }}
         />
       </ScrollView>
     </Screen>

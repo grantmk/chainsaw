@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler } from "express";
 
 /**
  * Per-request context available anywhere in the call chain, including inside libraries that don't
@@ -11,8 +11,13 @@ interface RequestContext {
 
 const storage = new AsyncLocalStorage<RequestContext>();
 
+/** pino-http's `req.id` (always a string here: we generate it, app.ts). */
+export function requestIdOf(req: Request): string {
+  return typeof req.id === "string" ? req.id : JSON.stringify(req.id);
+}
+
 export const requestContextMiddleware: RequestHandler = (req, _res, next) => {
-  storage.run({ requestId: String(req.id) }, next);
+  storage.run({ requestId: requestIdOf(req) }, next);
 };
 
 export function currentRequestId(): string | undefined {

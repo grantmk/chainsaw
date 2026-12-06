@@ -36,12 +36,19 @@ export function createClientTelemetry(options: {
     distribution_channel: options.context.channel,
     platform: Platform.OS,
   };
-  posthog.register(base);
+  void posthog.register(base);
   return {
-    identify: (userId) => posthog.identify(userId),
-    reset: () => posthog.reset(),
-    capture: (event, properties) => posthog.capture(event, { ...properties }),
-    captureException: (error, context = {}) =>
-      posthog.captureException(error, { ...base, ...context }),
+    identify: (userId) => {
+      posthog.identify(userId);
+    },
+    reset: () => {
+      posthog.reset();
+    },
+    capture: (event, properties) => {
+      posthog.capture(event, { ...properties });
+    },
+    captureException: (error, context = {}) => {
+      posthog.captureException(error, { ...base, ...context });
+    },
   };
 }

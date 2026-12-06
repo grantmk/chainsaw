@@ -11,12 +11,24 @@ import { telemetry } from "@/lib/telemetry.ts";
 
 function confirm(title: string, message: string): Promise<boolean> {
   if (Platform.OS === "web") return Promise.resolve(window.confirm(`${title}\n\n${message}`));
-  return new Promise((resolve) =>
+  return new Promise((resolve) => {
     Alert.alert(title, message, [
-      { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
-      { text: "Continue", style: "destructive", onPress: () => resolve(true) },
-    ]),
-  );
+      {
+        text: "Cancel",
+        style: "cancel",
+        onPress: () => {
+          resolve(false);
+        },
+      },
+      {
+        text: "Continue",
+        style: "destructive",
+        onPress: () => {
+          resolve(true);
+        },
+      },
+    ]);
+  });
 }
 
 export default function Settings() {
@@ -48,7 +60,10 @@ export default function Settings() {
     setError(null);
     const { error: e } = await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
     setBusy(false);
-    if (e) return setError(userMessage(e));
+    if (e) {
+      setError(userMessage(e));
+      return;
+    }
     setDeleteStep("code");
   }
 
@@ -58,11 +73,15 @@ export default function Settings() {
     const verified = await authClient.signIn.emailOtp({ email, otp: code.trim() });
     if (verified.error) {
       setBusy(false);
-      return setError(userMessage(verified.error));
+      setError(userMessage(verified.error));
+      return;
     }
     const { error: e } = await authClient.deleteUser();
     setBusy(false);
-    if (e) return setError(userMessage(e));
+    if (e) {
+      setError(userMessage(e));
+      return;
+    }
     telemetry.capture("account_deleted", {});
     telemetry.reset();
     queryClient.clear();
@@ -115,7 +134,13 @@ export default function Settings() {
             disabled={code.trim().length !== 6}
             onPress={() => void confirmDelete()}
           />
-          <Button label="Cancel" variant="secondary" onPress={() => setDeleteStep("idle")} />
+          <Button
+            label="Cancel"
+            variant="secondary"
+            onPress={() => {
+              setDeleteStep("idle");
+            }}
+          />
         </>
       )}
       {error ? <ErrorText>{error}</ErrorText> : null}

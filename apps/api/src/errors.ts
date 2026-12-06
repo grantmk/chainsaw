@@ -2,6 +2,8 @@ import type { ErrorRequestHandler, RequestHandler } from "express";
 import { z, ZodError } from "zod";
 import type { ErrorCode, ErrorResponse } from "@chainsaw/shared";
 import type { ServerTelemetry } from "@chainsaw/telemetry/server";
+import { requestIdOf } from "./request-context.ts";
+import { sessionUser } from "./session-user.ts";
 
 /** Throw this from handlers for expected errors (4xx). Anything else becomes a 500. */
 export class HttpError extends Error {
@@ -28,7 +30,7 @@ export const notFoundHandler: RequestHandler = (req, _res, next) => {
  */
 export function errorHandler(telemetry: ServerTelemetry): ErrorRequestHandler {
   return (err: unknown, req, res, _next) => {
-    const requestId = String(req.id);
+    const requestId = requestIdOf(req);
     let status = 500;
     let code: ErrorCode = "internal_error";
     let message = "Something went wrong. Quote the request ID if you contact support.";
@@ -40,7 +42,7 @@ export function errorHandler(telemetry: ServerTelemetry): ErrorRequestHandler {
       status = 400;
       code = "validation_failed";
       message = "Some fields are invalid.";
-      fields = z.flattenError(err).fieldErrors as Record<string, string[]>;
+      fields = z.flattenError(err).fieldErrors;
     } else if (isClientHttpError(err)) {
       // Body-parser and other http-errors (bad JSON, too large, bad charset): the client's fault.
       status = err.status;
@@ -53,11 +55,12 @@ export function errorHandler(telemetry: ServerTelemetry): ErrorRequestHandler {
 
     if (status >= 500) {
       req.log.error({ err }, "unhandled error");
+      const userId = sessionUser(res)?.id;
       telemetry.captureException(err, {
         requestId,
         path: req.path,
         method: req.method,
-        ...(typeof res.locals.userId === "string" ? { userId: res.locals.userId } : {}),
+        ...(userId ? { userId } : {}),
       });
     }
 

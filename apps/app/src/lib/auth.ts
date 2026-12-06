@@ -22,7 +22,7 @@ export const authClient = createAuthClient({
       const requestId = globalThis.crypto.randomUUID();
       ctx.headers.set("x-request-id", requestId);
       const path = new URL(String(ctx.url)).pathname;
-      useDebugStore.getState().record({ requestId, method: ctx.method ?? "GET", path });
+      useDebugStore.getState().record({ requestId, method: ctx.method, path });
       return ctx;
     },
     onError: (ctx) => {

@@ -47,6 +47,10 @@ Rule: `telemetry.identify(userId)` after sign-in and `telemetry.reset()` on sign
 - ⏳ **Readable stack traces:** `chainsaw ship` uploading source maps and native symbols (Phase 6).
 - ✅ **Dev tools:** React Native DevTools (Expo), browser devtools for web. ⏳ Tauri web inspector (Phase 4).
 
+### The Assistant's terminals
+
+- ✅ Every tab is a tmux session on the Assistant's own server: `tmux -L chainsaw ls` lists them, and **Copy attach command** joins one from your own terminal (same folder). They keep running after the browser or the Assistant closes; **End session** stops one.
+
 ### Admin dashboard ⏳ (Phase 5)
 
 - Look up a user by email or ID → profile, sessions, recent errors, PostHog person and replays.
@@ -99,4 +103,7 @@ _Add entries here as they're found: symptom → cause → fix._
 - **typescript-eslint errors after a TypeScript upgrade** → typescript-eslint supports TypeScript `<6.1` (as of Dec 2026); TypeScript 7 is the new native compiler → keep `typescript` pinned to `~6.0` until typescript-eslint supports 7.
 - **`docker compose pull` fails with `429 Too Many Requests`** → anonymous Docker Hub rate limit (common on shared IPs) → `docker login`, or pull via a mirror (e.g. `mirror.gcr.io/library/postgres:18-alpine`) and retag.
 - **A value typed in `res.locals` is `any` everywhere you read it** → Express types `res.locals` as `Record<string, any>` intersected with your declarations, so a declared property still reads as `any` → keep per-request values in a typed store (`apps/api/src/session-user.ts` uses a `WeakMap` keyed by the response); the type-aware lint rules (`no-unsafe-*`) flag any new leak.
+- **`pnpm install` fails building `node-pty`** → it's a native module (the Assistant's terminals) and compiles on install → install a C++ toolchain and Python: Xcode Command Line Tools on macOS (`xcode-select --install`), `build-essential python3` on Debian/Ubuntu/WSL.
+- **The Assistant says "Open the Assistant with the link printed in your terminal"** → each launch makes a new token, exchanged for a cookie by the printed link → open the link from the latest `pnpm assistant` output (an old tab or bookmark won't work).
+- **Parsing `tmux` output splits wrong / labels look like `bash_Idea`** → tmux prints control characters (tabs included) as `_` in formats → separate fields with a printable character and put free text last (`apps/assistant/server/terminals/tmux.ts`).
 - **Postgres 18 container loses data / won't start with an old volume** → the 18+ image stores data under `/var/lib/postgresql/<major>/docker` → mount the volume at `/var/lib/postgresql` (as `infra/docker-compose.yml` does), not `/var/lib/postgresql/data`.

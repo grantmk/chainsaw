@@ -4,11 +4,11 @@ A reusable starter repo for building an app, debugging it, and shipping it throu
 
 Each new app starts as a copy of chainsaw. The repo handles the parts every app repeats (auth, email, analytics, crash reporting, admin, tests and builds, store submission), so the work goes into what makes the app different.
 
-**Starting a new app:** copy the repo, open it with your coding agent and run `/chainsaw-kickoff`. It grills the idea, writes the spec and ADRs, sets the app's identity, installs the agent skills and gets everything running.
+**Starting a new app:** copy the repo, `pnpm install`, then `pnpm assistant`. The **Assistant** opens in your browser and walks you from app name and destinations to a shipped app, handing the thinking work to your coding agent in a terminal beside it (tmux keeps those terminals running). Prefer your agent alone? Run `/chainsaw-kickoff` in it instead. On Windows, use WSL2.
 
 **The core idea:** you give an AI agent high-privilege API keys for every service, and it **sets up everything an API allows**: Cloudflare, the server, SES, GitHub, PostHog, Infisical, App Store Connect, Google Play, Microsoft Partner Center. Where no API exists (accounts, legal and payment details, a few store forms), it prepares everything, tells you exactly what to do, checks the result, and carries on. See [docs/PROVISIONING.md](docs/PROVISIONING.md).
 
-> **Status:** Phases 1–3 done: monorepo, `chainsaw ship` checks, backend core (API, auth, email, jobs, database) and the Expo app (verified on web; iOS/Android not yet run). See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** Phases 1–3 done: monorepo, `chainsaw ship` checks, backend core (API, auth, email, jobs, database) and the Expo app (verified on web; iOS/Android not yet run). The Assistant has its Details and Idea steps and terminals; the other seven steps are next. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Quick start
 
@@ -16,6 +16,7 @@ Each new app starts as a copy of chainsaw. The repo handles the parts every app 
 nvm use                 # Node from .nvmrc (minimum 22.13)
 corepack enable         # pnpm version from package.json
 pnpm install
+pnpm assistant          # the Assistant: step-by-step setup in your browser (needs tmux for lasting terminals)
 pnpm bootstrap          # .env (fresh secret), Postgres + Mailpit in Docker, migrate, seed
 pnpm dev                # API http://localhost:3000, worker, Expo (press w for web)
                         # Sign in as admin@example.com; the code arrives in Mailpit: http://localhost:8025
@@ -41,6 +42,7 @@ Full detail: **[docs/STACK.md](docs/STACK.md)**
 | Doc | What it answers |
 | --- | --- |
 | [docs/STACK.md](docs/STACK.md) | What each layer uses, and the status of each choice. **Start here.** |
+| [GLOSSARY.md](GLOSSARY.md) | The words chainsaw uses (Assistant, destination vs channel, check, hand-off…) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the pieces connect, the repo layout, environments, and how to start a new app from chainsaw |
 | [docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md) | Development, staging, production, and how changes promote automatically between them |
 | [docs/PROVISIONING.md](docs/PROVISIONING.md) | What the agent automates per service, which keys it needs, what stays human, and the security guardrails |

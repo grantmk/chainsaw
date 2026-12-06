@@ -75,6 +75,7 @@ See [DEBUGGING.md](DEBUGGING.md) for how this trace is used.
 ```
 chainsaw/
 ├── apps/
+│   ├── assistant/      # The Assistant: local web GUI from new app to shipped (server/, src/, shared/); never deployed
 │   ├── app/            # Expo app → iOS, Android, Web (one codebase)
 │   ├── desktop/        # Tauri 2 shell; bundles apps/app's web export → macOS, Windows (store + direct overlay configs)
 │   ├── api/            # Express API (src/server.ts) + job worker (src/worker.ts): same code, two entrypoints
@@ -88,7 +89,7 @@ chainsaw/
 │   ├── telemetry/      # Wrapper around PostHog: server (posthog-node) and app (posthog-react-native), typed events
 │   ├── ui/             # (later) shared design tokens / NativeWind preset
 │   ├── agent-skills/   # chainsaw's own agent skills (kickoff, feature, trace); see docs/SKILLS.md
-│   └── config/         # @chainsaw/config: chainsaw.config.ts schema + env schema (Zod); shared tsconfig/eslint live at the repo root
+│   └── config/         # @chainsaw/config: chainsaw.config.ts schema, identity derivation + placeholder checks (browser-safe at @chainsaw/config/app), env schema (Zod); shared tsconfig/eslint live at the repo root
 ├── infra/
 │   ├── docker-compose.yml        # Development on your machine: Postgres + Mailpit (+ optional cloudflared tunnel)
 │   ├── kamal/                    # config/deploy.yml + deploy.staging.yml / deploy.production.yml, hooks (pre-deploy migrations), secrets via Infisical
@@ -98,7 +99,7 @@ chainsaw/
 ├── chainsaw.config.ts  # App identity: name, slug, bundle IDs, domains, colours
 ├── promotion.config.ts # Promotion policy: pause switch, rollout steps, health thresholds, approvals
 ├── docs/               # You are here (adr/ = decisions, agents/ = config read by agent skills)
-├── GLOSSARY.md         # The app's vocabulary (created at kickoff by /domain-modeling)
+├── GLOSSARY.md         # The vocabulary: chainsaw's terms (Assistant, destination, channel…) plus the app's, added at kickoff
 └── CLAUDE.md           # Rules for AI agents working in this repo
 ```
 
@@ -111,6 +112,7 @@ Each environment has **one Postgres database** holding users, app data and any a
 - `apps/*` may import from `packages/*`. Never import one app from another.
   - Exception: `apps/desktop` consumes the *build output* of `apps/app`, not its source.
 - `packages/shared` depends on nothing internal. Everything else may depend on it.
+- `apps/assistant` runs only on the development machine. Its server is the one place outside `tools/chainsaw` that writes repo files (`chainsaw.config.ts`, `.chainsaw/assistant.json`) and starts shells. Its request/response shapes live in `apps/assistant/shared/api.ts`, not `packages/shared`, because they're internal to it ([ADR 0027](adr/0027-assistant-local-setup-gui.md)).
 - Only `apps/api` (and its scripts) imports `packages/db`. Clients reach data through the API, never through the database directly. This includes the admin dashboard.
 
 ## App identity: one config file
@@ -124,6 +126,10 @@ import { defineConfig } from "@chainsaw/config";
 
 export default defineConfig({
   name: "My App",
+  description: "One line about what the app does.",
+  // ios | android | macAppStore | macDirect | microsoftStore | windowsDirect | web
+  // (the marketing site and admin dashboard are always included)
+  destinations: ["ios", "android", "macAppStore", "macDirect", "microsoftStore", "windowsDirect", "web"],
   slug: "my-app",
   scheme: "myapp",
   bundleId: "com.example.myapp",
@@ -145,15 +151,17 @@ export default defineConfig({
 });
 ```
 
+The Assistant's Details step edits the identity fields in place (comments and the rest of the file are kept), and the schema enforces the store rules: name at most 30 characters when any store is a destination, description at most 80. `destinations` is recorded but not yet acted on: ⏳ tooling will skip what isn't a destination.
+
 The API, the Expo `app.config.ts` (names, bundle IDs, scheme, colours) and the app's theme read from it today; ⏳ the Tauri config (Phase 4) and the WordPress site config (Phase 5) will too. `chainsaw ship` refuses to ship while it still holds the template's example values.
 
 **Keep the `@chainsaw/*` package names** in apps built from chainsaw: they're internal, and keeping them makes merging later chainsaw improvements (`git merge upstream/main`) painless.
 
 ## Starting a new app from chainsaw
 
-1. Create the new repo from chainsaw (GitHub template, or clone and re-point `origin`), then run `/chainsaw-kickoff` in your coding agent. It walks the steps below.
+1. Create the new repo from chainsaw (GitHub template, or clone and re-point `origin`), `pnpm install`, then `pnpm assistant`. The **Assistant** walks the steps below in the browser and hands the thinking work (the idea, the spec, provisioning) to your coding agent in a terminal next to it. Without the Assistant, `/chainsaw-kickoff` in your coding agent covers the same ground. On Windows, all of this runs inside WSL2 ([ADR 0028](adr/0028-assistant-terminals-tmux-wsl.md)).
 2. Keep chainsaw as a git remote named `upstream`, so later improvements can be merged with `git fetch upstream && git merge upstream/main`.
-3. Edit `chainsaw.config.ts` (name, slug, IDs, domains, PostHog region). ⏳ A guided `chainsaw init` is planned.
+3. Fill in the Assistant's **Details** step (name, description, destinations, organisation, domain), which writes `chainsaw.config.ts`. Edit the file directly for the rest (PostHog region, brand colours, servers) until those steps exist. ⏳ `npm create chainsaw@latest` will replace step 1.
 4. Have the agent run `pnpm chainsaw provision --env staging` (then `production`) with the bootstrap keys available from the secrets manager. It sets up every service and walks you through the human-only steps ([PROVISIONING.md](PROVISIONING.md)).
 5. `pnpm bootstrap` (creates `.env`, starts Postgres + Mailpit, migrates, seeds), then `pnpm dev` (API, worker, Expo). Local development needs no cloud keys.
 6. Build app-specific features (recipe below). Keep general improvements generic so they can go back upstream to chainsaw.

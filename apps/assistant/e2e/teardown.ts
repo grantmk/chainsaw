@@ -9,6 +9,8 @@ import { E2E_TMUX_SOCKET } from "./constants.ts";
 
 export default async function teardown(): Promise<void> {
   await promisify(execFile)("tmux", ["-L", E2E_TMUX_SOCKET, "kill-server"]).catch(() => undefined);
+  const dir = join(process.env.TMUX_TMPDIR ?? "/tmp", `tmux-${String(process.getuid?.() ?? 0)}`);
+  await rm(join(dir, E2E_TMUX_SOCKET), { force: true });
   for (const entry of await readdir(tmpdir())) {
     if (entry.startsWith("assistant-e2e-")) {
       await rm(join(tmpdir(), entry), { recursive: true, force: true });

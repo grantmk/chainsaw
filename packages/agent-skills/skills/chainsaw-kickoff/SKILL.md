@@ -8,9 +8,11 @@ disable-model-invocation: true
 
 This is the first step for every app built from chainsaw. Each step ends on its **done when**; do not start the next step until it holds. Ask the owner rather than guess: their answers are the input to everything after.
 
+The owner may have started in the Assistant (`pnpm assistant`), which saves name, description, destinations and the derived identifiers to `chainsaw.config.ts` before handing you this skill. Read that file first and treat its non-template values as answers already given; don't ask for them again.
+
 ## 1. Grill the idea
 
-Run `/grill-with-docs` on the owner's description of the app. Cover who uses it, the core loop, what makes it different, what is explicitly out of scope, which channels it ships to (web, iOS, Android, Mac, Windows), and any data it must keep private.
+Run `/grill-with-docs` on the owner's description of the app. Cover who uses it, the core loop, what makes it different, what is explicitly out of scope, its destinations (`destinations` in `chainsaw.config.ts`; see `GLOSSARY.md`), and any data it must keep private.
 
 **Done when** the owner agrees the summary is right, and every term they use is in `GLOSSARY.md`.
 
@@ -28,7 +30,7 @@ For every choice that departs from chainsaw's defaults (`docs/STACK.md`), write 
 
 ## 4. Set the identity
 
-Edit `chainsaw.config.ts`: name, slug, scheme, bundle IDs, domains, email sender, brand colours, and `posthogRegion` (ask the owner: US or EU, by where users are).
+Edit `chainsaw.config.ts`: name, description, destinations, slug, scheme, bundle IDs, domains, email sender, brand colours, and `posthogRegion` (ask the owner: US or EU, by where users are). If the Assistant's Details step is done, only brand colours, `posthogRegion` and `servers` are left.
 
 **Done when** `pnpm chainsaw doctor` reports nothing left to fix and `pnpm check` passes.
 

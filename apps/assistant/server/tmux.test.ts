@@ -1,6 +1,8 @@
 // Runs against real tmux on a throwaway socket; skipped where tmux isn't installed.
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import { afterAll, describe, expect, it } from "vitest";
 import { tempRoot } from "./test-helpers.ts";
@@ -13,6 +15,9 @@ const tmux = new TmuxMultiplexer({ root, socket });
 
 afterAll(async () => {
   await run("tmux", ["-L", socket, "kill-server"]).catch(() => undefined);
+  // kill-server leaves the socket file behind.
+  const dir = join(process.env.TMUX_TMPDIR ?? "/tmp", `tmux-${String(process.getuid?.() ?? 0)}`);
+  await rm(join(dir, socket), { force: true });
   await cleanup();
 });
 

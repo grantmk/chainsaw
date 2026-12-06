@@ -62,7 +62,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] Backups ([0025](adr/0025-backups-with-existing-tools.md)): Postgres image with WAL-G → R2, docker-db-backup (Postgres + MariaDB dumps), rclone for WordPress uploads, R2 lifecycle rules, provider snapshots, monthly restore-drill script
 - [ ] External uptime check on `/health`; disk/CPU/memory alerts
 - [ ] Source map + native symbol upload to PostHog
-- [ ] `pnpm chainsaw:init` script for starting a new app
+- [x] ~~`pnpm chainsaw:init` script for starting a new app~~: replaced by the Assistant (and `create-chainsaw`, planned)
 
 ## Phase 6b: Automatic promotion ([ENVIRONMENTS.md](ENVIRONMENTS.md), [ADR 0013](adr/0013-environments-and-automatic-promotion.md))
 - [ ] Runtime config: per-environment `/config.json` for web; channel-based config for OTA updates; env-agnostic API image
@@ -86,6 +86,16 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [ ] Mint scoped credentials and sync to the server/local machine; post-setup "rotate these bootstrap keys" report
 - [ ] Dry-run against a throwaway test app end to end
 
+## The Assistant ([ADR 0027](adr/0027-assistant-local-setup-gui.md), [ADR 0028](adr/0028-assistant-terminals-tmux-wsl.md))
+- [x] `apps/assistant` + `pnpm assistant`: local server on 127.0.0.1 (token cookie, Host/Origin checks, refuses root), Vite + React + shadcn UI, nine-step navigation with check-based status
+- [x] Details step: name, description, destinations, organisation, domain; derived identifiers with overrides; inline validation from the shared schema; RDAP domain check + registrar links; saves `chainsaw.config.ts` in place
+- [x] Idea step: detects installed agents, hands `/chainsaw-kickoff` to a new terminal (typed, not run); done when `docs/SPEC.md` exists
+- [x] Terminal panel: xterm.js + node-pty; tabs are sessions on the Assistant's own tmux server (survive the browser and the Assistant); rename, copy attach command, end with a busy warning; plain-shell fallback without tmux
+- [ ] Steps 3–9: Look, Accounts, Keys, Servers, Run locally, Provision (its own terminal), Ship, each with its check
+- [ ] Fill in the template owner's affiliate links (`apps/assistant/assistant.config.ts`) and the disclosure wording
+- [ ] `create-chainsaw` npm package (`npm create chainsaw@latest my-app`: giget the latest release, `git init`, `upstream` remote, install, open the Assistant); publishing needs the owner's go-ahead and npm account
+- [ ] Tooling respects `destinations` (skip desktop/store fields and builds that aren't destinations)
+
 ## Agent skills ([ADR 0026](adr/0026-agent-skills-referenced-and-pinned.md))
 - [x] Curated skills referenced in `package.json` at pinned commits (33 validated with a real sync), `skills` CLI scripts, lock file, bootstrap integration
 - [x] chainsaw's own skills: `chainsaw-kickoff`, `chainsaw-feature`, `chainsaw-trace`; `chainsaw doctor`
@@ -102,7 +112,7 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [ ] Production entrypoint for the API image: bundle (tsdown/esbuild) vs tsx at runtime (decide before Phase 6)
 - [ ] One typed contract for routes + client (ts-rest or oRPC) instead of hand-written api-client methods; also gives the OpenAPI document
 - [ ] Job registry for the worker (`defineJob(name, schema, handler)`) once there's a second job type
-- [ ] `chainsaw.config.ts` `targets` list so web-only or mobile-only apps don't need desktop/store fields
+- [x] `chainsaw.config.ts` `destinations` list (was "targets"; tooling support tracked under The Assistant)
 - [ ] Playwright `webServer` config so e2e starts the API, worker and web build itself
 - [ ] Align `apps/app` tsconfig strictness with the rest (`exactOptionalPropertyTypes` etc.) once Expo's types allow it
 - [ ] `chainsaw ship`: read the shipping branch from config / `origin/HEAD` instead of assuming `main`; test on Windows/WSL

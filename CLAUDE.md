@@ -22,7 +22,7 @@ When you change something:
 
 ## Agent skills
 
-- New app from this template: `/chainsaw-kickoff`. Adding a feature: `/chainsaw-feature`. A bug report, error code or request ID: `/chainsaw-trace`, then `/diagnosing-bugs`.
+- New app from this template: the person usually starts in the Assistant (`pnpm assistant`, `apps/assistant`), which saves the Details step to `chainsaw.config.ts` and hands you `/chainsaw-kickoff`; without it, `/chainsaw-kickoff` alone. Adding a feature: `/chainsaw-feature`. A bug report, error code or request ID: `/chainsaw-trace`, then `/diagnosing-bugs`.
 - Before saying work is done: `/verification-before-completion`.
 - Skills are referenced in `package.json` (`"skills"`, pinned commits) and installed with `pnpm skills:sync`; never copy skill files into the repo. After editing `packages/agent-skills`, run `pnpm skills:local` and commit `skills-lock.json`.
 - Domain docs for skills: `GLOSSARY.md` and `docs/adr/` (see `docs/agents/domain.md`).

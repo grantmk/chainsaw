@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { AppConfig } from "@chainsaw/config";
 import { repoRoot } from "./git.ts";
-import { placeholderProblems } from "./placeholders.ts";
+import { placeholderProblems } from "@chainsaw/config";
 
 /** Reports what still needs doing before an app built from chainsaw can ship. */
 export async function doctor(cwd: string): Promise<number> {

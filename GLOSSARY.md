@@ -1,0 +1,16 @@
+# Glossary
+
+The words chainsaw uses, so code, docs, tests and agents mean the same thing. Use these terms; don't invent synonyms.
+
+| Term | Meaning | Not to be confused with |
+| --- | --- | --- |
+| **Assistant** | The local web GUI in `apps/assistant` that walks a person from "new app" to "shipped", one step at a time. It runs only on the development machine and is never deployed ([0027](docs/adr/0027-assistant-local-setup-gui.md)). | The coding **agent** (Claude Code, Codex, …), which the Assistant hands thinking work to. |
+| **Agent** | A coding agent CLI (Claude Code, Codex, Cursor Agent, Gemini CLI) that does the reasoning work: grilling the idea, writing the spec, provisioning. | The Assistant. |
+| **Step** | One page in the Assistant's navigation: Details, Idea, Look, Accounts, Keys, Servers, Run locally, Provision, Ship. | |
+| **Check** | The test that decides whether a step is done (e.g. Details is done when `chainsaw.config.ts` is valid and has no template placeholders). A step is never "done" because someone clicked a button. | |
+| **Destination** | A place people get the app: iOS App Store, Google Play, Mac App Store, Mac direct download, Microsoft Store, Windows direct download, web app. Chosen on the Details step and stored as `destinations` in `chainsaw.config.ts`. The marketing site and admin dashboard are always included, so they aren't destinations. | **Channel**; Kamal's *destinations* (`-d staging`, `-d production`), which are deploy environments. |
+| **Channel** | The build-level identifier baked into each binary (`DISTRIBUTION_CHANNEL`, e.g. `web`), used for telemetry and update feeds. One destination can have several channels over time. | **Destination**. |
+| **Terminal session** | A shell in the Assistant's terminal panel, backed by a tmux session named `chainsaw-<folder>-<id>` on the `chainsaw` tmux server, so it keeps running when the browser or the Assistant closes ([0028](docs/adr/0028-assistant-terminals-tmux-wsl.md)). | |
+| **Hand-off** | The Assistant typing an agent command into a terminal session (without pressing Enter) so the person reviews it and starts the agent. | |
+| **Bootstrap keys** | The owner's high-privilege service keys the agent provisions from ([PROVISIONING.md](docs/PROVISIONING.md)). | Runtime secrets the apps use. |
+| **App identity** | Every name and ID that differs between apps (`chainsaw.config.ts`): name, description, destinations, bundle IDs, domains, sender. | |

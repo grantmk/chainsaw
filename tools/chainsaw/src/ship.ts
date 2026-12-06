@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { execa } from "execa";
 import { addWorktree, headSha, readRepoState, removeWorktree, repoRoot } from "./git.ts";
 import type { AppConfig } from "@chainsaw/config";
-import { placeholderProblems } from "./placeholders.ts";
+import { placeholderProblems } from "@chainsaw/config";
 import { preflightProblems } from "./preflight.ts";
 
 export interface ShipOptions {

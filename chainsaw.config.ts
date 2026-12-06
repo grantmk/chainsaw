@@ -4,6 +4,18 @@ import { defineConfig } from "@chainsaw/config";
 
 export default defineConfig({
   name: "My App",
+  description: "One line about what the app does.",
+  // ios | android | macAppStore | macDirect | microsoftStore | windowsDirect | web
+  // (the marketing site and admin dashboard are always included)
+  destinations: [
+    "ios",
+    "android",
+    "macAppStore",
+    "macDirect",
+    "microsoftStore",
+    "windowsDirect",
+    "web",
+  ],
   slug: "my-app",
   scheme: "myapp",
   bundleId: "com.example.myapp",

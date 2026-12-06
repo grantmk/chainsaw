@@ -21,6 +21,7 @@
     "db:seed": "pnpm --filter @chainsaw/db db:seed",
     "db:reset": "pnpm --filter @chainsaw/db db:reset",
     "bootstrap": "tsx tools/chainsaw/src/cli.ts setup",
+    "assistant": "pnpm --filter @chainsaw/assistant start",
     "skills:sync": "DISABLE_TELEMETRY=1 skills sync -a claude-code -y",
     "skills:restore": "DISABLE_TELEMETRY=1 skills install --frozen-lockfile -a claude-code",
     "skills:update": "DISABLE_TELEMETRY=1 skills check",

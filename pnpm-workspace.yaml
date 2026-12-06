@@ -6,6 +6,8 @@ packages:
 # Dependencies allowed to run install scripts (pnpm blocks them by default).
 onlyBuiltDependencies:
   - esbuild
+  # Native terminal for the Assistant (docs/adr/0028); builds or uses its prebuilt binary.
+  - node-pty
 
 # One version of shared libraries across every package (`"zod": "catalog:"`).
 # React is pinned to the version the current Expo SDK expects.

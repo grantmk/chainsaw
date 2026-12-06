@@ -51,7 +51,7 @@ export default tseslint.config(
   },
   // React: hooks rules catch the bugs agents most often write (stale deps, conditional hooks).
   {
-    files: ["apps/app/**/*.{ts,tsx}", "packages/emails/**/*.tsx"],
+    files: ["apps/app/**/*.{ts,tsx}", "apps/assistant/src/**/*.tsx", "packages/emails/**/*.tsx"],
     ...reactHooks.configs.flat["recommended-latest"],
     languageOptions: { globals: { ...globals.browser } },
   },

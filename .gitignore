@@ -15,6 +15,9 @@ ios/
 android/
 .expo/
 
+# The Assistant's local progress (chosen agent, skipped checks): docs/adr/0027
+.chainsaw/
+
 # Playwright
 test-results/
 playwright-report/

@@ -17,8 +17,10 @@ let bin: string;
 beforeAll(async () => {
   bin = await mkdtemp(join(tmpdir(), "agents-"));
   for (const command of ["codex", "claude"]) {
-    await writeFile(join(bin, command), "#!/bin/sh\n");
-    await chmod(join(bin, command), 0o755);
+    // npm installs agents on Windows as claude.cmd etc., found through PATHEXT.
+    const file = join(bin, process.platform === "win32" ? `${command}.cmd` : command);
+    await writeFile(file, process.platform === "win32" ? "@echo off\r\n" : "#!/bin/sh\n");
+    await chmod(file, 0o755);
   }
   h = await startHarness({ path: bin });
 });

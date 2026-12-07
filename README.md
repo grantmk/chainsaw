@@ -4,7 +4,7 @@ A reusable starter repo for building an app, debugging it, and shipping it throu
 
 Each new app starts as a copy of chainsaw. The repo handles the parts every app repeats (auth, email, analytics, crash reporting, admin, tests and builds, store submission), so the work goes into what makes the app different.
 
-**Starting a new app:** copy the repo, `pnpm install`, then `pnpm assistant`. The **Assistant** opens in your browser and walks you from app name and destinations to a shipped app, handing the thinking work to your coding agent in a terminal beside it (tmux keeps those terminals running). Prefer your agent alone? Run `/chainsaw-kickoff` in it instead. On Windows, use WSL2.
+**Starting a new app:** copy the repo, `pnpm install`, then `pnpm assistant`. The **Assistant** opens in your browser and walks you from app name and destinations to a shipped app, handing the thinking work to your coding agent in a terminal beside it (tmux keeps those terminals running; on Windows, psmux in PowerShell). Prefer your agent alone? Run `/chainsaw-kickoff` in it instead. Windows works natively in PowerShell; no WSL needed.
 
 **The core idea:** you give an AI agent high-privilege API keys for every service, and it **sets up everything an API allows**: Cloudflare, the server, SES, GitHub, PostHog, Infisical, App Store Connect, Google Play, Microsoft Partner Center. Where no API exists (accounts, legal and payment details, a few store forms), it prepares everything, tells you exactly what to do, checks the result, and carries on. See [docs/PROVISIONING.md](docs/PROVISIONING.md).
 
@@ -16,7 +16,7 @@ Each new app starts as a copy of chainsaw. The repo handles the parts every app 
 nvm use                 # Node from .nvmrc (minimum 22.13)
 corepack enable         # pnpm version from package.json
 pnpm install
-pnpm assistant          # the Assistant: step-by-step setup in your browser (needs tmux for lasting terminals)
+pnpm assistant          # the Assistant: step-by-step setup in your browser (tmux, or psmux on Windows, keeps terminals running)
 pnpm bootstrap          # .env (fresh secret), Postgres + Mailpit in Docker, migrate, seed
 pnpm dev                # API, worker, Expo (press w for web); prints this project's URLs
                         # Sign in as admin@example.com; the code arrives in Mailpit (URL printed by bootstrap)

@@ -1,6 +1,7 @@
 // `pnpm assistant`: starts the Assistant on 127.0.0.1 and opens it in the browser (docs/adr/0027).
 import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, parseEnv } from "node:util";
 import open from "open";
@@ -9,7 +10,7 @@ import { startAssistant } from "./app.ts";
 import { newToken } from "./security.ts";
 import type { Multiplexer } from "./terminals/multiplexer.ts";
 import { PlainMultiplexer } from "./terminals/plain.ts";
-import { tmuxAvailable, TmuxMultiplexer } from "./terminals/tmux.ts";
+import { findTmux, TmuxMultiplexer } from "./terminals/tmux.ts";
 
 const { values } = parseArgs({
   // pnpm may pass a literal "--" through before our flags.
@@ -56,15 +57,16 @@ if (process.getuid?.() === 0 && !values["allow-root"]) {
 const root = fileURLToPath(new URL("../../..", import.meta.url));
 // This project's own port from .env (pnpm bootstrap picks one per project), so several projects'
 // Assistants run side by side at stable addresses; before bootstrap, the first free one.
-const envFile = `${root}.env`;
+const envFile = join(root, ".env");
 const preferred = Number(
   existsSync(envFile) ? parseEnv(readFileSync(envFile, "utf8")).ASSISTANT_PORT : undefined,
 );
 const port = values.port
   ? Number(values.port)
   : await freePort(Number.isInteger(preferred) && preferred > 0 ? preferred : assistantConfig.port);
-const multiplexer: Multiplexer = (await tmuxAvailable())
-  ? new TmuxMultiplexer({ root })
+const program = await findTmux();
+const multiplexer: Multiplexer = program
+  ? new TmuxMultiplexer({ root, program })
   : new PlainMultiplexer({ root });
 
 const token = newToken();
@@ -80,7 +82,7 @@ const link = `${assistant.url}?token=${token}`;
 console.log(`\n  chainsaw Assistant: ${link}\n`);
 if (multiplexer.mode === "plain") {
   console.log(
-    `  tmux isn't installed, so terminals stop when the Assistant stops.\n` +
+    `  ${multiplexer.program} isn't installed, so terminals stop when the Assistant stops.\n` +
       `  For terminals that keep running: ${multiplexer.installHint ?? ""}\n`,
   );
 }

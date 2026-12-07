@@ -1,6 +1,6 @@
 # 0028. Assistant terminals: xterm.js + node-pty, kept alive by tmux; Windows through WSL2
 
-- **Status:** Accepted
+- **Status:** Accepted (Windows part superseded by [0029](0029-native-windows-powershell-psmux.md))
 - **Date:** 2026-12-06
 
 ## Context

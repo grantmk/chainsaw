@@ -1,0 +1,6 @@
+# LF everywhere, also on Windows checkouts: Prettier, shebangs and the tmux/psmux configs expect it.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.icns binary

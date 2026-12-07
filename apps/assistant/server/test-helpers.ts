@@ -14,6 +14,13 @@ export const TEMPLATE_CONFIG = fileURLToPath(
   new URL("../../../chainsaw.config.ts", import.meta.url),
 );
 
+/** tmux's kill-server leaves the socket file behind (psmux on Windows uses a port file it removes). */
+export async function removeSocketFile(socket: string): Promise<void> {
+  if (process.platform === "win32") return;
+  const dir = join(process.env.TMUX_TMPDIR ?? "/tmp", `tmux-${String(process.getuid?.() ?? 0)}`);
+  await rm(join(dir, socket), { force: true });
+}
+
 export async function tempRoot(): Promise<{ root: string; cleanup: () => Promise<void> }> {
   const root = await mkdtemp(join(tmpdir(), "assistant-"));
   await copyFile(TEMPLATE_CONFIG, join(root, "chainsaw.config.ts"));
@@ -23,7 +30,9 @@ export async function tempRoot(): Promise<{ root: string; cleanup: () => Promise
 /** A multiplexer that records what it's asked to do; attach echoes input back. */
 export class FakeMultiplexer implements Multiplexer {
   readonly mode = "plain";
+  readonly program = "tmux";
   readonly installHint = null;
+  readonly shell = "posix";
   readonly sessions = new Map<string, { label: string; typed: string }>();
 
   list(): Promise<TerminalSession[]> {

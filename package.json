@@ -22,28 +22,29 @@
     "db:reset": "pnpm --filter @chainsaw/db db:reset",
     "bootstrap": "tsx tools/chainsaw/src/cli.ts setup",
     "assistant": "pnpm --filter @chainsaw/assistant start",
-    "skills:sync": "DISABLE_TELEMETRY=1 skills sync -a claude-code -y",
-    "skills:restore": "DISABLE_TELEMETRY=1 skills install --frozen-lockfile -a claude-code",
-    "skills:update": "DISABLE_TELEMETRY=1 skills check",
-    "skills:local": "DISABLE_TELEMETRY=1 skills sync --no-remote -a claude-code -y"
+    "skills:sync": "cross-env DISABLE_TELEMETRY=1 skills sync -a claude-code -y",
+    "skills:restore": "cross-env DISABLE_TELEMETRY=1 skills install --frozen-lockfile -a claude-code",
+    "skills:update": "cross-env DISABLE_TELEMETRY=1 skills check",
+    "skills:local": "cross-env DISABLE_TELEMETRY=1 skills sync --no-remote -a claude-code -y"
   },
   "devDependencies": {
+    "@chainsaw/agent-skills": "workspace:*",
     "@chainsaw/config": "workspace:*",
     "@eslint/js": "^10.0.1",
     "@types/node": "catalog:",
+    "cross-env": "^10.1.0",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "prettier": "^3.10.1",
-    "tsx": "^4.23.15",
-    "turbo": "^2.11.13",
-    "typescript": "catalog:",
-    "typescript-eslint": "^8.74.0",
     "react": "catalog:",
     "react-dom": "catalog:",
     "skills": "1.10.0",
-    "@chainsaw/agent-skills": "workspace:*"
+    "tsx": "^4.23.15",
+    "turbo": "^2.11.13",
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.74.0"
   },
   "skills": [
     "npm:@chainsaw/agent-skills",

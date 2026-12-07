@@ -108,6 +108,8 @@ export interface TerminalSession {
 export interface TerminalsResponse {
   /** tmux: sessions survive the browser and the Assistant. plain: they stop with the Assistant. */
   mode: "tmux" | "plain";
+  /** The program that keeps sessions alive (or would): tmux, or psmux on Windows. */
+  program: "tmux" | "psmux";
   installHint: string | null;
   sessions: TerminalSession[];
 }

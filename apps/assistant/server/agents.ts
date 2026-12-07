@@ -1,7 +1,7 @@
 // Coding agents the Assistant can hand work to: whichever are on PATH (docs/adr/0028 "Hand-off").
-import { access, constants } from "node:fs/promises";
-import { delimiter, join } from "node:path";
+import which from "which";
 import type { Agent } from "../shared/api.ts";
+import type { ShellFlavour } from "./terminals/multiplexer.ts";
 
 export const KNOWN_AGENTS: readonly Agent[] = [
   { id: "claude", name: "Claude Code", command: "claude" },
@@ -10,21 +10,12 @@ export const KNOWN_AGENTS: readonly Agent[] = [
   { id: "gemini", name: "Gemini CLI", command: "gemini" },
 ];
 
-async function onPath(command: string, path: string): Promise<boolean> {
-  for (const dir of path.split(delimiter).filter(Boolean)) {
-    try {
-      await access(join(dir, command), constants.X_OK);
-      return true;
-    } catch {
-      // not in this directory
-    }
-  }
-  return false;
-}
-
 export async function installedAgents(path = process.env.PATH ?? ""): Promise<Agent[]> {
-  const found = await Promise.all(KNOWN_AGENTS.map((agent) => onPath(agent.command, path)));
-  return KNOWN_AGENTS.filter((_, i) => found[i]);
+  // which applies PATHEXT on Windows, where npm installs agents as claude.cmd and the like.
+  const found = await Promise.all(
+    KNOWN_AGENTS.map((agent) => which(agent.command, { path, nothrow: true })),
+  );
+  return KNOWN_AGENTS.filter((_, i) => found[i] !== null);
 }
 
 /** The remembered agent if it's still installed, else the first installed one (Claude Code first). */
@@ -33,13 +24,16 @@ export function chosenAgent(installed: Agent[], remembered: string | undefined):
   return installed[0]?.id ?? null;
 }
 
-function shellQuote(text: string): string {
-  return `'${text.replace(/'/g, `'\\''`)}'`;
+/** One single-quoted word: no expansion in POSIX shells or PowerShell. */
+export function shellQuote(text: string, shell: ShellFlavour): string {
+  // POSIX can't escape inside '…', so close, add an escaped quote, reopen; PowerShell doubles it.
+  const escaped = shell === "powershell" ? text.replace(/'/g, "''") : text.replace(/'/g, `'\\''`);
+  return `'${escaped}'`;
 }
 
 /** The command line typed into a terminal to start an agent on a prompt (never run for the user). */
-export function agentCommand(agent: Agent, prompt: string): string {
+export function agentCommand(agent: Agent, prompt: string, shell: ShellFlavour): string {
   // Gemini CLI's positional prompt runs once and exits; -i keeps the session interactive.
   const flag = agent.id === "gemini" ? " -i" : "";
-  return `${agent.command}${flag} ${shellQuote(prompt)}`;
+  return `${agent.command}${flag} ${shellQuote(prompt, shell)}`;
 }

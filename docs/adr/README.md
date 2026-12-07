@@ -31,7 +31,8 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0025](0025-backups-with-existing-tools.md) | Backups with existing tools: WAL-G, docker-db-backup, rclone | Accepted |
 | [0026](0026-agent-skills-referenced-and-pinned.md) | Agent skills: referenced and pinned, installed at kickoff | Accepted |
 | [0027](0027-assistant-local-setup-gui.md) | The Assistant: a local web GUI from new app to shipped | Accepted |
-| [0028](0028-assistant-terminals-tmux-wsl.md) | Assistant terminals: xterm.js + node-pty, kept alive by tmux; Windows through WSL2 | Accepted |
+| [0028](0028-assistant-terminals-tmux-wsl.md) | Assistant terminals: xterm.js + node-pty, kept alive by tmux; Windows through WSL2 | Accepted (Windows superseded by 0029) |
+| [0029](0029-native-windows-powershell-psmux.md) | Native Windows development in PowerShell, with psmux for the Assistant's terminals | Accepted |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

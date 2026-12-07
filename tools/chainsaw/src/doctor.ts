@@ -19,11 +19,18 @@ async function toolNotes(root: string): Promise<string[]> {
       );
     }
   }
-  const tmux = await execa("tmux", ["-V"], { reject: false });
-  if (tmux.exitCode !== 0) {
-    const install = process.platform === "darwin" ? "brew install tmux" : "sudo apt install tmux";
+  // The Assistant's terminals: tmux on macOS/Linux, psmux in PowerShell on Windows (ADR 0029).
+  const program = process.platform === "win32" ? "psmux" : "tmux";
+  const found = await execa(program, ["-V"], { reject: false });
+  if (found.exitCode !== 0) {
+    const install =
+      process.platform === "win32"
+        ? "winget install psmux"
+        : process.platform === "darwin"
+          ? "brew install tmux"
+          : "sudo apt install tmux";
     notes.push(
-      `tmux isn't installed: the Assistant's terminals will stop when it stops (${install}).`,
+      `${program} isn't installed: the Assistant's terminals will stop when it stops (${install}).`,
     );
   }
   return notes;

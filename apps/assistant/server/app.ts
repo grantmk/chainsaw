@@ -152,7 +152,7 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
         return;
       }
       const name = await multiplexer.create(body.label);
-      await multiplexer.type(name, agentCommand(agent, body.prompt));
+      await multiplexer.type(name, agentCommand(agent, body.prompt, multiplexer.shell));
       res.status(201).json({ name });
     }),
   );
@@ -163,6 +163,7 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
     route(async (_req, res) => {
       const body: TerminalsResponse = {
         mode: multiplexer.mode,
+        program: multiplexer.program,
         installHint: multiplexer.installHint,
         sessions: await multiplexer.list(),
       };

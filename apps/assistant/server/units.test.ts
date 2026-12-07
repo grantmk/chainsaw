@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { agentCommand, chosenAgent, KNOWN_AGENTS } from "./agents.ts";
 import { checkDomain, type Fetch } from "./domain.ts";
-import { isBusy, sessionPrefix } from "./terminals/multiplexer.ts";
+import { isBusy, multiplexerEnv, sessionPrefix, shellFlavour } from "./terminals/multiplexer.ts";
+import { tmuxInstallHint } from "./terminals/plain.ts";
+import { tmuxProgramName } from "./terminals/tmux.ts";
 
 const bootstrap = { services: [[["app", "dev"], ["https://rdap.example/"]]] };
 
@@ -45,8 +47,15 @@ describe("agents", () => {
 
   it("quotes the prompt for the shell and keeps Gemini interactive", () => {
     if (!claude || !gemini) throw new Error("agents missing");
-    expect(agentCommand(claude, "it's $HOME")).toBe(`claude 'it'\\''s $HOME'`);
-    expect(agentCommand(gemini, "hi")).toBe("gemini -i 'hi'");
+    expect(agentCommand(claude, "it's $HOME", "posix")).toBe(`claude 'it'\\''s $HOME'`);
+    expect(agentCommand(gemini, "hi", "posix")).toBe("gemini -i 'hi'");
+  });
+
+  it("quotes for PowerShell on Windows: single quotes doubled, nothing expanded", () => {
+    if (!claude) throw new Error("agents missing");
+    expect(agentCommand(claude, "it's $env:HOME `n", "powershell")).toBe(
+      "claude 'it''s $env:HOME `n'",
+    );
   });
 });
 
@@ -61,5 +70,36 @@ describe("terminal sessions", () => {
     expect(isBusy("-bash")).toBe(false);
     expect(isBusy("claude")).toBe(true);
     expect(isBusy("node")).toBe(true);
+    // psmux reports Windows image names.
+    expect(isBusy("pwsh.exe")).toBe(false);
+    expect(isBusy("PowerShell.exe")).toBe(false);
+    expect(isBusy("cmd.exe")).toBe(false);
+    expect(isBusy("claude.exe")).toBe(true);
+  });
+
+  it("start without the variables that make tmux/psmux refuse to nest", () => {
+    const env = {
+      PATH: "/bin",
+      SHELL: "/bin/zsh",
+      TMUX: "/tmp/tmux-1/default,1,0",
+      TMUX_PANE: "%1",
+      PSMUX_ACTIVE: "1",
+      PSMUX_SESSION: "work",
+    };
+    expect(multiplexerEnv(env, "linux")).toEqual({
+      PATH: "/bin",
+      SHELL: "/bin/zsh",
+      TERM: "xterm-256color",
+    });
+    // psmux would start $SHELL (e.g. Git Bash's) instead of PowerShell.
+    expect(multiplexerEnv(env, "win32")).toEqual({ PATH: "/bin", TERM: "xterm-256color" });
+  });
+
+  it("use psmux in PowerShell on Windows, tmux elsewhere", () => {
+    expect(tmuxProgramName("win32")).toBe("psmux");
+    expect(tmuxProgramName("darwin")).toBe("tmux");
+    expect(shellFlavour("win32")).toBe("powershell");
+    expect(shellFlavour("linux")).toBe("posix");
+    expect(tmuxInstallHint("win32")).toMatch(/^winget install psmux/);
   });
 });

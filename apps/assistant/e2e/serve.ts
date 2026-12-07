@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startAssistant } from "../server/app.ts";
 import { PlainMultiplexer } from "../server/terminals/plain.ts";
-import { tmuxAvailable, TmuxMultiplexer } from "../server/terminals/tmux.ts";
+import { findTmux, TmuxMultiplexer } from "../server/terminals/tmux.ts";
 import { E2E_PORT, E2E_TMUX_SOCKET as socket, E2E_TOKEN } from "./constants.ts";
 
 const root = await mkdtemp(join(tmpdir(), "assistant-e2e-"));
@@ -14,8 +14,9 @@ await copyFile(
   fileURLToPath(new URL("../../../chainsaw.config.ts", import.meta.url)),
   join(root, "chainsaw.config.ts"),
 );
-const multiplexer = (await tmuxAvailable())
-  ? new TmuxMultiplexer({ root, socket })
+const program = await findTmux();
+const multiplexer = program
+  ? new TmuxMultiplexer({ root, program, socket })
   : new PlainMultiplexer({ root });
 const assistant = await startAssistant({
   root,

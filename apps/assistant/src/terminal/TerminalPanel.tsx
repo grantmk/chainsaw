@@ -1,4 +1,4 @@
-// The terminal panel docked under every step (docs/adr/0028): tabs are tmux sessions that keep
+// The terminal panel docked under every step (docs/adr/0028, 0029): tabs are tmux (psmux) sessions that keep
 // running when this page closes.
 import { ChevronDown, ChevronUp, Copy, MoreHorizontal, Plus, TerminalSquare } from "lucide-react";
 import { useCallback, useState } from "react";
@@ -141,7 +141,7 @@ export function TerminalPanel() {
             <Alert className="rounded-none border-x-0 border-t-0 py-2">
               <AlertDescription>
                 These terminals stop when the Assistant stops. For terminals that keep running,
-                install tmux: <code>{data.installHint}</code>
+                install {data.program}: <code>{data.installHint}</code>
               </AlertDescription>
             </Alert>
           )}

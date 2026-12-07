@@ -1,3 +1,4 @@
+import { pathToFileURL } from "node:url";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,7 +26,9 @@ export async function ship(cwd: string, options: ShipOptions): Promise<void> {
   step("Preflight");
   const problems = preflightProblems(await readRepoState(root), { branch: options.branch });
   if (!options.allowPlaceholderConfig) {
-    const { default: appConfig } = (await import(join(root, "chainsaw.config.ts"))) as {
+    const { default: appConfig } = (await import(
+      pathToFileURL(join(root, "chainsaw.config.ts")).href
+    )) as {
       default: AppConfig;
     };
     problems.push(...placeholderProblems(appConfig));

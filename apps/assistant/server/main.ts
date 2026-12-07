@@ -1,7 +1,8 @@
 // `pnpm assistant`: starts the Assistant on 127.0.0.1 and opens it in the browser (docs/adr/0027).
+import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
-import { parseArgs } from "node:util";
+import { parseArgs, parseEnv } from "node:util";
 import open from "open";
 import { assistantConfig } from "../assistant.config.ts";
 import { startAssistant } from "./app.ts";
@@ -53,7 +54,15 @@ if (process.getuid?.() === 0 && !values["allow-root"]) {
 }
 
 const root = fileURLToPath(new URL("../../..", import.meta.url));
-const port = values.port ? Number(values.port) : await freePort(assistantConfig.port);
+// This project's own port from .env (pnpm bootstrap picks one per project), so several projects'
+// Assistants run side by side at stable addresses; before bootstrap, the first free one.
+const envFile = `${root}.env`;
+const preferred = Number(
+  existsSync(envFile) ? parseEnv(readFileSync(envFile, "utf8")).ASSISTANT_PORT : undefined,
+);
+const port = values.port
+  ? Number(values.port)
+  : await freePort(Number.isInteger(preferred) && preferred > 0 ? preferred : assistantConfig.port);
 const multiplexer: Multiplexer = (await tmuxAvailable())
   ? new TmuxMultiplexer({ root })
   : new PlainMultiplexer({ root });

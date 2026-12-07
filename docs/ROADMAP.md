@@ -91,6 +91,7 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [x] Details step: name, description, destinations, organisation, domain; derived identifiers with overrides; inline validation from the shared schema; RDAP domain check + registrar links; saves `chainsaw.config.ts` in place
 - [x] Idea step: detects installed agents, hands `/chainsaw-kickoff` to a new terminal (typed, not run); done when `docs/SPEC.md` exists
 - [x] Terminal panel: xterm.js + node-pty; tabs are sessions on the Assistant's own tmux server (survive the browser and the Assistant); rename, copy attach command, end with a busy warning; plain-shell fallback without tmux
+- [x] Several projects on one machine: per-folder port blocks (Postgres, Mailpit, API, Metro, Assistant) chosen by `pnpm bootstrap`, recorded in `~/.chainsaw/ports.json`, clash warning in `chainsaw doctor`; tmux sessions keyed per folder
 - [ ] Steps 3–9: Look, Accounts, Keys, Servers, Run locally, Provision (its own terminal), Ship, each with its check
 - [ ] Fill in the template owner's affiliate links (`apps/assistant/assistant.config.ts`) and the disclosure wording
 - [ ] `create-chainsaw` npm package (`npm create chainsaw@latest my-app`: giget the latest release, `git init`, `upstream` remote, install, open the Assistant); publishing needs the owner's go-ahead and npm account

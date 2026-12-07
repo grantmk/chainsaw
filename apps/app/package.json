@@ -38,14 +38,16 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@types/node": "catalog:",
+    "tsx": "^4.23.15",
     "@chainsaw/config": "workspace:*",
     "@playwright/test": "^1.65.2",
     "@types/react": "catalog:",
     "typescript": "catalog:"
   },
   "scripts": {
-    "dev": "expo start",
-    "web": "expo start --web",
+    "dev": "tsx scripts/dev.ts",
+    "web": "tsx scripts/dev.ts --web",
     "ios": "expo run:ios",
     "android": "expo run:android",
     "export:web": "expo export -p web",

@@ -1,12 +1,24 @@
+import { pathToFileURL } from "node:url";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { execa } from "execa";
 import type { AppConfig } from "@chainsaw/config";
 import { placeholderProblems } from "@chainsaw/config";
 import { repoRoot } from "./git.ts";
+import { overlaps, portsOf, readRegistry } from "./ports.ts";
 
 /** Optional tools: missing ones are reported, not fatal. */
-async function toolNotes(): Promise<string[]> {
+async function toolNotes(root: string): Promise<string[]> {
   const notes: string[] = [];
+  const envPath = join(root, ".env");
+  if (existsSync(envPath)) {
+    const clashes = overlaps(await readRegistry(), root, portsOf(readFileSync(envPath, "utf8")));
+    for (const clash of clashes) {
+      notes.push(
+        `Local ports clash with another project (${clash}): both can't run at once. Delete .env and run pnpm bootstrap to pick free ones.`,
+      );
+    }
+  }
   const tmux = await execa("tmux", ["-V"], { reject: false });
   if (tmux.exitCode !== 0) {
     const install = process.platform === "darwin" ? "brew install tmux" : "sudo apt install tmux";
@@ -20,11 +32,13 @@ async function toolNotes(): Promise<string[]> {
 /** Reports what still needs doing before an app built from chainsaw can ship. */
 export async function doctor(cwd: string): Promise<number> {
   const root = await repoRoot(cwd);
-  const { default: appConfig } = (await import(join(root, "chainsaw.config.ts"))) as {
+  const { default: appConfig } = (await import(
+    pathToFileURL(join(root, "chainsaw.config.ts")).href
+  )) as {
     default: AppConfig;
   };
   const problems = placeholderProblems(appConfig);
-  for (const note of await toolNotes()) console.log(`• ${note}`);
+  for (const note of await toolNotes(root)) console.log(`• ${note}`);
   if (problems.length === 0) {
     console.log("✔ chainsaw.config.ts has no template placeholders left.");
     return 0;

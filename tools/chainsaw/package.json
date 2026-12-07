@@ -10,7 +10,8 @@
   "dependencies": {
     "@chainsaw/config": "workspace:*",
     "commander": "^15.1.0",
-    "execa": "^10.2.1"
+    "execa": "^10.2.1",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

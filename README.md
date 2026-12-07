@@ -18,13 +18,15 @@ corepack enable         # pnpm version from package.json
 pnpm install
 pnpm assistant          # the Assistant: step-by-step setup in your browser (needs tmux for lasting terminals)
 pnpm bootstrap          # .env (fresh secret), Postgres + Mailpit in Docker, migrate, seed
-pnpm dev                # API http://localhost:3000, worker, Expo (press w for web)
-                        # Sign in as admin@example.com; the code arrives in Mailpit: http://localhost:8025
+pnpm dev                # API, worker, Expo (press w for web); prints this project's URLs
+                        # Sign in as admin@example.com; the code arrives in Mailpit (URL printed by bootstrap)
 pnpm check              # lint, typecheck, test (Turborepo; tests need Docker running)
 pnpm chainsaw ship      # from a clean, pushed main: re-runs every check in a clean worktree
 
 pnpm db:reset && pnpm db:seed   # start the local database over
 ```
+
+Several projects can run at once on one machine: `pnpm bootstrap` gives each folder its own block of local ports (the first project gets the defaults, API 3000 and Expo 8081; the next 3001 and 8082, and so on), written to its `.env` and recorded in `~/.chainsaw/ports.json`.
 
 ## The stack in one breath
 

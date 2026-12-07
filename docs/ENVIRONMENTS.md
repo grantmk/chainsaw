@@ -14,7 +14,7 @@ Staging and production are separate **Kamal** destinations ([ADR 0022](adr/0022-
 
 | | development (local) | staging | production |
 | --- | --- | --- | --- |
-| API | `localhost:3000` (optional public tunnel: `api.dev.<domain>`) | `api.staging.<domain>` | `api.<domain>` |
+| API | `localhost:3000`, or this folder's port block (optional public tunnel: `api.dev.<domain>`) | `api.staging.<domain>` | `api.<domain>` |
 | Web app | `localhost` dev server | `app.staging.<domain>` | `app.<domain>` |
 | Admin | `localhost` dev server | `admin.staging.<domain>` | `admin.<domain>` |
 | Marketing site (WordPress) | Local WordPress in Docker (theme/plugin work) | Not used | `<domain>`, edited live ([0021](adr/0021-wordpress-marketing-site.md)) |

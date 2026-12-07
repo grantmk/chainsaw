@@ -33,7 +33,7 @@ Rule: `telemetry.identify(userId)` after sign-in and `telemetry.reset()` on sign
 - ✅ **`GET /health`:** `{ status, appEnv, version, gitSha, checks: { database } }`; 503 when the database is down.
 - ✅ **Seed data:** `pnpm db:seed` creates an admin, a normal user, an unverified user and a banned user. `pnpm db:reset` starts over (development on localhost only).
 - ✅ **Audit log:** every admin action (ban, impersonate, set role…) is written to `audit_log` with the actor and `requestId`.
-- ✅ **Email log:** every email and its outcome (`queued`, `sent`, `failed`, `blocked`, `bounced`, `complained`) is in `email_log` with its `requestId`; read Mailpit (http://localhost:8025) locally.
+- ✅ **Email log:** every email and its outcome (`queued`, `sent`, `failed`, `blocked`, `bounced`, `complained`) is in `email_log` with its `requestId`; read Mailpit (http://localhost:8025, or the `MAILPIT_UI_PORT` in `.env`) locally.
 - ⏳ **VS Code `launch.json`** for attaching the debugger to the API and Vitest.
 - ⏳ **Production data reproduction** with the restore-drill script ([0025](adr/0025-backups-with-existing-tools.md)) (Phase 6).
 - ⏳ **Staging/production logs:** `kamal app logs -d production --grep <requestId>` (Phase 6).
@@ -107,3 +107,4 @@ _Add entries here as they're found: symptom → cause → fix._
 - **The Assistant says "Open the Assistant with the link printed in your terminal"** → each launch makes a new token, exchanged for a cookie by the printed link → open the link from the latest `pnpm assistant` output (an old tab or bookmark won't work).
 - **Parsing `tmux` output splits wrong / labels look like `bash_Idea`** → tmux prints control characters (tabs included) as `_` in formats → separate fields with a printable character and put free text last (`apps/assistant/server/terminals/tmux.ts`).
 - **Postgres 18 container loses data / won't start with an old volume** → the 18+ image stores data under `/var/lib/postgresql/<major>/docker` → mount the volume at `/var/lib/postgresql` (as `infra/docker-compose.yml` does), not `/var/lib/postgresql/data`.
+- **A second project's API, Expo or Postgres fails with "address in use", or shows the other project's data** → both folders use the same local ports (e.g. a `.env` copied from another checkout) → `pnpm chainsaw doctor` warns about a clash; delete `.env` and run `pnpm bootstrap` to pick a free block. Ports live in `.env` and are recorded per folder in `~/.chainsaw/ports.json` (`CHAINSAW_HOME` overrides the folder); the Compose project name gets the block number too, so each folder has its own database. Start Expo with `pnpm dev` (it passes `RCT_METRO_PORT` and `API_URL` from `.env`), not `npx expo start`.

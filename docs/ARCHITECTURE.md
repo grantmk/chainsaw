@@ -163,7 +163,7 @@ The API, the Expo `app.config.ts` (names, bundle IDs, scheme, colours) and the a
 2. Keep chainsaw as a git remote named `upstream`, so later improvements can be merged with `git fetch upstream && git merge upstream/main`.
 3. Fill in the Assistant's **Details** step (name, description, destinations, organisation, domain), which writes `chainsaw.config.ts`. Edit the file directly for the rest (PostHog region, brand colours, servers) until those steps exist. ⏳ `npm create chainsaw@latest` will replace step 1.
 4. Have the agent run `pnpm chainsaw provision --env staging` (then `production`) with the bootstrap keys available from the secrets manager. It sets up every service and walks you through the human-only steps ([PROVISIONING.md](PROVISIONING.md)).
-5. `pnpm bootstrap` (creates `.env`, starts Postgres + Mailpit, migrates, seeds), then `pnpm dev` (API, worker, Expo). Local development needs no cloud keys.
+5. `pnpm bootstrap` (creates `.env` with this folder's own block of local ports, starts Postgres + Mailpit, migrates, seeds), then `pnpm dev` (API, worker, Expo). Local development needs no cloud keys, and several projects can run side by side.
 6. Build app-specific features (recipe below). Keep general improvements generic so they can go back upstream to chainsaw.
 
 ## Adding a feature (the recipe agents follow)
@@ -200,7 +200,7 @@ Details: [PUBLISHING.md](PUBLISHING.md), [ADR 0010](adr/0010-desktop-direct-dist
 
 | Env (`APP_ENV`) | API | Database | OTA channel | Gets |
 | --- | --- | --- | --- | --- |
-| `development` | `localhost:3000` on **your machine** (optional tunnel `api.dev.<domain>`) | Docker Postgres on your machine | none (dev client, live reload) | Your working copy; Mailpit catches all email |
+| `development` | `localhost:3000` (or this folder's port block) on **your machine** (optional tunnel `api.dev.<domain>`) | Docker Postgres on your machine | none (dev client, live reload) | Your working copy; Mailpit catches all email |
 | `staging` | `api.staging.<domain>` | Own Postgres (Kamal accessory on the public server) | `staging` | Candidates from `chainsaw ship`; TestFlight / Play internal |
 | `production` | `api.<domain>` | Own Postgres; continuous + nightly backups to Cloudflare R2 | `production` | Each candidate, immediately after staging smoke tests pass |
 

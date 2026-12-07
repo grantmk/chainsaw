@@ -1,8 +1,17 @@
+import { pathToFileURL } from "node:url";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { execa } from "execa";
 import type { AppConfig } from "@chainsaw/config";
 import { repoRoot } from "./git.ts";
+import {
+  allocatePorts,
+  portsOf,
+  readRegistry,
+  registerPorts,
+  takenBy,
+  type Ports,
+} from "./ports.ts";
 import { renderDevEnv } from "./setup-env.ts";
 import { skillsMode } from "./skills-mode.ts";
 
@@ -10,20 +19,30 @@ import { skillsMode } from "./skills-mode.ts";
 export async function setup(cwd: string): Promise<void> {
   const root = await repoRoot(cwd);
   const envPath = join(root, ".env");
-  const { default: appConfig } = (await import(join(root, "chainsaw.config.ts"))) as {
+  const { default: appConfig } = (await import(
+    pathToFileURL(join(root, "chainsaw.config.ts")).href
+  )) as {
     default: AppConfig;
   };
 
+  let ports: Ports;
   if (existsSync(envPath)) {
+    ports = portsOf(readFileSync(envPath, "utf8"));
     console.log("▶ .env exists, keeping it");
   } else {
+    // A block of local ports no other chainsaw project on this machine uses (docs/DEBUGGING.md).
+    ports = await allocatePorts(takenBy(await readRegistry(), root));
     writeFileSync(
       envPath,
-      renderDevEnv(readFileSync(join(root, ".env.example"), "utf8"), appConfig.slug),
+      renderDevEnv(readFileSync(join(root, ".env.example"), "utf8"), appConfig.slug, ports),
       { mode: 0o600 },
     );
-    console.log(`▶ Created .env (fresh auth secret, Compose project ${appConfig.slug}-dev)`);
+    console.log(
+      `▶ Created .env (fresh auth secret, Compose project ${appConfig.slug}-dev, ` +
+        `API on :${String(ports.PORT)}, Expo on :${String(ports.RCT_METRO_PORT)})`,
+    );
   }
+  await registerPorts(root, ports);
 
   const run = (cmd: string, args: string[]) => execa(cmd, args, { cwd: root, stdio: "inherit" });
   console.log("▶ Starting Postgres + Mailpit");
@@ -40,5 +59,9 @@ export async function setup(cwd: string): Promise<void> {
       : "▶ Linking chainsaw's own agent skills",
   );
   await run("pnpm", [mode === "all" ? "skills:sync" : "skills:local"]);
-  console.log("\n✔ Ready. Run `pnpm dev` (API, worker, Expo). Mailpit: http://localhost:8025");
+  console.log(
+    `\n✔ Ready. Run \`pnpm dev\`: API http://localhost:${String(ports.PORT)}, ` +
+      `Expo http://localhost:${String(ports.RCT_METRO_PORT)}, ` +
+      `Mailpit http://localhost:${String(ports.MAILPIT_UI_PORT)}`,
+  );
 }

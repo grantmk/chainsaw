@@ -118,6 +118,15 @@ export async function registerPorts(root: string, ports: Ports, path = registryP
 }
 
 /** Ports other projects on this machine have claimed. */
+/** Forgets a folder's ports (e.g. a throwaway checkout that's about to be deleted). */
+export async function unregisterPorts(root: string, path = registryPath()): Promise<void> {
+  const registry = await readRegistry(path);
+  if (!(root in registry)) return;
+  const { [root]: _removed, ...rest } = registry;
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, `${JSON.stringify(rest, null, 2)}\n`);
+}
+
 export function takenBy(registry: Registry, root: string): Set<number> {
   return new Set(
     Object.entries(registry)

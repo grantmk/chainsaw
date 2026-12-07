@@ -47,6 +47,7 @@ Full detail: **[docs/STACK.md](docs/STACK.md)**
 | [GLOSSARY.md](GLOSSARY.md) | The words chainsaw uses (Assistant, destination vs channel, check, hand-off…) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the pieces connect, the repo layout, environments, and how to start a new app from chainsaw |
 | [docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md) | Development, staging, production, and how changes promote automatically between them |
+| [docs/PLATFORMS.md](docs/PLATFORMS.md) | What works on macOS, Windows and Linux, and `pnpm chainsaw platform-check`, which checks it on your machine |
 | [docs/PROVISIONING.md](docs/PROVISIONING.md) | What the agent automates per service, which keys it needs, what stays human, and the security guardrails |
 | [docs/SKILLS.md](docs/SKILLS.md) | The agent skills every app gets, and which to use when |
 | [docs/DEBUGGING.md](docs/DEBUGGING.md) | The debugging tools built in from day one, and the playbook for a bug report |

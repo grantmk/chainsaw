@@ -19,21 +19,30 @@ async function toolNotes(root: string): Promise<string[]> {
       );
     }
   }
-  // The Assistant's terminals: tmux on macOS/Linux, psmux in PowerShell on Windows (ADR 0029).
-  const program = process.platform === "win32" ? "psmux" : "tmux";
-  const found = await execa(program, ["-V"], { reject: false });
-  if (found.exitCode !== 0) {
-    const install =
-      process.platform === "win32"
-        ? "winget install psmux"
-        : process.platform === "darwin"
-          ? "brew install tmux"
-          : "sudo apt install tmux";
+  const terminals = await terminalMultiplexer();
+  if (!terminals.found) {
     notes.push(
-      `${program} isn't installed: the Assistant's terminals will stop when it stops (${install}).`,
+      `${terminals.program} isn't installed: the Assistant's terminals will stop when it stops (${terminals.install}).`,
     );
   }
   return notes;
+}
+
+/** The Assistant's terminals: tmux on macOS/Linux, psmux in PowerShell on Windows (ADR 0029). */
+export async function terminalMultiplexer(platform: NodeJS.Platform = process.platform): Promise<{
+  program: "tmux" | "psmux";
+  found: boolean;
+  install: string;
+}> {
+  const program = platform === "win32" ? "psmux" : "tmux";
+  const install =
+    platform === "win32"
+      ? "winget install psmux"
+      : platform === "darwin"
+        ? "brew install tmux"
+        : "sudo apt install tmux";
+  const result = await execa(program, ["-V"], { reject: false });
+  return { program, found: result.exitCode === 0, install };
 }
 
 /** Reports what still needs doing before an app built from chainsaw can ship. */

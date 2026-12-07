@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { Command } from "commander";
 import { doctor } from "./doctor.ts";
+import { platformCheck } from "./platform-check.ts";
 import { setup } from "./setup.ts";
 import { ship } from "./ship.ts";
 
@@ -36,6 +37,15 @@ program
   .description("Get a fresh clone running locally: .env, Docker services, migrations, seed data")
   .action(async () => {
     await setup(process.cwd());
+  });
+
+program
+  .command("platform-check")
+  .description("Run everything the template sets up, in order, on this machine (docs/PLATFORMS.md)")
+  .option("--keep", "keep the temporary worktree (Docker volumes are still removed)", false)
+  .option("--no-record", "don't write this machine's result into docs/PLATFORMS.md")
+  .action(async (opts: { keep: boolean; record: boolean }) => {
+    process.exitCode = (await platformCheck(process.cwd(), opts)) ? 0 : 1;
   });
 
 program.parseAsync().catch((error: unknown) => {

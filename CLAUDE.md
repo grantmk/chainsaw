@@ -10,6 +10,7 @@ chainsaw is a reusable starter for shipping one app through the App Store, Googl
 - `docs/PUBLISHING.md`: store requirements and release checklist.
 - `docs/ENVIRONMENTS.md`: development/staging/production and the automatic promotion pipeline.
 - `docs/PROVISIONING.md`: what the agent automates per service, the bootstrap keys, human steps, approval gates.
+- `docs/PLATFORMS.md`: what has been checked on macOS, Windows and Linux, and the check sequence (`pnpm chainsaw platform-check`).
 - `docs/adr/`: ADRs explaining *why*.
 - `docs/SKILLS.md`: the agent skills, and which to use when.
 
@@ -17,6 +18,7 @@ When you change something:
 - Adding/swapping a library, service or tool → update `docs/STACK.md`, and add an ADR in `docs/adr/` (use the template in its README) if it's a meaningful choice. Never edit an accepted ADR's reasoning. Supersede it with a new one.
 - Changing layout or package boundaries → update `docs/ARCHITECTURE.md`.
 - Finishing a roadmap item → tick it in `docs/ROADMAP.md`.
+- Adding anything a developer runs (a tool, script, service or app) → add its step to `PLATFORM_STEPS` in `tools/chainsaw/src/platform-check.ts` and `docs/PLATFORMS.md`, or a manual check there if it can't be automated. Keep it working on macOS, Windows (PowerShell) and Linux.
 - Fixing a bug whose cause could recur → add a line to "Known gotchas" in `docs/DEBUGGING.md`.
 - Don't record decisions only in code comments or commit messages.
 

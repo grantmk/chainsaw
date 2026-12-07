@@ -8,7 +8,15 @@ import { join } from "node:path";
 import { execa } from "execa";
 import { terminalMultiplexer } from "./doctor.ts";
 import { addWorktree, headSha, removeWorktree, repoRoot } from "./git.ts";
-import { overlaps, portsOf, readRegistry, unregisterPorts, type Ports } from "./ports.ts";
+import { parseEnv } from "node:util";
+import {
+  overlaps,
+  portsOf,
+  readRegistry,
+  registerExisting,
+  unregisterPorts,
+  type Ports,
+} from "./ports.ts";
 import { startBackground, waitForUrl, type Background } from "./processes.ts";
 
 /** The sequence, in order. docs/PLATFORMS.md describes each id (a test keeps the two in step). */
@@ -90,6 +98,13 @@ function cellsOf(row: string): string[] {
     .map((cell) => cell.trim());
 }
 
+/** COMPOSE_PROJECT_NAME from a folder's .env, if it has one. */
+function composeProject(dir: string): string | null {
+  const envPath = join(dir, ".env");
+  if (!existsSync(envPath)) return null;
+  return parseEnv(readFileSync(envPath, "utf8")).COMPOSE_PROJECT_NAME ?? null;
+}
+
 async function output(command: string, args: string[]): Promise<string> {
   const result = await execa(command, args, { reject: false });
   return result.exitCode === 0 ? result.stdout.trim() : "missing";
@@ -160,7 +175,13 @@ export async function platformCheck(cwd: string, options: PlatformCheckOptions):
       return "";
     },
     bootstrap: async () => {
+      // Your checkout's .env may predate the port registry: claim its ports before picking new ones.
+      await registerExisting(root);
       await run("pnpm", ["bootstrap"], worktree);
+      const mine = composeProject(root);
+      if (mine && composeProject(worktree) === mine) {
+        throw new Error(`the check's Docker project is your checkout's (${mine}); stopping`);
+      }
       ports = portsOf(readFileSync(join(worktree, ".env"), "utf8"));
       return `API :${String(ports.PORT)}, Metro :${String(ports.RCT_METRO_PORT)}, Postgres :${String(ports.POSTGRES_PORT)}`;
     },
@@ -275,10 +296,22 @@ export async function platformCheck(cwd: string, options: PlatformCheckOptions):
     cleaned = true;
     for (const process of background.reverse()) await process.stop();
     if (!worktree) return;
-    if (existsSync(join(worktree, ".env"))) {
+    const project = composeProject(worktree);
+    // Never remove volumes of a Docker project that isn't the check's own (your dev database).
+    if (project && project !== composeProject(root)) {
       await execa(
         "docker",
-        ["compose", "--env-file", ".env", "-f", "infra/docker-compose.yml", "down", "-v"],
+        [
+          "compose",
+          "-p",
+          project,
+          "--env-file",
+          ".env",
+          "-f",
+          "infra/docker-compose.yml",
+          "down",
+          "-v",
+        ],
         { cwd: worktree, stdio: "inherit", reject: false },
       );
     }

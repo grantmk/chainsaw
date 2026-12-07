@@ -118,6 +118,16 @@ export async function registerPorts(root: string, ports: Ports, path = registryP
 }
 
 /** Ports other projects on this machine have claimed. */
+/**
+ * Records the ports of a folder that already has a .env (e.g. one made before the registry existed),
+ * so new projects don't pick them while that folder's services happen to be stopped.
+ */
+export async function registerExisting(root: string, path = registryPath()): Promise<void> {
+  const envPath = join(root, ".env");
+  if (existsSync(envPath))
+    await registerPorts(root, portsOf(await readFile(envPath, "utf8")), path);
+}
+
 /** Forgets a folder's ports (e.g. a throwaway checkout that's about to be deleted). */
 export async function unregisterPorts(root: string, path = registryPath()): Promise<void> {
   const registry = await readRegistry(path);

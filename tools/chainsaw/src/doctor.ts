@@ -5,7 +5,7 @@ import { execa } from "execa";
 import type { AppConfig } from "@chainsaw/config";
 import { placeholderProblems } from "@chainsaw/config";
 import { repoRoot } from "./git.ts";
-import { overlaps, portsOf, readRegistry } from "./ports.ts";
+import { overlaps, portsOf, readRegistry, registerExisting } from "./ports.ts";
 
 /** Optional tools: missing ones are reported, not fatal. */
 async function toolNotes(root: string): Promise<string[]> {
@@ -18,6 +18,7 @@ async function toolNotes(root: string): Promise<string[]> {
         `Local ports clash with another project (${clash}): both can't run at once. Delete .env and run pnpm bootstrap to pick free ones.`,
       );
     }
+    await registerExisting(root);
   }
   const terminals = await terminalMultiplexer();
   if (!terminals.found) {

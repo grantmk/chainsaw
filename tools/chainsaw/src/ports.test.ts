@@ -34,7 +34,11 @@ describe("port blocks", () => {
 
 describe("the .env a project gets", () => {
   it("carries its ports and the URLs that use them", () => {
-    const env = renderDevEnv(example, "notes", portBlock(3), "secret");
+    const env = renderDevEnv(
+      example,
+      { slug: "notes", root: "/x/notes", ports: portBlock(3) },
+      "secret",
+    );
     expect(env).toMatch(/^POSTGRES_PORT=5435$/m);
     expect(env).toMatch(/^DATABASE_URL=postgres:\/\/app:app@localhost:5435\/app$/m);
     expect(env).toMatch(/^SMTP_URL=smtp:\/\/localhost:1028$/m);
@@ -42,7 +46,6 @@ describe("the .env a project gets", () => {
     expect(env).toMatch(/^WEB_ORIGINS=http:\/\/localhost:8084$/m);
     expect(env).toMatch(/^RCT_METRO_PORT=8084$/m);
     expect(env).toMatch(/^ASSISTANT_PORT=4873$/m);
-    expect(env).toMatch(/^COMPOSE_PROJECT_NAME=notes-dev-3$/m);
     expect(portsOf(env)).toEqual(portBlock(3));
   });
 

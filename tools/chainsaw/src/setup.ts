@@ -12,7 +12,7 @@ import {
   takenBy,
   type Ports,
 } from "./ports.ts";
-import { renderDevEnv } from "./setup-env.ts";
+import { composeName, renderDevEnv } from "./setup-env.ts";
 import { skillsMode } from "./skills-mode.ts";
 
 /** Clone → running dev environment: .env, Docker services, migrations, seed data. Idempotent. */
@@ -34,11 +34,15 @@ export async function setup(cwd: string): Promise<void> {
     ports = await allocatePorts(takenBy(await readRegistry(), root));
     writeFileSync(
       envPath,
-      renderDevEnv(readFileSync(join(root, ".env.example"), "utf8"), appConfig.slug, ports),
+      renderDevEnv(readFileSync(join(root, ".env.example"), "utf8"), {
+        slug: appConfig.slug,
+        root,
+        ports,
+      }),
       { mode: 0o600 },
     );
     console.log(
-      `▶ Created .env (fresh auth secret, Compose project ${appConfig.slug}-dev, ` +
+      `▶ Created .env (fresh auth secret, Compose project ${composeName({ slug: appConfig.slug, root })}, ` +
         `API on :${String(ports.PORT)}, Expo on :${String(ports.RCT_METRO_PORT)})`,
     );
   }

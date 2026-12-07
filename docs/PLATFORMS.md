@@ -65,6 +65,7 @@ Written by `chainsaw platform-check` (one row per platform, newest run wins). Ma
 <!-- platform-results:start -->
 | Platform | Result | Commit | Date | OS | Node, pnpm | Terminals | Manual checks |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| Linux x64 | ✅ passed | `8caba33f` | 2026-12-07 | Ubuntu 24.04.5 LTS | Node 22.23.5, pnpm 10.28.0 | tmux | Not run (headless cloud container) |
 <!-- platform-results:end -->
 
 ## Not covered yet

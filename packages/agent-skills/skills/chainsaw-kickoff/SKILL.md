@@ -25,7 +25,7 @@ Skip this if the Assistant's GitHub step is done. Otherwise check `git remote -v
 
 Run `/grill-with-docs` on the owner's description of the app. Cover who uses it, the core loop, what makes it different, what is explicitly out of scope, its destinations (`destinations` in `chainsaw.config.ts`; see `GLOSSARY.md`), and any data it must keep private.
 
-**Done when** the owner agrees the summary is right, and every term they use is in `GLOSSARY.md`.
+**Done when** the owner agrees the summary is right, and every term they use is in `docs/app/GLOSSARY.md`.
 
 ## 2. Write the spec
 
@@ -35,9 +35,9 @@ Run `/to-spec` and save the result as `docs/SPEC.md`. Then `/to-tickets` to brea
 
 ## 3. Record the decisions
 
-For every choice that departs from chainsaw's defaults (`docs/STACK.md`), write an ADR in `docs/adr/` with `/domain-modeling`. Unchanged defaults need no ADR.
+For every choice that departs from chainsaw's defaults (`docs/STACK.md`), write an ADR in `docs/app/adr/` with `/domain-modeling` and list the departure in `docs/app/STACK.md`. Unchanged defaults need no ADR. chainsaw's own docs (`docs/STACK.md`, `docs/adr/`, `GLOSSARY.md`) stay as they are (chainsaw ADR 0031).
 
-**Done when** each departure has an ADR and `docs/STACK.md` matches.
+**Done when** each departure has an ADR in `docs/app/adr/` and a row in `docs/app/STACK.md`.
 
 ## 4. Set the identity
 

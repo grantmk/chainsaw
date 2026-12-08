@@ -16,4 +16,4 @@ Work test-first: write the failing API test with `startTestApp()` and `signIn()`
 - API tests cover unauthenticated (401), invalid input (400), the happy path, and another user's data staying invisible.
 - The api-client has a validated method with a test; the screen uses it and has `testID`s and a Playwright test.
 - New analytics events are in `packages/telemetry/src/events.ts`.
-- `pnpm check` is green and any new tool or pattern is in `docs/STACK.md` (with an ADR if it is a real choice).
+- `pnpm check` is green, `pnpm chainsaw doctor` lists no new changes to chainsaw's files, and any new tool or pattern is in `docs/app/STACK.md` (with an ADR in `docs/app/adr/` if it is a real choice).

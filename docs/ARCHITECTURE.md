@@ -98,8 +98,8 @@ chainsaw/
 │   └── chainsaw/       # `chainsaw provision` (Pulumi + store/PostHog steps) `chainsaw ship` (local pipeline: test, build, upload candidate) and `chainsaw release` (release controller service on the server + CLI)
 ├── chainsaw.config.ts  # App identity: name, slug, bundle IDs, domains, colours
 ├── promotion.config.ts # Promotion policy: pause switch, rollout steps, health thresholds, approvals
-├── docs/               # You are here (adr/ = decisions, agents/ = config read by agent skills)
-├── GLOSSARY.md         # The vocabulary: chainsaw's terms (Assistant, destination, channel…) plus the app's, added at kickoff
+├── docs/               # You are here (adr/ = chainsaw's decisions, agents/ = config read by agent skills, app/ = the app's own docs)
+├── GLOSSARY.md         # chainsaw's vocabulary (Assistant, destination, channel…); an app's is docs/app/GLOSSARY.md
 └── CLAUDE.md           # Rules for AI agents working in this repo
 ```
 
@@ -157,9 +157,13 @@ The API, the Expo `app.config.ts` (names, bundle IDs, scheme, colours) and the a
 
 **Keep the `@chainsaw/*` package names** in apps built from chainsaw: they're internal, and keeping them makes merging later chainsaw improvements (`git merge upstream/main`) painless.
 
+### Template-owned and app-owned paths
+
+In an app, every path is template-owned, app-owned or shared ([ADR 0031](adr/0031-copied-template-with-ownership-split.md)); the lists are in `packages/config/src/template.ts`. The template owns every file it ships, so a template update replaces them. The app owns `chainsaw.config.ts`, `README.md`, `docs/SPEC.md`, `docs/app/`, its icons, its migrations and each feature's own files. Both edit the manifests, the lock file and a few registration lists (`schema/index.ts`, `app.ts`, `shared` and `api-client` index files, `events.ts`, the app's `_layout.tsx` and home screen), each by adding one-line entries. `pnpm chainsaw doctor` lists the app's changes to template-owned files.
+
 ## Starting a new app from chainsaw
 
-1. Create the new repo from chainsaw (GitHub template, or clone and re-point `origin`), `pnpm install`, then `pnpm assistant`. The **Assistant** walks the steps below in the browser and hands the thinking work (the idea, the spec, provisioning) to your coding agent in a terminal next to it. Without the Assistant, `/chainsaw-kickoff` in your coding agent covers the same ground. On Windows, all of this runs natively in PowerShell, with psmux keeping the terminals running ([ADR 0029](adr/0029-native-windows-powershell-psmux.md)).
+1. Clone chainsaw with its history (not a GitHub template copy, which can't merge later updates: [ADR 0030](adr/0030-each-app-its-own-github-repo.md)), `pnpm install`, then `pnpm assistant`. The **Assistant** walks the steps below in the browser and hands the thinking work (the idea, the spec, provisioning) to your coding agent in a terminal next to it. Without the Assistant, `/chainsaw-kickoff` in your coding agent covers the same ground. On Windows, all of this runs natively in PowerShell, with psmux keeping the terminals running ([ADR 0029](adr/0029-native-windows-powershell-psmux.md)).
 2. Keep chainsaw as a git remote named `upstream`, so later improvements can be merged with `git fetch upstream && git merge upstream/main`.
 3. Fill in the Assistant's **Details** step (name, description, destinations, organisation, domain), which writes `chainsaw.config.ts`. Edit the file directly for the rest (PostHog region, brand colours, servers) until those steps exist. ⏳ `npm create chainsaw@latest` will replace step 1.
 4. Have the agent run `pnpm chainsaw provision --env staging` (then `production`) with the bootstrap keys available from the secrets manager. It sets up every service and walks you through the human-only steps ([PROVISIONING.md](PROVISIONING.md)).
@@ -171,14 +175,14 @@ The API, the Expo `app.config.ts` (names, bundle IDs, scheme, colours) and the a
 Example: "notes" that a signed-in user can create and list.
 
 1. **Table:** add `packages/db/src/schema/notes.ts` (export it from `schema/index.ts`). Reference the owner with `userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" })`, so deleting an account deletes the user's data (app-store rule). Then `pnpm --filter @chainsaw/db db:generate --name notes` and commit the SQL migration. Migrations must stay backwards-compatible for one release.
-2. **Contract:** add request/response schemas to `packages/shared` (`createNoteRequestSchema`, `noteSchema`, …).
+2. **Contract:** add `packages/shared/src/notes.ts` with the request/response schemas (`createNoteRequestSchema`, `noteSchema`, …) and export it from `index.ts` in one line.
 3. **Route:** add `apps/api/src/routes/notes.ts` following `routes/me.ts`: `requireSession(auth)` (plus `requireRole("admin")` if needed), `parseBody(schema, req)`, Drizzle query scoped to `currentUser(res).id`, typed response. Mount it in `app.ts`.
 4. **Test first:** `apps/api/src/notes.test.ts` with `startTestApp()` + `signIn(t, email)` from `src/test/harness.ts` (real Postgres). Cover: unauthenticated 401, validation 400, the happy path, and that another user can't see your notes.
 5. **Client:** add methods to `packages/api-client` (validated with the shared schemas) and a test.
 6. **Screen:** add `apps/app/src/app/notes.tsx` (Expo Router), use `useQuery`/`useMutation` with `api.*`, show errors with `userMessage()`, give interactive elements a `testID`, and add a Playwright test in `apps/app/e2e/`.
 7. **Telemetry:** add event names to `packages/telemetry/src/events.ts` and capture through `telemetry`.
 8. **Admin-editable?** Add a react-admin page (Phase 5) instead of building a CMS ([ADR 0023](adr/0023-one-database-no-content-system.md)).
-9. **Docs:** if it introduces a new tool or pattern, update `docs/STACK.md` and add an ADR.
+9. **Docs:** if it introduces a new tool or pattern, add it to `docs/app/STACK.md` with an ADR in `docs/app/adr/` (in chainsaw itself: `docs/STACK.md` and `docs/adr/`).
 
 ## Distribution channels
 

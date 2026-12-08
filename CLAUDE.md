@@ -2,6 +2,12 @@
 
 chainsaw is a reusable starter for shipping one app through the App Store, Google Play, Mac App Store, Microsoft Store and signed Mac/Windows downloads from our website, with a Node/Express/Postgres backend. Development and all builds run on the owner's local machine; staging and production run on public server(s). Each new app starts as a copy of it, and an AI agent sets up every service from the owner's bootstrap API keys (`docs/PROVISIONING.md`).
 
+## Template or app?
+
+Check `git remote get-url origin`. The chainsaw template (`TEMPLATE_REPO` in `packages/config/src/template.ts`) means you're developing chainsaw, and this file applies as written. Any other repo means you're in an app built from it ([ADR 0031](docs/adr/0031-copied-template-with-ownership-split.md)):
+- chainsaw's files are read-only references; `pnpm chainsaw doctor` lists any the app has changed. When the app needs one changed, tell the owner: the change belongs in chainsaw, pulled in with `pnpm chainsaw update`, or in a commit of its own if they choose to keep it here.
+- The app's docs live in `docs/app/` (its `README.md` maps them). Wherever this file names `docs/adr/`, `docs/STACK.md`, `GLOSSARY.md` or the Known gotchas, write to the `docs/app/` file instead. The app's plan is `docs/SPEC.md` and its GitHub issues; `docs/ROADMAP.md` and `docs/PLATFORMS.md` stay chainsaw's.
+
 ## Docs are the source of truth. Keep them current.
 
 - `docs/STACK.md`: what every layer uses. Read before adding a dependency or tool.
@@ -61,3 +67,7 @@ When you hold the owner's service keys (see `docs/PROVISIONING.md`):
 - Never commit secrets. Add new server env keys to `.env.example` and to the env Zod schema (`packages/config/src/env.ts`); a test fails if an empty `.env.example` key doesn't parse. App build-time variables (`APP_VARIANT`, `APP_ENV`, `API_URL`, `DISTRIBUTION_CHANNEL`, `POSTHOG_*`, `EXPO_PUBLIC_API_URL`) are read in `apps/app/app.config.ts` / `src/lib/config.ts`.
 - New features follow the recipe in `docs/ARCHITECTURE.md` ("Adding a feature"): schema with `onDelete: "cascade"` to the user, shared Zod contract, router in `apps/api/src/routes/`, test first with the harness, api-client method, screen, e2e test.
 - Don't name root scripts after pnpm's own commands (`setup`, `init`, `install`…); they shadow ours.
+
+## This app's rules
+
+@docs/app/RULES.md

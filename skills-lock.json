@@ -1,19 +1,19 @@
 {
   "skills": {
     "chainsaw-feature": {
-      "computedHash": "84e437827a6ae172d907afddea0894875270e40811caeb529a33f2940a84c92b",
+      "computedHash": "6355e53ca81af9b534c0186fae16fcbc4990fe07ce35f16312f3f96aec45878a",
       "skillPath": "skills/chainsaw-feature/SKILL.md",
       "source": "@chainsaw/agent-skills",
       "sourceType": "node_modules"
     },
     "chainsaw-kickoff": {
-      "computedHash": "24d57ab2a0a22ae1813698c08f3134d797f24044c110ae08b9f5a020360db07c",
+      "computedHash": "d4e323ba2a4948690d435259ed9fb928465f113fbd7ed48a0fae28399bb7612f",
       "skillPath": "skills/chainsaw-kickoff/SKILL.md",
       "source": "@chainsaw/agent-skills",
       "sourceType": "node_modules"
     },
     "chainsaw-trace": {
-      "computedHash": "f68cb313e0f0e29a6202672bffd51039f5929ebe6a9d1499de9dafa17d5600a7",
+      "computedHash": "cff7f0c4d000743830feac76f3ee831dd566ed0636a668ff6f055771daa7f2ef",
       "skillPath": "skills/chainsaw-trace/SKILL.md",
       "source": "@chainsaw/agent-skills",
       "sourceType": "node_modules"

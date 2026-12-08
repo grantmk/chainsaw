@@ -98,10 +98,10 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [ ] Run `pnpm chainsaw platform-check` and the manual checks on macOS and on Windows. Windows x64: automated check passes (2026-12-08), manual checks still to do. macOS: not run yet
 - [ ] Steps 4–10: Look, Accounts, Keys, Servers, Run locally, Provision (its own terminal), Ship, each with its check
 - [ ] Fill in the template owner's affiliate links (`apps/assistant/assistant.config.ts`) and the disclosure wording
-- [ ] `create-chainsaw` npm package (`npm create chainsaw@latest my-app`: giget the latest release, `git init`, `upstream` remote, install, open the Assistant); publishing needs the owner's go-ahead and npm account
+- [ ] `create-chainsaw` npm package (`npm create chainsaw@latest my-app`: `git clone` the template with its history, rename `origin` to `upstream`, install, open the Assistant; not giget, whose history-less copy can't merge template updates, [ADR 0030](adr/0030-each-app-its-own-github-repo.md)); publishing needs the owner's go-ahead and npm account
 - [ ] Tooling respects `destinations` (skip desktop/store fields and builds that aren't destinations)
 
-## Template updates ([ADR 0031](adr/0031-copied-template-with-ownership-split.md), proposed; do before the first real app)
+## Template updates ([ADR 0031](adr/0031-copied-template-with-ownership-split.md); do before the first real app)
 - [ ] Template-owned path list in `packages/config/src/template.ts`; `chainsaw doctor` lists an app's edits to those paths
 - [ ] `docs/app/` for the app's own docs (ADRs, glossary, stack departures, `RULES.md` imported from `CLAUDE.md`); kickoff, `/domain-modeling` (`docs/agents/domain.md`) and `CLAUDE.md` write there in an app
 - [ ] Spike, then build: a separate migration set for app tables (own folder, Drizzle config and migrations table), applied after chainsaw's

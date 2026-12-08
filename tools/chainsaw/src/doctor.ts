@@ -3,8 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { execa } from "execa";
 import type { AppConfig } from "@chainsaw/config";
-import { gitHubRepoOf, placeholderProblems, TEMPLATE_REPO } from "@chainsaw/config";
-import { repoRoot } from "./git.ts";
+import { gitHubRepoOf, localPatches, placeholderProblems, TEMPLATE_REPO } from "@chainsaw/config";
+import { changedSince, filesAt, repoRoot, upstreamRef } from "./git.ts";
 import { overlaps, portsOf, readRegistry, registerExisting } from "./ports.ts";
 
 /** Optional tools: missing ones are reported, not fatal. */
@@ -22,6 +22,8 @@ async function toolNotes(root: string): Promise<string[]> {
   }
   const repo = await appRepoNote(root);
   if (repo) notes.push(repo);
+  const patches = await localPatchNote(root);
+  if (patches) notes.push(patches);
   const terminals = await terminalMultiplexer();
   if (!terminals.found) {
     notes.push(
@@ -43,6 +45,20 @@ export async function appRepoNote(root: string): Promise<string | null> {
       ? "origin is still the chainsaw template"
       : `origin (${url}) isn't on GitHub`;
   return `This app has no GitHub repository of its own yet (${why}): use the Assistant's GitHub step, or step 0 of /chainsaw-kickoff.`;
+}
+
+/**
+ * The app's edits to template-owned files since it last merged the template (ADR 0031), or null
+ * when there are none or there's no `upstream` (the template itself).
+ */
+export async function localPatchNote(root: string): Promise<string | null> {
+  const upstream = await upstreamRef(root);
+  if (!upstream) return null;
+  const patches = localPatches(await changedSince(root, upstream), await filesAt(root, upstream));
+  if (patches.length === 0) return null;
+  const shown = patches.slice(0, 10).map((path) => `\n    ${path}`);
+  const more = patches.length > 10 ? `\n    … and ${String(patches.length - 10)} more` : "";
+  return `${String(patches.length)} change(s) to files the chainsaw template owns:${shown.join("")}${more}\n  Make framework fixes in chainsaw and pull them in with \`chainsaw update\`; a change kept here can conflict on every update (docs/adr/0031). App decisions go in docs/app/adr/.`;
 }
 
 /** The Assistant's terminals: tmux on macOS/Linux, psmux in PowerShell on Windows (ADR 0029). */

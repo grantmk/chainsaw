@@ -1,6 +1,6 @@
 # 0031. chainsaw stays a copied template; every path is template-owned or app-owned
 
-- **Status:** Accepted (stay a copied template, no packages), Proposed (the ownership split, separate migration sets, `chainsaw update`)
+- **Status:** Accepted
 - **Date:** 2026-12-08
 
 ## Context

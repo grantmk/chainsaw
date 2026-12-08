@@ -46,6 +46,32 @@ export async function readRepoState(cwd: string): Promise<RepoState> {
   return { branch, dirtyFiles, upstream, remote, aheadOfUpstream, behindUpstream };
 }
 
+/** The template's branch as last fetched (`upstream/main`), or null when there's no upstream. */
+export async function upstreamRef(cwd: string): Promise<string | null> {
+  const ref = "refs/remotes/upstream/main";
+  return (await git(["rev-parse", "--verify", "-q", ref], cwd).catch(() => "")) ? ref : null;
+}
+
+/** Every file in a commit, repo-relative with forward slashes. */
+export async function filesAt(cwd: string, ref: string): Promise<Set<string>> {
+  return new Set(lines(await git(["ls-tree", "-r", "--name-only", ref], cwd)));
+}
+
+/**
+ * Files this checkout changed since it last merged `ref`: commits, uncommitted edits and new
+ * untracked files. Only this side's changes: what the template changed since doesn't count.
+ */
+export async function changedSince(cwd: string, ref: string): Promise<string[]> {
+  const base = await git(["merge-base", "HEAD", ref], cwd);
+  const tracked = lines(await git(["diff", "--name-only", base], cwd));
+  const untracked = lines(await git(["ls-files", "--others", "--exclude-standard"], cwd));
+  return [...new Set([...tracked, ...untracked])].sort();
+}
+
+function lines(text: string): string[] {
+  return text.split("\n").filter((line) => line !== "");
+}
+
 export async function addWorktree(cwd: string, path: string, sha: string): Promise<void> {
   await git(["worktree", "add", "--detach", path, sha], cwd);
 }

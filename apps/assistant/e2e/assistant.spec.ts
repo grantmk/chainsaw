@@ -56,6 +56,10 @@ test("Details: derive, validate, save, then hand the idea to a terminal", async 
   await page.getByRole("button", { name: "New terminal" }).click();
   const terminal = page.locator(".xterm-rows");
   await expect(terminal).toBeVisible();
-  await page.locator(".xterm-helper-textarea").pressSequentially("echo hi-$((40+2))\n");
+  // Type once the shell has drawn its prompt: keys sent sooner are lost (PowerShell starts slowly).
+  await expect(terminal).toHaveText(/\S/, { timeout: 15_000 });
+  // PowerShell (psmux on Windows) has no $((…)); $(…) evaluates the sum there.
+  const sum = process.platform === "win32" ? "$(40+2)" : "$((40+2))";
+  await page.locator(".xterm-helper-textarea").pressSequentially(`echo hi-${sum}\n`);
   await expect(terminal).toContainText("hi-42");
 });

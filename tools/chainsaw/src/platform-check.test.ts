@@ -19,7 +19,14 @@ describe("platform check", () => {
   });
 
   it("adds a row per platform, replaces it on the next run and keeps the manual column", () => {
-    const first = recordResult(doc, ["Windows x64", "✅ passed", "`aaaa`"]);
+    // Its own table, not the live doc's: a real Windows row there would change what's kept.
+    const table = [
+      "<!-- platform-results:start -->",
+      "| Platform | Result | Commit | Date | OS | Node, pnpm | Terminals | Manual checks |",
+      "| --- | --- | --- | --- | --- | --- | --- | --- |",
+      "<!-- platform-results:end -->",
+    ].join("\n");
+    const first = recordResult(table, ["Windows x64", "✅ passed", "`aaaa`"]);
     expect(first).toContain("| Windows x64 | ✅ passed | `aaaa` |  |  |  |  |  |");
     const filled = first.replace(
       "| Windows x64 | ✅ passed | `aaaa` |  |  |  |  |  |",

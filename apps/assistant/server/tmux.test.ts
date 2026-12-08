@@ -27,7 +27,7 @@ async function screen(name: string): Promise<string> {
 }
 
 async function eventually(check: () => Promise<boolean>): Promise<void> {
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 150; i++) {
     if (await check()) return;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
@@ -70,6 +70,9 @@ describe.skipIf(!maybeTmux)("TmuxMultiplexer", () => {
     const attachment = await tmux.attach(name, { cols: 100, rows: 30 });
     let output = "";
     attachment.pty.onData((data) => (output += data));
+    // Press Enter only once the client has drawn the pane: written sooner, psmux on a busy Windows
+    // machine can drop it before the client is attached (as a person, you'd see the screen first).
+    await eventually(() => Promise.resolve(output.includes("echo typed-")));
     attachment.pty.write("\r");
     await eventually(() => Promise.resolve(output.includes("typed-42")));
     attachment.detach();

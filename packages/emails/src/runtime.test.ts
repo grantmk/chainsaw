@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
 describe("templates outside this package's tsconfig", () => {
   it("render when run with tsx from the repo root", () => {
     const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
-    const entry = fileURLToPath(new URL("./index.ts", import.meta.url));
+    // A file:// URL, not a path: import("C:\\...") fails on Windows.
+    const entry = new URL("./index.ts", import.meta.url).href;
     const script = join(mkdtempSync(join(tmpdir(), "emails-runtime-")), "render.mts");
     writeFileSync(
       script,
@@ -18,7 +19,12 @@ describe("templates outside this package's tsconfig", () => {
        const email = await renderEmail({ template: "otp", props: { appName: "A", code: "987654", purpose: "sign-in", expiresInMinutes: 10 } });
        console.log(email.text.includes("987654") ? "OK" : "MISSING");`,
     );
-    const out = execFileSync("pnpm", ["exec", "tsx", script], { cwd: repoRoot, encoding: "utf8" });
+    // Node itself with tsx's loader, not `pnpm exec tsx`: on Windows pnpm is a .cmd shim that
+    // execFileSync can't start without a shell (spawnSync pnpm ENOENT).
+    const out = execFileSync(process.execPath, ["--import", "tsx", script], {
+      cwd: repoRoot,
+      encoding: "utf8",
+    });
     expect(out.trim()).toBe("OK");
   }, 30_000);
 });

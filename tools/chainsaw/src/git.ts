@@ -1,3 +1,4 @@
+import { rm } from "node:fs/promises";
 import { execa } from "execa";
 import type { RepoState } from "./preflight.ts";
 
@@ -49,6 +50,12 @@ export async function addWorktree(cwd: string, path: string, sha: string): Promi
   await git(["worktree", "add", "--detach", path, sha], cwd);
 }
 
+/**
+ * Deletes the folder with Node, then has git forget it: `git worktree remove` fails on Windows with
+ * "Filename too long" once node_modules goes past 260 characters (unless core.longpaths is set).
+ * The retries ride out files a just-stopped process still holds open (EBUSY/EPERM on Windows).
+ */
 export async function removeWorktree(cwd: string, path: string): Promise<void> {
-  await git(["worktree", "remove", "--force", path], cwd);
+  await rm(path, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+  await git(["worktree", "prune"], cwd);
 }

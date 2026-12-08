@@ -105,7 +105,7 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [x] Template-owned path list in `packages/config/src/template.ts`; `chainsaw doctor` lists an app's edits to those paths
 - [x] `docs/app/` for the app's own docs (ADRs, glossary, stack departures, `RULES.md` imported from `CLAUDE.md`); kickoff, `/domain-modeling` (`docs/agents/domain.md`) and `CLAUDE.md` write there in an app
 - [x] A separate migration set for app tables (`src/app-schema/`, `app-migrations/`, `drizzle.app.config.ts`, `__drizzle_app_migrations`), applied after chainsaw's; the spike confirmed drizzle-kit emits the foreign key to `users` without chainsaw's tables
-- [ ] `chainsaw update`: fetch `upstream`, merge, `pnpm install`, `pnpm check`, list local patches to template-owned paths
+- [x] `chainsaw update`: fetch `upstream`, merge, `pnpm install` (resolves the lock file), `pnpm check`, commit; stops on other conflicts naming each file's owner; lists local patches
 
 ## Agent skills ([ADR 0026](adr/0026-agent-skills-referenced-and-pinned.md))
 - [x] Curated skills referenced in `package.json` at pinned commits (33 validated with a real sync), `skills` CLI scripts, lock file, bootstrap integration

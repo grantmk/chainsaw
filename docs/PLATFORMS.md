@@ -57,7 +57,8 @@ What a script can't judge: run these on each platform after the automated check 
 5. **Inside tmux/psmux:** `pnpm assistant` started from inside a tmux (psmux) session still shows its terminals.
 6. **Two projects at once:** copy the repo to a second folder, `pnpm bootstrap` and `pnpm dev` in both; both APIs, Expo servers and Mailpits work side by side.
 7. **GitHub step:** in a fresh copy of the template, the GitHub step signs in through a terminal (`gh auth login`), creates a private repo (use a throwaway name), pushes, and shows the template as `upstream` (`git remote -v`). Delete the throwaway repo afterwards (`gh repo delete <owner>/<name>`).
-8. **On a device:** `pnpm dev`, then open the app on a phone (Expo dev client) and in the iOS Simulator (macOS only) or an Android emulator; sign in.
+8. **Template update:** clone chainsaw into two folders, `template` and `app`. In `app`: `git remote rename origin upstream`, then `git remote set-url upstream <path to template>`. Commit a one-line change to `docs/STACK.md` in `template`, then run `pnpm chainsaw update` in `app`: it merges, installs, passes `pnpm check` and commits. Repeat with a different change to the same line committed in `app` first: it stops on the conflict and names `docs/STACK.md` as template-owned.
+9. **On a device:** `pnpm dev`, then open the app on a phone (Expo dev client) and in the iOS Simulator (macOS only) or an Android emulator; sign in.
 
 ## Results
 
@@ -67,7 +68,7 @@ Written by `chainsaw platform-check` (one row per platform, newest run wins). Ma
 | Platform | Result | Commit | Date | OS | Node, pnpm | Terminals | Manual checks |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Linux x64 | ✅ passed | `8caba33f` | 2026-12-07 | Ubuntu 24.04.5 LTS | Node 22.23.5, pnpm 10.28.0 | tmux | Not run (headless cloud container) |
-| Windows x64 | ✅ passed | `6e444c99` | 2026-12-08 | Windows 11 Pro | Node 24.14.1, pnpm 10.28.0 | psmux | 1–5 ok; 6–8 not run yet |
+| Windows x64 | ✅ passed | `6e444c99` | 2026-12-08 | Windows 11 Pro | Node 24.14.1, pnpm 10.28.0 | psmux | 1–5 ok; 6–9 not run yet |
 <!-- platform-results:end -->
 
 ## Not covered yet

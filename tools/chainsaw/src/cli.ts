@@ -4,6 +4,7 @@ import { doctor } from "./doctor.ts";
 import { platformCheck } from "./platform-check.ts";
 import { setup } from "./setup.ts";
 import { ship } from "./ship.ts";
+import { describeUpdate, update } from "./update.ts";
 
 const program = new Command()
   .name("chainsaw")
@@ -30,6 +31,17 @@ program
   .description("Check what still needs doing before this app can ship (e.g. template placeholders)")
   .action(async () => {
     process.exitCode = await doctor(process.cwd());
+  });
+
+program
+  .command("update")
+  .description(
+    "Merge the chainsaw template's latest main into this app, then install and check (ADR 0031)",
+  )
+  .action(async () => {
+    const { text, ok } = describeUpdate(await update(process.cwd()));
+    console.log(text);
+    process.exitCode = ok ? 0 : 1;
   });
 
 program

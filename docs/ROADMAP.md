@@ -96,7 +96,7 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [x] Native Windows in PowerShell: psmux instead of tmux (same code path, full binary paths via `which`, PowerShell quoting, nesting variables dropped), PowerShell plain-shell fallback, `cross-env` in scripts, LF via `.gitattributes`
 - [x] `chainsaw platform-check` + [PLATFORMS.md](PLATFORMS.md): the whole local setup in one ordered sequence (install, checks, bootstrap, API, web sign-in e2e, Metro, Assistant e2e, cleanup) in a throwaway worktree, recording each platform's result
 - [ ] Run `pnpm chainsaw platform-check` and the manual checks on macOS and on Windows (psmux under node-pty and the skills CLI's links are untested there)
-- [ ] Steps 3–9: Look, Accounts, Keys, Servers, Run locally, Provision (its own terminal), Ship, each with its check
+- [ ] Steps 4–10: Look, Accounts, Keys, Servers, Run locally, Provision (its own terminal), Ship, each with its check
 - [ ] Fill in the template owner's affiliate links (`apps/assistant/assistant.config.ts`) and the disclosure wording
 - [ ] `create-chainsaw` npm package (`npm create chainsaw@latest my-app`: giget the latest release, `git init`, `upstream` remote, install, open the Assistant); publishing needs the owner's go-ahead and npm account
 - [ ] Tooling respects `destinations` (skip desktop/store fields and builds that aren't destinations)

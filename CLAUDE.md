@@ -41,6 +41,7 @@ When you hold the owner's service keys (see `docs/PROVISIONING.md`):
 
 ## Shipping
 
+- Work directly on `main`: commit and push there, no feature branches or pull requests. Run `pnpm check` (and the Assistant's e2e when you touch it) before every push, since `main` is always shippable.
 - Ship with `chainsaw ship` (from a clean, pushed commit on `main`); everything then reaches production through the promotion pipeline (`docs/ENVIRONMENTS.md`). Never deploy, submit or publish to production by hand; if you must, it's a gated action needing explicit approval.
 - Build once, promote the same artifact. Don't add build-time environment config where runtime config would work.
 - Changing `promotion.config.ts` (planned, Phase 6b) or marking a migration `-- chainsaw:destructive` needs the owner's approval.

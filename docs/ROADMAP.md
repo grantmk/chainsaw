@@ -95,7 +95,7 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [x] Several projects on one machine: per-folder port blocks (Postgres, Mailpit, API, Metro, Assistant) chosen by `pnpm bootstrap`, recorded in `~/.chainsaw/ports.json`, clash warning in `chainsaw doctor`; tmux sessions keyed per folder
 - [x] Native Windows in PowerShell: psmux instead of tmux (same code path, full binary paths via `which`, PowerShell quoting, nesting variables dropped), PowerShell plain-shell fallback, `cross-env` in scripts, LF via `.gitattributes`
 - [x] `chainsaw platform-check` + [PLATFORMS.md](PLATFORMS.md): the whole local setup in one ordered sequence (install, checks, bootstrap, API, web sign-in e2e, Metro, Assistant e2e, cleanup) in a throwaway worktree, recording each platform's result
-- [ ] Run `pnpm chainsaw platform-check` and the manual checks on macOS and on Windows (psmux under node-pty and the skills CLI's links are untested there)
+- [ ] Run `pnpm chainsaw platform-check` and the manual checks on macOS and on Windows. Windows x64: automated check passes (2026-12-08), manual checks still to do. macOS: not run yet
 - [ ] Steps 4–10: Look, Accounts, Keys, Servers, Run locally, Provision (its own terminal), Ship, each with its check
 - [ ] Fill in the template owner's affiliate links (`apps/assistant/assistant.config.ts`) and the disclosure wording
 - [ ] `create-chainsaw` npm package (`npm create chainsaw@latest my-app`: giget the latest release, `git init`, `upstream` remote, install, open the Assistant); publishing needs the owner's go-ahead and npm account

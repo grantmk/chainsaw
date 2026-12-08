@@ -11,6 +11,7 @@ import {
   readRegistry,
   registerPorts,
   takenBy,
+  unregisterPorts,
 } from "./ports.ts";
 import { renderDevEnv } from "./setup-env.ts";
 
@@ -76,5 +77,19 @@ describe("the machine-wide registry", () => {
     expect(overlaps(registry, b, { ...portBlock(1), PORT: 3000 })).toEqual([
       `${a} also uses port(s) 3000`,
     ]);
+  });
+
+  // Regression: on Windows, git spells the folder C:/Users/… and Node C:\Users\…; the platform check
+  // then found its own worktree "also uses" its ports, and couldn't unregister it.
+  it("treats git's forward-slash spelling of a Windows folder as the same folder", async () => {
+    const own = join(dir, "own-ports.json");
+    const folder = await mkdtemp(join(dir, "c-"));
+    await registerPorts(folder.replaceAll("\\", "/"), portBlock(7), own);
+
+    const registry = await readRegistry(own);
+    expect(overlaps(registry, folder, portBlock(7))).toEqual([]);
+    expect(takenBy(registry, folder)).toEqual(new Set());
+    await unregisterPorts(folder, own);
+    expect(await readRegistry(own)).toEqual({});
   });
 });

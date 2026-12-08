@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { parseEnv } from "node:util";
 import { z } from "zod";
 
@@ -99,12 +99,24 @@ export function registryPath(): string {
   return join(process.env.CHAINSAW_HOME ?? join(homedir(), ".chainsaw"), "ports.json");
 }
 
+/**
+ * One spelling per folder: on Windows git gives C:/Users/… and Node C:\Users\…, and both must name
+ * the same project. resolve() turns either into the platform's own form.
+ */
+function folderKey(root: string): string {
+  return resolve(root);
+}
+
 export async function readRegistry(path = registryPath()): Promise<Registry> {
   try {
     const raw: unknown = JSON.parse(await readFile(path, "utf8"));
     const registry = registrySchema.parse(raw);
     // Forget projects whose folder is gone.
-    return Object.fromEntries(Object.entries(registry).filter(([root]) => existsSync(root)));
+    return Object.fromEntries(
+      Object.entries(registry)
+        .filter(([root]) => existsSync(root))
+        .map(([root, ports]) => [folderKey(root), ports]),
+    );
   } catch {
     return {};
   }
@@ -112,7 +124,7 @@ export async function readRegistry(path = registryPath()): Promise<Registry> {
 
 export async function registerPorts(root: string, ports: Ports, path = registryPath()) {
   const registry = await readRegistry(path);
-  registry[root] = ports;
+  registry[folderKey(root)] = ports;
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, `${JSON.stringify(registry, null, 2)}\n`);
 }
@@ -131,8 +143,9 @@ export async function registerExisting(root: string, path = registryPath()): Pro
 /** Forgets a folder's ports (e.g. a throwaway checkout that's about to be deleted). */
 export async function unregisterPorts(root: string, path = registryPath()): Promise<void> {
   const registry = await readRegistry(path);
-  if (!(root in registry)) return;
-  const { [root]: _removed, ...rest } = registry;
+  const key = folderKey(root);
+  if (!(key in registry)) return;
+  const { [key]: _removed, ...rest } = registry;
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, `${JSON.stringify(rest, null, 2)}\n`);
 }
@@ -140,7 +153,7 @@ export async function unregisterPorts(root: string, path = registryPath()): Prom
 export function takenBy(registry: Registry, root: string): Set<number> {
   return new Set(
     Object.entries(registry)
-      .filter(([other]) => other !== root)
+      .filter(([other]) => folderKey(other) !== folderKey(root))
       .flatMap(([, ports]) => Object.values(ports)),
   );
 }
@@ -149,7 +162,7 @@ export function takenBy(registry: Registry, root: string): Set<number> {
 export function overlaps(registry: Registry, root: string, ports: Ports): string[] {
   const mine = new Set(Object.values(ports));
   return Object.entries(registry)
-    .filter(([other]) => other !== root)
+    .filter(([other]) => folderKey(other) !== folderKey(root))
     .flatMap(([other, theirs]) => {
       const shared = Object.values(theirs).filter((p) => mine.has(p));
       return shared.length > 0 ? [`${other} also uses port(s) ${shared.join(", ")}`] : [];

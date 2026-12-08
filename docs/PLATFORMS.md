@@ -1,0 +1,79 @@
+# Platforms: does everything work on macOS, Windows and Linux?
+
+Development runs on the owner's machine, which may be a Mac, a Windows PC (natively in PowerShell, [ADR 0029](adr/0029-native-windows-powershell-psmux.md)) or Linux. This page is the record of what has been checked on each, and how to check it again.
+
+There's no CI server ([ADR 0017](adr/0017-local-dev-and-builds-public-staging-prod.md)), so each platform is checked by running one command on a machine of that kind:
+
+```sh
+pnpm chainsaw platform-check
+```
+
+It runs the sequence below in a throwaway worktree of `HEAD` with its own `.env`, port block and Docker project, so your checkout, its `.env` and its database are untouched. It then writes that machine's row into [Results](#results); commit it. Expect 10–20 minutes, mostly the install and the tests. `--keep` keeps the worktree for debugging; `--no-record` skips writing the row.
+
+**When to run it:** after changing anything in the [sequence](#the-sequence) (tooling, dev scripts, native dependencies, the Assistant), before tagging a release of the template, and on every platform after a Node, pnpm, Docker or Expo upgrade.
+
+**When you add something to the framework,** add it here in the same change: a step in `PLATFORM_STEPS` (`tools/chainsaw/src/platform-check.ts`) and its row below when it can be automated, else a [manual check](#manual-checks). A test fails if the two lists drift apart.
+
+## Platforms
+
+| Platform | Status | Setup |
+| --- | --- | --- |
+| macOS arm64 (Apple silicon) | Supported | Node (`nvm` or `brew install node@22`), `corepack enable`, Docker Desktop, `brew install tmux gh` |
+| Windows x64 | Supported (PowerShell 7 or Windows PowerShell 5.1) | Node (`winget install OpenJS.NodeJS.LTS`), `corepack enable`, Docker Desktop, `winget install psmux`, `winget install GitHub.cli`, Git for Windows |
+| Linux x64 (Ubuntu LTS) | Supported | Node (`nvm`), `corepack enable`, Docker Engine (your user in the `docker` group), `sudo apt install tmux gh` |
+| macOS x64, Windows arm64, Linux arm64 | Best effort | As above; node-pty ships prebuilt binaries for each |
+
+All platforms also need a Chromium for the browser tests: the check runs `playwright install chromium` unless `PLAYWRIGHT_CHROMIUM_PATH` points at one.
+
+## The sequence
+
+Automated by `chainsaw platform-check`, in this order. A failure skips the rest, then `cleanup` still runs.
+
+| # | Step | What it proves |
+| --- | --- | --- |
+| 1 | `tools` | Node ≥ 22.13, pnpm, git and a running Docker are there; tmux (psmux on Windows) and the GitHub CLI (`gh`) are warnings if missing |
+| 2 | `worktree` | A clean checkout of `HEAD` works (warns that uncommitted changes aren't included) |
+| 3 | `install` | `pnpm install --frozen-lockfile` works, including native modules (node-pty) and allowed install scripts |
+| 4 | `format` | Prettier sees the same files the same way (line endings: `.gitattributes`) |
+| 5 | `check` | Lint, typecheck, unit and integration tests (Testcontainers Postgres, real tmux/psmux sessions), with the Turborepo cache off |
+| 6 | `bootstrap` | `pnpm bootstrap`: `.env` with a fresh secret and its own port block, Postgres + Mailpit in Docker, migrations, seed, agent skills |
+| 7 | `ports` | The new project's ports don't overlap any other chainsaw project on the machine |
+| 8 | `skills` | `.claude/skills` holds the skills and every link resolves (symlinks on Windows) |
+| 9 | `doctor` | `chainsaw doctor` runs (template placeholders are expected) |
+| 10 | `api` | The API and the worker start from `.env`; `/health` answers on the project's port |
+| 11 | `web-e2e` | The web export, served on the project's Metro port, signs in with a code emailed through Mailpit, opens the debug menu and signs out (Playwright against the real API) |
+| 12 | `metro` | `pnpm dev`'s Expo launcher starts Metro on the project's port |
+| 13 | `assistant` | The Assistant's browser test: Details derive, validate and save; the Idea hand-off types into a real tmux/psmux terminal |
+| 14 | `cleanup` | Stops every process (process groups on macOS/Linux, `taskkill /T` on Windows), removes the Docker containers and volumes, the worktree and its port registration |
+
+## Manual checks
+
+What a script can't judge: run these on each platform after the automated check passes, and note the result in [Results](#results).
+
+1. **Assistant opens:** `pnpm assistant` opens the browser on the printed link; a second tab without the link is refused.
+2. **Terminals survive:** open a terminal in the Assistant and run something long (`ping localhost`, or `ping -t localhost` on Windows). Close the tab and reopen it: still running. Stop the Assistant with Ctrl+C and start it again: still running.
+3. **Attach from your own terminal:** **Copy attach command** works in your own terminal (PowerShell on Windows) in the same folder, and shows the same session.
+4. **Hand-off:** **Hand to agent** on the Idea step types the agent command with the prompt quoted for that shell, without pressing Enter; pressing Enter starts the agent.
+5. **Inside tmux/psmux:** `pnpm assistant` started from inside a tmux (psmux) session still shows its terminals.
+6. **Two projects at once:** copy the repo to a second folder, `pnpm bootstrap` and `pnpm dev` in both; both APIs, Expo servers and Mailpits work side by side.
+7. **GitHub step:** in a fresh copy of the template, the GitHub step signs in through a terminal (`gh auth login`), creates a private repo (use a throwaway name), pushes, and shows the template as `upstream` (`git remote -v`). Delete the throwaway repo afterwards (`gh repo delete <owner>/<name>`).
+8. **On a device:** `pnpm dev`, then open the app on a phone (Expo dev client) and in the iOS Simulator (macOS only) or an Android emulator; sign in.
+
+## Results
+
+Written by `chainsaw platform-check` (one row per platform, newest run wins). Manual checks go in the last column by hand.
+
+<!-- platform-results:start -->
+| Platform | Result | Commit | Date | OS | Node, pnpm | Terminals | Manual checks |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Linux x64 | ✅ passed | `8caba33f` | 2026-12-07 | Ubuntu 24.04.5 LTS | Node 22.23.5, pnpm 10.28.0 | tmux | Not run (headless cloud container) |
+<!-- platform-results:end -->
+
+## Not covered yet
+
+These aren't built yet ([ROADMAP.md](ROADMAP.md)). Each adds its steps here when it is:
+
+- Desktop builds (Tauri): macOS signing and notarization, Windows signing, MSIX.
+- iOS and Android release builds and store uploads from `chainsaw ship`.
+- Admin dashboard and the WordPress marketing site running locally.
+- Provisioning (`tools/chainsaw` provisioning steps against real accounts: never in this check).

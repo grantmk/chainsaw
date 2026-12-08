@@ -1,0 +1,198 @@
+// Request/response shapes between the Assistant's server and its UI (one definition for both).
+import { z } from "zod";
+import { DESTINATIONS, type AppConfig, type Placeholder } from "@chainsaw/config/app";
+
+/** The fields the Details step edits (docs/adr/0027). Everything else in the config is untouched. */
+export const DETAILS_FIELDS = [
+  "name",
+  "description",
+  "destinations",
+  "slug",
+  "scheme",
+  "bundleId",
+  "androidPackage",
+  "windowsIdentity",
+  "domains",
+  "emailFrom",
+] as const satisfies readonly (keyof AppConfig)[];
+export type DetailsField = (typeof DETAILS_FIELDS)[number];
+export type Details = Pick<AppConfig, DetailsField>;
+
+/** Loose shape for saving: the server validates the merged config with the real schema. */
+export const detailsUpdateSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+  destinations: z.array(z.enum(DESTINATIONS)),
+  slug: z.string(),
+  scheme: z.string(),
+  bundleId: z.string(),
+  androidPackage: z.string(),
+  windowsIdentity: z.string(),
+  domains: z.object({
+    site: z.string(),
+    app: z.string(),
+    api: z.string(),
+    admin: z.string(),
+    downloads: z.string(),
+    media: z.string(),
+    updates: z.string(),
+  }),
+  emailFrom: z.string(),
+});
+
+export interface Issue {
+  /** Dotted path into chainsaw.config.ts, e.g. `domains.site`. */
+  path: string;
+  message: string;
+}
+
+export type ConfigResponse =
+  | { ok: true; config: AppConfig; placeholders: Placeholder[] }
+  | { ok: false; error: string; issues: Issue[] };
+
+export type SaveResponse =
+  | { ok: true; config: AppConfig; changed: string[] }
+  | { ok: false; error: string; issues: Issue[] };
+
+export type StepId =
+  | "details"
+  | "github"
+  | "idea"
+  | "look"
+  | "accounts"
+  | "keys"
+  | "servers"
+  | "run"
+  | "provision"
+  | "ship";
+
+export interface StepStatus {
+  id: StepId;
+  title: string;
+  /** done: its check passed. todo: built, check not passing yet. coming: not built yet. */
+  status: "done" | "todo" | "coming";
+  /** Why it isn't done yet, in plain English. */
+  reasons: string[];
+}
+
+export interface Registrar {
+  name: string;
+  url: string;
+  /** The link carries the template owner's affiliate ID. */
+  affiliate: boolean;
+  note?: string;
+}
+
+export interface DomainCheck {
+  domain: string;
+  status: "available" | "registered" | "unknown";
+  detail?: string;
+  registrars: Registrar[];
+}
+
+export interface Agent {
+  id: string;
+  name: string;
+  command: string;
+}
+
+export interface AgentsResponse {
+  installed: Agent[];
+  /** The remembered choice, or the default (Claude Code when installed). */
+  chosen: string | null;
+}
+
+export const chooseAgentSchema = z.object({ id: z.string().min(1) });
+
+export interface TerminalSession {
+  name: string;
+  label: string;
+  /** The foreground command (e.g. `bash`, `claude`); used to warn before ending a busy session. */
+  command: string;
+  busy: boolean;
+  /** For joining from your own terminal; null when sessions aren't persistent. */
+  attachCommand: string | null;
+}
+
+export interface TerminalsResponse {
+  /** tmux: sessions survive the browser and the Assistant. plain: they stop with the Assistant. */
+  mode: "tmux" | "plain";
+  /** The program that keeps sessions alive (or would): tmux, or psmux on Windows. */
+  program: "tmux" | "psmux";
+  installHint: string | null;
+  sessions: TerminalSession[];
+}
+
+export const createTerminalSchema = z.object({
+  label: z.string().trim().min(1).max(40),
+  /** Typed into the new session without pressing Enter. */
+  text: z.string().max(4000).optional(),
+});
+export const typeTextSchema = z.object({ text: z.string().min(1).max(4000) });
+export const renameTerminalSchema = z.object({ label: z.string().trim().min(1).max(40) });
+
+/** Messages the browser sends over a terminal WebSocket. */
+export const terminalClientMessageSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("input"), data: z.string().max(65536) }),
+  z.object({
+    type: z.literal("resize"),
+    cols: z.number().int().min(2).max(1000),
+    rows: z.number().int().min(2).max(1000),
+  }),
+]);
+export type TerminalClientMessage = z.infer<typeof terminalClientMessageSchema>;
+
+export interface IdeaResponse {
+  prompt: string;
+}
+
+/** The GitHub step (docs/adr/0030): this folder's own repository, made with the GitHub CLI. */
+export interface GitHubResponse {
+  /** missing: `gh` isn't installed. signed-out: `gh auth login` needed. */
+  cli: "missing" | "signed-out" | "ready";
+  installHint: string;
+  login: string | null;
+  /** Where a repo can be created: the signed-in account, then its organisations. */
+  owners: string[];
+  /** `origin`, when it's this app's own GitHub repository. */
+  repo: { name: string; url: string } | null;
+  /** `origin` still points at the chainsaw template; creating the repo moves it to `upstream`. */
+  originIsTemplate: boolean;
+  /** `origin` is set but isn't on GitHub. */
+  otherOrigin: string | null;
+  upstream: string | null;
+  /** Commits to push; a folder without any gets the repo now and pushes later. */
+  hasCommits: boolean;
+  suggestedName: string;
+}
+
+const ownerSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/, "A GitHub account or organisation name.");
+const repoNameSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9._-]{1,100}$/, "Letters, digits, '.', '-' and '_' only.")
+  .refine((name) => name !== "." && name !== "..", "Not a valid repository name.");
+
+export const createRepoSchema = z.object({
+  owner: ownerSchema,
+  name: repoNameSchema,
+  visibility: z.enum(["private", "public"]),
+});
+export type CreateRepo = z.infer<typeof createRepoSchema>;
+
+export const linkRepoSchema = z.object({
+  repo: z
+    .string()
+    .trim()
+    .transform((value) =>
+      value
+        .replace(/^https:\/\/github\.com\//i, "")
+        .replace(/\.git$/, "")
+        .replace(/\/$/, ""),
+    )
+    .pipe(z.string().regex(/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/, "owner/name, e.g. acme/notes")),
+});
+
+export type RepoActionResponse =
+  { ok: true; github: GitHubResponse } | { ok: false; error: string };

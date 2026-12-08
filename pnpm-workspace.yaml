@@ -1,0 +1,26 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "tools/*"
+
+# Dependencies allowed to run install scripts (pnpm blocks them by default).
+onlyBuiltDependencies:
+  - esbuild
+  # Native terminal for the Assistant (docs/adr/0028); builds or uses its prebuilt binary.
+  - node-pty
+
+# One version of shared libraries across every package (`"zod": "catalog:"`).
+# React is pinned to the version the current Expo SDK expects.
+catalog:
+  "react": "19.3.0"
+  "react-dom": "19.3.0"
+  "@types/react": "~19.3.0"
+  "zod": "^4.6.7"
+  "typescript": "~6.0.3"
+  "vitest": "^5.1.2"
+  "@types/node": "^26.6.11"
+
+# Force one React everywhere (server-side packages pull it in as an auto-installed peer).
+overrides:
+  "react": "19.3.0"
+  "react-dom": "19.3.0"

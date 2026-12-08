@@ -1,0 +1,73 @@
+// The Assistant's steps and the checks that decide when each is done (docs/adr/0027).
+// A step is never done because someone clicked a button; skipping is a separate, explicit choice.
+import { access } from "node:fs/promises";
+import { join } from "node:path";
+import type { AppConfig } from "@chainsaw/config/app";
+import type { ConfigResponse, StepId, StepStatus } from "../shared/api.ts";
+import { DETAILS_FIELDS } from "../shared/api.ts";
+import { githubReasons } from "./github.ts";
+
+export const STEPS: { id: StepId; title: string; built: boolean }[] = [
+  { id: "details", title: "Details", built: true },
+  { id: "github", title: "GitHub", built: true },
+  { id: "idea", title: "Idea", built: true },
+  { id: "look", title: "Look", built: false },
+  { id: "accounts", title: "Accounts", built: false },
+  { id: "keys", title: "Keys", built: false },
+  { id: "servers", title: "Servers", built: false },
+  { id: "run", title: "Run locally", built: false },
+  { id: "provision", title: "Provision", built: false },
+  { id: "ship", title: "Ship", built: false },
+];
+
+const DETAILS = new Set<keyof AppConfig>(DETAILS_FIELDS);
+
+function detailsReasons(config: ConfigResponse): string[] {
+  if (!config.ok) return [config.error, ...config.issues.map((i) => `${i.path}: ${i.message}`)];
+  return config.placeholders.filter((p) => DETAILS.has(p.field)).map((p) => p.message);
+}
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await access(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const SPEC_FILE = "docs/SPEC.md";
+
+async function ideaReasons(root: string): Promise<string[]> {
+  return (await exists(join(root, SPEC_FILE)))
+    ? []
+    : [`${SPEC_FILE} doesn't exist yet: your agent writes it with you.`];
+}
+
+export async function stepStatuses(
+  root: string,
+  config: ConfigResponse,
+  skipped: readonly string[],
+  templateRepo: string,
+): Promise<StepStatus[]> {
+  const reasons: Partial<Record<StepId, string[]>> = {
+    details: detailsReasons(config),
+    github: await githubReasons(root, templateRepo),
+    idea: await ideaReasons(root),
+  };
+  return STEPS.map(({ id, title, built }) => {
+    if (!built) return { id, title, status: "coming", reasons: ["Coming next."] };
+    const why = reasons[id] ?? [];
+    const done = why.length === 0 || skipped.includes(id);
+    return { id, title, status: done ? "done" : "todo", reasons: done ? [] : why };
+  });
+}
+
+/** What the Idea step hands to the agent: kickoff, starting at its first step. */
+export function ideaPrompt(config: AppConfig): string {
+  return [
+    `/chainsaw-kickoff`,
+    `Details are saved in chainsaw.config.ts (${config.name}: ${config.description}).`,
+    `Start at step 1, grilling the idea, then write ${SPEC_FILE}.`,
+  ].join(" ");
+}

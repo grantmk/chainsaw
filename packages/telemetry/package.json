@@ -1,0 +1,29 @@
+{
+  "name": "@chainsaw/telemetry",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./server": "./src/server.ts",
+    "./client": "./src/client.ts",
+    "./events": "./src/events.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "posthog-node": "^6.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "posthog-react-native": "^4.90.1",
+    "vitest": "catalog:",
+    "react-native": "0.88.1"
+  },
+  "peerDependencies": {
+    "posthog-react-native": "*",
+    "react-native": "*"
+  }
+}

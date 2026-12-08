@@ -1,0 +1,19 @@
+# Mobile end-to-end: sign in with an emailed code (Maestro, https://maestro.dev).
+# Needs the dev build running on a simulator/emulator plus API, worker and Mailpit.
+# Not yet wired into `chainsaw ship` (docs/ROADMAP.md, Phase 6b).
+appId: com.example.myapp.dev
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "email"
+- inputText: "admin@example.com"
+- tapOn:
+    id: "send-code"
+- runScript: get-code.js
+- tapOn:
+    id: "code"
+- inputText: ${output.code}
+- tapOn:
+    id: "verify"
+- assertVisible: "Hello, Ada Admin"

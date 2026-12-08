@@ -1,0 +1,59 @@
+# Architecture Decision Records
+
+Each significant choice gets a short record: the context, the decision, what was rejected, and the consequences. The aim is that, months from now, you (or an agent) can see *why* without re-arguing it.
+
+| # | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-typescript-monorepo.md) | TypeScript monorepo (pnpm + Turborepo) | Proposed |
+| [0002](0002-app-client-expo-plus-tauri.md) | App client: Expo for mobile + web, Tauri for desktop stores | Proposed |
+| [0003](0003-backend-express-postgres-drizzle.md) | Backend: Express + Postgres + Drizzle, REST with shared Zod schemas | Accepted (Express/Postgres), Proposed (Drizzle) |
+| [0004](0004-auth-better-auth.md) | Auth: Better Auth | Proposed |
+| [0005](0005-email-amazon-ses.md) | Email: Amazon SES + React Email | Accepted (SES) |
+| [0006](0006-analytics-and-errors-posthog.md) | Analytics + error tracking: PostHog | Accepted (analytics), Proposed (errors) |
+| [0007](0007-admin-dashboard.md) | Admin dashboard scope | Proposed (built on react-admin, 0024) |
+| [0008](0008-hosting.md) | Hosting: a single VPS to start | Accepted (deploys via Kamal, 0022) |
+| [0009](0009-windows-installers-on-s3.md) | Windows Store installers hosted on S3, not the VPS | Superseded by 0011 |
+| [0010](0010-desktop-direct-distribution.md) | Desktop: store builds plus signed direct downloads, Tauri updater, one feed per channel | Accepted (hosting superseded by 0011) |
+| [0011](0011-cloudflare-r2-instead-of-s3.md) | Cloudflare R2 instead of Amazon S3 for downloads and backups | Accepted |
+| [0012](0012-agent-driven-provisioning.md) | Agent-driven provisioning from high-privilege bootstrap keys | Accepted (guardrails), Proposed (tooling) |
+| [0013](0013-environments-and-automatic-promotion.md) | Development, staging and production with automatic promotion | Accepted (refined by 0017, 0019, 0022, 0023) |
+| [0014](0014-content-data-promotion.md) | Content data: authored in development, promoted as releases | Superseded by 0023 |
+| [0015](0015-release-console-in-admin.md) | Release console in the admin dashboard | Proposed |
+| [0016](0016-ci-on-our-server.md) | CI, builds and release orchestration on our own server (no GitHub Actions) | Superseded by 0017 |
+| [0017](0017-local-dev-and-builds-public-staging-prod.md) | Development and builds on the local machine; staging and production on public server(s) | Accepted |
+| [0018](0018-self-hosted-ota-updates.md) | OTA updates: self-hosted xprem instead of EAS Update | Accepted |
+| [0019](0019-immediate-promotion-any-dev-os-any-server.md) | Immediate promotion; any development OS; any Linux server | Accepted |
+| [0020](0020-no-expo-paid-services.md) | No Expo paid services: local native builds, fastlane for signing and upload | Accepted (fastlane proposed) |
+| [0021](0021-wordpress-marketing-site.md) | Marketing site: WordPress instead of Astro | Accepted |
+| [0022](0022-kamal-deploys.md) | Kamal deploys everything on the server (replaces Caddy + Compose) | Accepted |
+| [0023](0023-one-database-no-content-system.md) | One database, no content system: content is code or admin-edited rows | Accepted |
+| [0024](0024-react-admin.md) | Admin dashboard on react-admin + Shadcn Admin Kit | Accepted |
+| [0025](0025-backups-with-existing-tools.md) | Backups with existing tools: WAL-G, docker-db-backup, rclone | Accepted |
+| [0026](0026-agent-skills-referenced-and-pinned.md) | Agent skills: referenced and pinned, installed at kickoff | Accepted |
+| [0027](0027-assistant-local-setup-gui.md) | The Assistant: a local web GUI from new app to shipped | Accepted |
+| [0028](0028-assistant-terminals-tmux-wsl.md) | Assistant terminals: xterm.js + node-pty, kept alive by tmux; Windows through WSL2 | Accepted (Windows superseded by 0029) |
+| [0029](0029-native-windows-powershell-psmux.md) | Native Windows development in PowerShell, with psmux for the Assistant's terminals | Accepted |
+| [0030](0030-each-app-its-own-github-repo.md) | Each app gets its own GitHub repository at the start, made with the GitHub CLI | Accepted |
+
+**Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
+
+## Template
+
+```markdown
+# NNNN. Title
+
+- **Status:** Proposed | Accepted | Superseded by NNNN
+- **Date:** YYYY-MM-DD
+
+## Context
+What problem, what constraints.
+
+## Decision
+What we're doing.
+
+## Alternatives considered
+What else, and why not.
+
+## Consequences
+What gets easier, what gets harder, what to watch.
+```

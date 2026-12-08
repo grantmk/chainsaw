@@ -89,7 +89,7 @@ Gate risky features behind PostHog feature flags. A flag can turn off a broken f
 _Add entries here as they're found: symptom → cause → fix._
 
 - **Email templates crash with `React is not defined` when run outside `packages/emails`** → tsx applies the JSX setting only from the tsconfig of the directory it starts in → every `.tsx` template starts with `/** @jsxRuntime automatic */ /** @jsxImportSource react */` (guarded by `packages/emails/src/runtime.test.ts`).
-- **New auth plugin, but no table/column for it** → Better Auth's tables are generated → `pnpm --filter @chainsaw/api auth:schema`, then `pnpm --filter @chainsaw/db db:generate` and commit the migration.
+- **New auth plugin, but no table/column for it** → Better Auth's tables are generated → `pnpm --filter @chainsaw/api auth:schema`, then `pnpm --filter @chainsaw/db db:generate:chainsaw` (auth tables are chainsaw's set) and commit the migration.
 - **Tests fail with "Could not find a working container runtime strategy"** → integration tests start Postgres with Testcontainers → start Docker.
 - **`ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX` (e.g. "parameter property is not supported in strip-only mode") when Expo loads `app.config.ts`** → Expo, like Node 22.6+, strips TypeScript types instead of compiling, so syntax that generates code (parameter properties, enums, namespaces) fails → `erasableSyntaxOnly` is on in every tsconfig so `tsc` catches it first; write fields out explicitly.
 - **Sign-in codes rate-limited for everyone at once / not at all** → Better Auth only enables rate limiting when `NODE_ENV=production`, and needs a header with the real client IP → we set `AUTH_RATE_LIMIT` (on outside development) and `CLIENT_IP_HEADER` (`cf-connecting-ip` behind Cloudflare) explicitly.

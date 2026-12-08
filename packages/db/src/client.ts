@@ -1,6 +1,10 @@
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
-import * as schema from "./schema/index.ts";
+import * as appSchema from "./app-schema/index.ts";
+import * as chainsawSchema from "./schema/index.ts";
+
+/** chainsaw's tables and the app's (ADR 0031), for Drizzle's relational queries. */
+const schema = { ...chainsawSchema, ...appSchema };
 
 export type Db = NodePgDatabase<typeof schema>;
 

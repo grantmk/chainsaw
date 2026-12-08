@@ -102,9 +102,9 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [ ] Tooling respects `destinations` (skip desktop/store fields and builds that aren't destinations)
 
 ## Template updates ([ADR 0031](adr/0031-copied-template-with-ownership-split.md); do before the first real app)
-- [ ] Template-owned path list in `packages/config/src/template.ts`; `chainsaw doctor` lists an app's edits to those paths
-- [ ] `docs/app/` for the app's own docs (ADRs, glossary, stack departures, `RULES.md` imported from `CLAUDE.md`); kickoff, `/domain-modeling` (`docs/agents/domain.md`) and `CLAUDE.md` write there in an app
-- [ ] Spike, then build: a separate migration set for app tables (own folder, Drizzle config and migrations table), applied after chainsaw's
+- [x] Template-owned path list in `packages/config/src/template.ts`; `chainsaw doctor` lists an app's edits to those paths
+- [x] `docs/app/` for the app's own docs (ADRs, glossary, stack departures, `RULES.md` imported from `CLAUDE.md`); kickoff, `/domain-modeling` (`docs/agents/domain.md`) and `CLAUDE.md` write there in an app
+- [x] A separate migration set for app tables (`src/app-schema/`, `app-migrations/`, `drizzle.app.config.ts`, `__drizzle_app_migrations`), applied after chainsaw's; the spike confirmed drizzle-kit emits the foreign key to `users` without chainsaw's tables
 - [ ] `chainsaw update`: fetch `upstream`, merge, `pnpm install`, `pnpm check`, list local patches to template-owned paths
 
 ## Agent skills ([ADR 0026](adr/0026-agent-skills-referenced-and-pinned.md))

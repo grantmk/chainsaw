@@ -84,7 +84,7 @@ chainsaw/
 ├── packages/
 │   ├── shared/         # Zod schemas, types, constants: the contract between client and server
 │   ├── api-client/     # Typed fetch client built on the shared schemas (used by app + admin)
-│   ├── db/             # Drizzle schema (one database: users, app data, editable content), migrations, seed, test-database helper
+│   ├── db/             # Drizzle schema (one database: users, app data, editable content): chainsaw's tables in src/schema + migrations/, the app's in src/app-schema + app-migrations/; seed, test-database helper
 │   ├── emails/         # React Email templates
 │   ├── telemetry/      # Wrapper around PostHog: server (posthog-node) and app (posthog-react-native), typed events
 │   ├── ui/             # (later) shared design tokens / NativeWind preset
@@ -159,7 +159,7 @@ The API, the Expo `app.config.ts` (names, bundle IDs, scheme, colours) and the a
 
 ### Template-owned and app-owned paths
 
-In an app, every path is template-owned, app-owned or shared ([ADR 0031](adr/0031-copied-template-with-ownership-split.md)); the lists are in `packages/config/src/template.ts`. The template owns every file it ships, so a template update replaces them. The app owns `chainsaw.config.ts`, `README.md`, `docs/SPEC.md`, `docs/app/`, its icons, its migrations and each feature's own files. Both edit the manifests, the lock file and a few registration lists (`schema/index.ts`, `app.ts`, `shared` and `api-client` index files, `events.ts`, the app's `_layout.tsx` and home screen), each by adding one-line entries. `pnpm chainsaw doctor` lists the app's changes to template-owned files.
+In an app, every path is template-owned, app-owned or shared ([ADR 0031](adr/0031-copied-template-with-ownership-split.md)); the lists are in `packages/config/src/template.ts`. The template owns every file it ships, so a template update replaces them. The app owns `chainsaw.config.ts`, `README.md`, `docs/SPEC.md`, `docs/app/`, its icons, its tables and migrations (`packages/db/src/app-schema/`, `packages/db/app-migrations/`) and each feature's own files. Both edit the manifests, the lock file and a few registration lists (`app-schema/index.ts`, `app.ts`, `shared` and `api-client` index files, `events.ts`, the app's `_layout.tsx` and home screen), each by adding one-line entries. `pnpm chainsaw doctor` lists the app's changes to template-owned files.
 
 ## Starting a new app from chainsaw
 
@@ -174,7 +174,7 @@ In an app, every path is template-owned, app-owned or shared ([ADR 0031](adr/003
 
 Example: "notes" that a signed-in user can create and list.
 
-1. **Table:** add `packages/db/src/schema/notes.ts` (export it from `schema/index.ts`). Reference the owner with `userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" })`, so deleting an account deletes the user's data (app-store rule). Then `pnpm --filter @chainsaw/db db:generate --name notes` and commit the SQL migration. Migrations must stay backwards-compatible for one release.
+1. **Table:** add `packages/db/src/app-schema/notes.ts` (export it from `app-schema/index.ts`; import it in the API from `@chainsaw/db/app-schema`). Reference the owner with `userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" })`, so deleting an account deletes the user's data (app-store rule). Then `pnpm --filter @chainsaw/db db:generate --name notes` and commit the SQL migration in `packages/db/app-migrations/`. The app's tables are their own migration set, applied after chainsaw's, so template updates never collide with them ([ADR 0031](adr/0031-copied-template-with-ownership-split.md)); chainsaw's own tables live in `src/schema/` and use `db:generate:chainsaw`. Migrations must stay backwards-compatible for one release.
 2. **Contract:** add `packages/shared/src/notes.ts` with the request/response schemas (`createNoteRequestSchema`, `noteSchema`, …) and export it from `index.ts` in one line.
 3. **Route:** add `apps/api/src/routes/notes.ts` following `routes/me.ts`: `requireSession(auth)` (plus `requireRole("admin")` if needed), `parseBody(schema, req)`, Drizzle query scoped to `currentUser(res).id`, typed response. Mount it in `app.ts`.
 4. **Test first:** `apps/api/src/notes.test.ts` with `startTestApp()` + `signIn(t, email)` from `src/test/harness.ts` (real Postgres). Cover: unauthenticated 401, validation 400, the happy path, and that another user can't see your notes.

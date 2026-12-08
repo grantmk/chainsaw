@@ -1,7 +1,7 @@
 /**
  * Used only by `pnpm auth:schema` (Better Auth's CLI) to generate packages/db/src/schema/auth.ts.
  * Built from the real authOptions() so the generated tables always match production.
- * Re-run it whenever auth options or plugins change, then `pnpm --filter @chainsaw/db db:generate`.
+ * Re-run it whenever auth options or plugins change, then `pnpm --filter @chainsaw/db db:generate:chainsaw` (auth tables are chainsaw's, docs/adr/0031).
  */
 import { betterAuth } from "better-auth";
 import { drizzle } from "drizzle-orm/node-postgres";

@@ -26,6 +26,7 @@ export const APP_OWNED = [
   "docs/app/",
   "apps/app/assets/",
   "packages/db/app-migrations/",
+  "packages/db/src/app-schema/",
 ] as const;
 
 /**
@@ -39,7 +40,6 @@ export const SHARED = [
   ".env.example",
   ".gitignore",
   "packages/config/src/env.ts",
-  "packages/db/src/schema/index.ts",
   "packages/shared/src/index.ts",
   "packages/api-client/src/index.ts",
   "packages/telemetry/src/events.ts",

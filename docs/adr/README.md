@@ -34,6 +34,7 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0028](0028-assistant-terminals-tmux-wsl.md) | Assistant terminals: xterm.js + node-pty, kept alive by tmux; Windows through WSL2 | Accepted (Windows superseded by 0029) |
 | [0029](0029-native-windows-powershell-psmux.md) | Native Windows development in PowerShell, with psmux for the Assistant's terminals | Accepted |
 | [0030](0030-each-app-its-own-github-repo.md) | Each app gets its own GitHub repository at the start, made with the GitHub CLI | Accepted |
+| [0031](0031-copied-template-with-ownership-split.md) | chainsaw stays a copied template; every path is template-owned or app-owned | Accepted (no packages), Proposed (ownership split, migration sets, `chainsaw update`) |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

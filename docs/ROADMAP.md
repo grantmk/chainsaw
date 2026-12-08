@@ -101,6 +101,12 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [ ] `create-chainsaw` npm package (`npm create chainsaw@latest my-app`: giget the latest release, `git init`, `upstream` remote, install, open the Assistant); publishing needs the owner's go-ahead and npm account
 - [ ] Tooling respects `destinations` (skip desktop/store fields and builds that aren't destinations)
 
+## Template updates ([ADR 0031](adr/0031-copied-template-with-ownership-split.md), proposed; do before the first real app)
+- [ ] Template-owned path list in `packages/config/src/template.ts`; `chainsaw doctor` lists an app's edits to those paths
+- [ ] `docs/app/` for the app's own docs (ADRs, glossary, stack departures, `RULES.md` imported from `CLAUDE.md`); kickoff, `/domain-modeling` (`docs/agents/domain.md`) and `CLAUDE.md` write there in an app
+- [ ] Spike, then build: a separate migration set for app tables (own folder, Drizzle config and migrations table), applied after chainsaw's
+- [ ] `chainsaw update`: fetch `upstream`, merge, `pnpm install`, `pnpm check`, list local patches to template-owned paths
+
 ## Agent skills ([ADR 0026](adr/0026-agent-skills-referenced-and-pinned.md))
 - [x] Curated skills referenced in `package.json` at pinned commits (33 validated with a real sync), `skills` CLI scripts, lock file, bootstrap integration
 - [x] chainsaw's own skills: `chainsaw-kickoff`, `chainsaw-feature`, `chainsaw-trace`; `chainsaw doctor`

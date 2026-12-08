@@ -155,19 +155,32 @@ export async function startHarness(
   options: { path?: string; github?: GitHubCli; templateRepo?: string } = {},
 ): Promise<Harness> {
   const { root, cleanup } = await tempRoot();
-  const port = nextPort++;
   const token = "test-token-0123456789";
   const multiplexer = new FakeMultiplexer();
-  const assistant = await startAssistant({
-    root,
-    port,
-    token,
-    multiplexer,
-    ui: false,
-    ...(options.path === undefined ? {} : { path: options.path }),
-    github: options.github ?? new FakeGitHub(),
-    ...(options.templateRepo === undefined ? {} : { templateRepo: options.templateRepo }),
-  });
+  const start = (port: number) =>
+    startAssistant({
+      root,
+      port,
+      token,
+      multiplexer,
+      ui: false,
+      ...(options.path === undefined ? {} : { path: options.path }),
+      github: options.github ?? new FakeGitHub(),
+      ...(options.templateRepo === undefined ? {} : { templateRepo: options.templateRepo }),
+    });
+  // Skip ports we can't bind: in use, or reserved by Windows (5357, and Hyper-V/WSL's excluded
+  // ranges, `netsh interface ipv4 show excludedportrange protocol=tcp`), which fail with EACCES.
+  let port = nextPort++;
+  let assistant: RunningAssistant | undefined;
+  for (let attempt = 0; !assistant; attempt++) {
+    try {
+      assistant = await start(port);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (attempt >= 20 || (code !== "EACCES" && code !== "EADDRINUSE")) throw error;
+      port = nextPort++;
+    }
+  }
   const cookie = `${cookieName(port)}=${token}`;
   const origin = `http://127.0.0.1:${String(port)}`;
 

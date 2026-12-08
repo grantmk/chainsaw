@@ -10,6 +10,17 @@ This is the first step for every app built from chainsaw. Each step ends on its 
 
 The owner may have started in the Assistant (`pnpm assistant`), which saves name, description, destinations and the derived identifiers to `chainsaw.config.ts` before handing you this skill. Read that file first and treat its non-template values as answers already given; don't ask for them again.
 
+## 0. Give the app its own repository
+
+Skip this if the Assistant's GitHub step is done. Otherwise check `git remote -v`: the app needs its own GitHub repo as `origin`, and `origin` is often still the chainsaw template (`docs/adr/0030-each-app-its-own-github-repo.md`).
+
+1. `gh auth status`; if signed out, ask the owner to run `gh auth login` themselves (it opens their browser).
+2. Ask the owner which account or organisation owns it, and confirm the name (default: `slug` from `chainsaw.config.ts`) and that it's private.
+3. If `origin` is the template: `git remote rename origin upstream` (or `git remote remove origin` when `upstream` exists). If `origin` is anything else, stop and ask.
+4. `gh repo create <owner>/<name> --private --source . --remote origin --push` (drop `--push` if there are no commits yet).
+
+**Done when** `origin` is the app's own GitHub repo and the template, if it was `origin`, is `upstream`.
+
 ## 1. Grill the idea
 
 Run `/grill-with-docs` on the owner's description of the app. Cover who uses it, the core loop, what makes it different, what is explicitly out of scope, its destinations (`destinations` in `chainsaw.config.ts`; see `GLOSSARY.md`), and any data it must keep private.

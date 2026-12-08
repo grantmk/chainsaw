@@ -1,6 +1,6 @@
 # 0027. The Assistant: a local web GUI that walks a person from new app to shipped
 
-- **Status:** Accepted
+- **Status:** Accepted (GitHub step added after Details, [0030](0030-each-app-its-own-github-repo.md))
 - **Date:** 2026-12-06
 
 ## Context

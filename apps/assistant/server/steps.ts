@@ -5,9 +5,11 @@ import { join } from "node:path";
 import type { AppConfig } from "@chainsaw/config/app";
 import type { ConfigResponse, StepId, StepStatus } from "../shared/api.ts";
 import { DETAILS_FIELDS } from "../shared/api.ts";
+import { githubReasons } from "./github.ts";
 
 export const STEPS: { id: StepId; title: string; built: boolean }[] = [
   { id: "details", title: "Details", built: true },
+  { id: "github", title: "GitHub", built: true },
   { id: "idea", title: "Idea", built: true },
   { id: "look", title: "Look", built: false },
   { id: "accounts", title: "Accounts", built: false },
@@ -46,9 +48,11 @@ export async function stepStatuses(
   root: string,
   config: ConfigResponse,
   skipped: readonly string[],
+  templateRepo: string,
 ): Promise<StepStatus[]> {
   const reasons: Partial<Record<StepId, string[]>> = {
     details: detailsReasons(config),
+    github: await githubReasons(root, templateRepo),
     idea: await ideaReasons(root),
   };
   return STEPS.map(({ id, title, built }) => {

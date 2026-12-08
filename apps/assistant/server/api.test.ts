@@ -85,11 +85,11 @@ describe("Details step", () => {
 describe("Idea step", () => {
   it("is done when docs/SPEC.md exists", async () => {
     let steps = (await h.api("GET", "/api/steps")).json as StepStatus[];
-    expect(steps[1]).toMatchObject({ id: "idea", status: "todo" });
+    expect(steps.find((s) => s.id === "idea")).toMatchObject({ id: "idea", status: "todo" });
     await mkdir(join(h.root, "docs"), { recursive: true });
     await writeFile(join(h.root, "docs/SPEC.md"), "# Spec\n");
     steps = (await h.api("GET", "/api/steps")).json as StepStatus[];
-    expect(steps[1]).toMatchObject({ id: "idea", status: "done" });
+    expect(steps.find((s) => s.id === "idea")).toMatchObject({ id: "idea", status: "done" });
   });
 
   it("can be skipped explicitly", async () => {

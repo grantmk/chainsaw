@@ -55,7 +55,16 @@ export type SaveResponse =
   | { ok: false; error: string; issues: Issue[] };
 
 export type StepId =
-  "details" | "idea" | "look" | "accounts" | "keys" | "servers" | "run" | "provision" | "ship";
+  | "details"
+  | "github"
+  | "idea"
+  | "look"
+  | "accounts"
+  | "keys"
+  | "servers"
+  | "run"
+  | "provision"
+  | "ship";
 
 export interface StepStatus {
   id: StepId;
@@ -136,3 +145,54 @@ export type TerminalClientMessage = z.infer<typeof terminalClientMessageSchema>;
 export interface IdeaResponse {
   prompt: string;
 }
+
+/** The GitHub step (docs/adr/0030): this folder's own repository, made with the GitHub CLI. */
+export interface GitHubResponse {
+  /** missing: `gh` isn't installed. signed-out: `gh auth login` needed. */
+  cli: "missing" | "signed-out" | "ready";
+  installHint: string;
+  login: string | null;
+  /** Where a repo can be created: the signed-in account, then its organisations. */
+  owners: string[];
+  /** `origin`, when it's this app's own GitHub repository. */
+  repo: { name: string; url: string } | null;
+  /** `origin` still points at the chainsaw template; creating the repo moves it to `upstream`. */
+  originIsTemplate: boolean;
+  /** `origin` is set but isn't on GitHub. */
+  otherOrigin: string | null;
+  upstream: string | null;
+  /** Commits to push; a folder without any gets the repo now and pushes later. */
+  hasCommits: boolean;
+  suggestedName: string;
+}
+
+const ownerSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/, "A GitHub account or organisation name.");
+const repoNameSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9._-]{1,100}$/, "Letters, digits, '.', '-' and '_' only.")
+  .refine((name) => name !== "." && name !== "..", "Not a valid repository name.");
+
+export const createRepoSchema = z.object({
+  owner: ownerSchema,
+  name: repoNameSchema,
+  visibility: z.enum(["private", "public"]),
+});
+export type CreateRepo = z.infer<typeof createRepoSchema>;
+
+export const linkRepoSchema = z.object({
+  repo: z
+    .string()
+    .trim()
+    .transform((value) =>
+      value
+        .replace(/^https:\/\/github\.com\//i, "")
+        .replace(/\.git$/, "")
+        .replace(/\/$/, ""),
+    )
+    .pipe(z.string().regex(/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/, "owner/name, e.g. acme/notes")),
+});
+
+export type RepoActionResponse =
+  { ok: true; github: GitHubResponse } | { ok: false; error: string };

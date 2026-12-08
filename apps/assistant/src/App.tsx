@@ -7,12 +7,15 @@ import { Badge } from "@/components/ui/badge";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { DetailsStep } from "./steps/Details.tsx";
+import { GitHubStep } from "./steps/GitHub.tsx";
 import { IdeaStep } from "./steps/Idea.tsx";
 import { TerminalPanel } from "./terminal/TerminalPanel.tsx";
 import { TerminalsProvider } from "./terminal/terminals.tsx";
 
 const SUMMARIES: Record<StepId, string> = {
   details: "Name, description, where it's published, and the identifiers that follow from them.",
+  github:
+    "This app's own repository on GitHub, so your work is backed up and your agent can file issues.",
   idea: "Your coding agent grills the idea with you and writes the spec.",
   look: "Brand colours, app icon and splash screen.",
   accounts:
@@ -104,6 +107,13 @@ export function App() {
               {step === "details" && (
                 <DetailsStep
                   onSaved={() => {
+                    go("github");
+                  }}
+                />
+              )}
+              {step === "github" && (
+                <GitHubStep
+                  onDone={() => {
                     go("idea");
                   }}
                 />

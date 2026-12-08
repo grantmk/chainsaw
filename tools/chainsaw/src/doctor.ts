@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { execa } from "execa";
 import type { AppConfig } from "@chainsaw/config";
-import { placeholderProblems } from "@chainsaw/config";
+import { gitHubRepoOf, placeholderProblems, TEMPLATE_REPO } from "@chainsaw/config";
 import { repoRoot } from "./git.ts";
 import { overlaps, portsOf, readRegistry, registerExisting } from "./ports.ts";
 
@@ -20,6 +20,8 @@ async function toolNotes(root: string): Promise<string[]> {
     }
     await registerExisting(root);
   }
+  const repo = await appRepoNote(root);
+  if (repo) notes.push(repo);
   const terminals = await terminalMultiplexer();
   if (!terminals.found) {
     notes.push(
@@ -27,6 +29,20 @@ async function toolNotes(root: string): Promise<string[]> {
     );
   }
   return notes;
+}
+
+/** Why this folder has no GitHub repository of its own yet (ADR 0030), or null when it has one. */
+export async function appRepoNote(root: string): Promise<string | null> {
+  const origin = await execa("git", ["remote", "get-url", "origin"], { cwd: root, reject: false });
+  const url = origin.exitCode === 0 ? origin.stdout.trim() : null;
+  const repo = url ? gitHubRepoOf(url) : null;
+  if (repo && repo.toLowerCase() !== TEMPLATE_REPO.toLowerCase()) return null;
+  const why = !url
+    ? "there's no origin remote"
+    : repo
+      ? "origin is still the chainsaw template"
+      : `origin (${url}) isn't on GitHub`;
+  return `This app has no GitHub repository of its own yet (${why}): use the Assistant's GitHub step, or step 0 of /chainsaw-kickoff.`;
 }
 
 /** The Assistant's terminals: tmux on macOS/Linux, psmux in PowerShell on Windows (ADR 0029). */

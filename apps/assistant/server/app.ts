@@ -6,18 +6,23 @@ import { WebSocketServer, type WebSocket } from "ws";
 import { z } from "zod";
 import {
   chooseAgentSchema,
+  createRepoSchema,
   createTerminalSchema,
   detailsUpdateSchema,
+  linkRepoSchema,
   renameTerminalSchema,
   terminalClientMessageSchema,
   typeTextSchema,
   type AgentsResponse,
   type IdeaResponse,
+  type RepoActionResponse,
   type TerminalsResponse,
 } from "../shared/api.ts";
 import { agentCommand, chosenAgent, installedAgents } from "./agents.ts";
 import { readConfig, saveDetails } from "./config-file.ts";
+import { TEMPLATE_REPO } from "@chainsaw/config/app";
 import { checkDomain, type Fetch } from "./domain.ts";
+import { createRepo, ghCli, githubStatus, linkRepo, RepoError, type GitHubCli } from "./github.ts";
 import { checkRequest, guard } from "./security.ts";
 import { readState, updateState } from "./state.ts";
 import { ideaPrompt, STEPS, stepStatuses } from "./steps.ts";
@@ -33,6 +38,10 @@ export interface AssistantOptions {
   ui?: boolean;
   fetch?: Fetch;
   path?: string;
+  /** The GitHub CLI (tests pass a fake). */
+  github?: GitHubCli;
+  /** The chainsaw template's `owner/name` (tests override it). */
+  templateRepo?: string;
 }
 
 export interface RunningAssistant {
@@ -66,6 +75,10 @@ function param(req: Request, name: string): string {
 
 export async function startAssistant(options: AssistantOptions): Promise<RunningAssistant> {
   const { root, multiplexer } = options;
+  const github = {
+    cli: options.github ?? ghCli(),
+    templateRepo: options.templateRepo ?? TEMPLATE_REPO,
+  };
   const app = express();
   const server = createServer(app);
 
@@ -89,7 +102,9 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
     "/api/steps",
     route(async (_req, res) => {
       const state = await readState(root);
-      res.json(await stepStatuses(root, await readConfig(root), state.skipped));
+      res.json(
+        await stepStatuses(root, await readConfig(root), state.skipped, github.templateRepo),
+      );
     }),
   );
   app.put(
@@ -117,6 +132,42 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
       res.json(body);
     }),
   );
+  // GitHub (docs/adr/0030)
+  const githubNow = async () => {
+    const config = await readConfig(root);
+    return githubStatus(root, { ...github, suggestedName: config.ok ? config.config.slug : "" });
+  };
+  const repoAction = async (res: Response, action: () => Promise<void>) => {
+    try {
+      await action();
+    } catch (error) {
+      if (!(error instanceof RepoError)) throw error;
+      const body: RepoActionResponse = { ok: false, error: error.message };
+      res.status(422).json(body);
+      return;
+    }
+    const body: RepoActionResponse = { ok: true, github: await githubNow() };
+    res.json(body);
+  };
+  app.get(
+    "/api/github",
+    route(async (_req, res) => res.json(await githubNow())),
+  );
+  app.post(
+    "/api/github/create",
+    route(async (req, res) => {
+      const repo = createRepoSchema.parse(req.body);
+      await repoAction(res, () => createRepo(root, repo, github));
+    }),
+  );
+  app.post(
+    "/api/github/link",
+    route(async (req, res) => {
+      const { repo } = linkRepoSchema.parse(req.body);
+      await repoAction(res, () => linkRepo(root, repo, github));
+    }),
+  );
+
   app.get(
     "/api/domains/:domain",
     route(async (req, res) => res.json(await checkDomain(param(req, "domain"), options.fetch))),

@@ -149,12 +149,19 @@ export async function platformCheck(cwd: string, options: PlatformCheckOptions):
       }
       const mux = await terminalMultiplexer();
       terminals = mux.found ? mux.program : `none (${mux.install})`;
+      const gh = await output("gh", ["--version"]);
+      const missing = [
+        ...(mux.found
+          ? []
+          : [`${mux.program} (${mux.install}): the Assistant falls back to plain shells`]),
+        ...(gh === "missing"
+          ? ["gh: the Assistant's GitHub step can't make the app's repository"]
+          : []),
+      ];
       const summary = `Node ${process.versions.node}, pnpm ${await output("pnpm", ["-v"])}, Docker ${docker.stdout.trim()}`;
-      return mux.found
-        ? `${summary}, ${mux.program}`
-        : {
-            warn: `${summary}; ${mux.program} missing, so the Assistant falls back to plain shells`,
-          };
+      return missing.length === 0
+        ? `${summary}, ${mux.program}, gh`
+        : { warn: `${summary}; missing ${missing.join("; ")}` };
     },
     worktree: async () => {
       worktree = await mkdtemp(join(tmpdir(), `chainsaw-platform-${sha.slice(0, 8)}-`));

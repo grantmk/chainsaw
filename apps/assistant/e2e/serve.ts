@@ -1,19 +1,39 @@
-// Starts the Assistant for the e2e tests: a temp copy of the template config, a known token and a
-// throwaway tmux socket, so the tests never touch your real chainsaw.config.ts or sessions.
+// Starts the Assistant for the e2e tests: a temp copy of the template config (a git repo whose origin
+// is a stand-in template), a known token, a throwaway tmux socket and a fake `gh`, so the tests
+// never touch your real chainsaw.config.ts, sessions or GitHub account.
+import { execFileSync } from "node:child_process";
 import { copyFile, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startAssistant } from "../server/app.ts";
 import { PlainMultiplexer } from "../server/terminals/plain.ts";
+import { FakeGitHub } from "../server/test-helpers.ts";
 import { findTmux, TmuxMultiplexer } from "../server/terminals/tmux.ts";
-import { E2E_PORT, E2E_TMUX_SOCKET as socket, E2E_TOKEN } from "./constants.ts";
+import { E2E_PORT, E2E_TEMPLATE_REPO, E2E_TMUX_SOCKET as socket, E2E_TOKEN } from "./constants.ts";
 
 const root = await mkdtemp(join(tmpdir(), "assistant-e2e-"));
 await copyFile(
   fileURLToPath(new URL("../../../chainsaw.config.ts", import.meta.url)),
   join(root, "chainsaw.config.ts"),
 );
+for (const args of [
+  ["init", "-q", "-b", "main"],
+  [
+    "-c",
+    "user.name=e2e",
+    "-c",
+    "user.email=e2e@example.com",
+    "commit",
+    "-q",
+    "--allow-empty",
+    "-m",
+    "Template",
+  ],
+  ["remote", "add", "origin", `https://github.com/${E2E_TEMPLATE_REPO}.git`],
+]) {
+  execFileSync("git", args, { cwd: root });
+}
 const program = await findTmux();
 const multiplexer = program
   ? new TmuxMultiplexer({ root, program, socket })
@@ -24,6 +44,8 @@ const assistant = await startAssistant({
   token: E2E_TOKEN,
   multiplexer,
   ui: true,
+  github: new FakeGitHub(),
+  templateRepo: E2E_TEMPLATE_REPO,
 });
 console.log(`e2e Assistant on ${assistant.url} (root ${root})`);
 

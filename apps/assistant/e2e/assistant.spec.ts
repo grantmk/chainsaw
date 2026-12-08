@@ -33,8 +33,14 @@ test("Details: derive, validate, save, then hand the idea to a terminal", async 
   await page.getByLabel("Mac App Store").click(); // untick
 
   await page.getByRole("button", { name: "Save & continue" }).click();
-  await expect(page.getByRole("heading", { name: "Idea" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "GitHub" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Details/ }).getByLabel("done")).toBeVisible();
+
+  // GitHub (fake gh): a private repo named after the slug; the template's origin becomes upstream.
+  await expect(page.getByText(/still points at the chainsaw template/)).toBeVisible();
+  await page.getByRole("button", { name: "Create private repository octo/acme-notes" }).click();
+  await expect(page.getByRole("heading", { name: "Idea" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /GitHub/ }).getByLabel("done")).toBeVisible();
 
   const config = await page.request.get("/api/config");
   expect(await config.json()).toMatchObject({

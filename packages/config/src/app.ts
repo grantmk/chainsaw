@@ -9,3 +9,4 @@ export {
   type Destination,
 } from "./app-config.ts";
 export * from "./identity.ts";
+export * from "./template.ts";

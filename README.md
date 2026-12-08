@@ -16,7 +16,7 @@ Each new app starts as a copy of chainsaw. The repo handles the parts every app 
 nvm use                 # Node from .nvmrc (minimum 22.13)
 corepack enable         # pnpm version from package.json
 pnpm install
-pnpm assistant          # the Assistant: step-by-step setup in your browser (tmux, or psmux on Windows, keeps terminals running)
+pnpm assistant          # the Assistant: step-by-step setup in your browser; makes the app's own GitHub repo (gh)
 pnpm bootstrap          # .env (fresh secret), Postgres + Mailpit in Docker, migrate, seed
 pnpm dev                # API, worker, Expo (press w for web); prints this project's URLs
                         # Sign in as admin@example.com; the code arrives in Mailpit (URL printed by bootstrap)

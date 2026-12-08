@@ -54,7 +54,7 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | Task | Kind |
 | --- | --- |
 | Account, bootstrap token | 🧍 |
-| Create the app repo from the chainsaw template, add `upstream` remote | 🤖 |
+| The app's own repo (`origin`), with the template kept as `upstream` | Done earlier, by the Assistant's GitHub step with the owner's `gh` login ([ADR 0030](adr/0030-each-app-its-own-github-repo.md)) |
 | Branch protection | 🤖 |
 | Read-only deploy key for the server (if it ever needs to fetch code; normally it only receives built artifacts) | 🤖 |
 
@@ -169,7 +169,7 @@ These are the high-privilege keys you provide. Each one is used to **mint narrow
 | Cloudflare | Account API token with *API Tokens: Edit* + zone/R2/Access permissions | Zone-scoped DNS token; per-bucket R2 tokens (`chainsaw ship` downloads-write, server backups-write, restore backups-read) |
 | AWS | IAM user limited to SES, SNS and creating IAM users under a fixed path (never root keys) | Sending-only IAM user for the API |
 | VPS | Project API token | None needed after setup (deploys use SSH keys) |
-| GitHub | Fine-grained token or GitHub App with admin on the app repo | Nothing long-lived: the server receives built artifacts from `chainsaw ship`, not code from GitHub. No GitHub token on any server |
+| GitHub | Fine-grained token or GitHub App with admin on the app repo (the one `origin` names) | Nothing long-lived: the server receives built artifacts from `chainsaw ship`, not code from GitHub. No GitHub token on any server |
 | Apple | App Store Connect API key, **Admin** role (`.p8` + key ID + issuer ID) | A lower-role (**App Manager**) key for `chainsaw ship` where it suffices |
 | Google | Service account JSON (Play Console permissions) | Same service account, release-manager permissions only |
 | Microsoft | Entra app (tenant ID, client ID, secret) linked to Partner Center; Azure service principal for Artifact Signing | Signing-only principal for `chainsaw ship` |
@@ -217,7 +217,7 @@ pnpm chainsaw provision --env development --apply   # do it, stopping at gates a
 2. Check the current state of every service through its API.
 3. Show the plan: 🤖 steps it will run, 🤝/🧍 steps it needs from you, gated steps needing approval.
 4. Apply in dependency order:
-   Cloudflare zone → VPS → DNS → AWS SES (+ DNS records) → R2 → GitHub repo → PostHog → Infisical identities → Apple → Google → Microsoft.
+   Cloudflare zone → VPS → DNS → AWS SES (+ DNS records) → R2 → GitHub repo settings → PostHog → Infisical identities → Apple → Google → Microsoft.
 5. At each human step: print exact instructions and values, wait, check through the API, continue. The run can be stopped and resumed safely at any point.
 6. Write non-secret outputs (IDs, URLs) to the repo; write secrets to the secrets manager and sync them to where they're used (the release controller, your machine's build steps).
 7. Finish with a report: what was done, what's waiting on you or a third party (e.g. SES review), and which bootstrap keys to rotate now.

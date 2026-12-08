@@ -86,9 +86,10 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [ ] Mint scoped credentials and sync to the server/local machine; post-setup "rotate these bootstrap keys" report
 - [ ] Dry-run against a throwaway test app end to end
 
-## The Assistant ([ADR 0027](adr/0027-assistant-local-setup-gui.md), [ADR 0028](adr/0028-assistant-terminals-tmux-wsl.md), [ADR 0029](adr/0029-native-windows-powershell-psmux.md))
-- [x] `apps/assistant` + `pnpm assistant`: local server on 127.0.0.1 (token cookie, Host/Origin checks, refuses root), Vite + React + shadcn UI, nine-step navigation with check-based status
+## The Assistant ([ADR 0027](adr/0027-assistant-local-setup-gui.md), [ADR 0028](adr/0028-assistant-terminals-tmux-wsl.md), [ADR 0029](adr/0029-native-windows-powershell-psmux.md), [ADR 0030](adr/0030-each-app-its-own-github-repo.md))
+- [x] `apps/assistant` + `pnpm assistant`: local server on 127.0.0.1 (token cookie, Host/Origin checks, refuses root), Vite + React + shadcn UI, ten-step navigation with check-based status
 - [x] Details step: name, description, destinations, organisation, domain; derived identifiers with overrides; inline validation from the shared schema; RDAP domain check + registrar links; saves `chainsaw.config.ts` in place
+- [x] GitHub step ([ADR 0030](adr/0030-each-app-its-own-github-repo.md)): creates a private repo named after the slug (or links an existing one) with `gh`, moves the template's `origin` to `upstream`, pushes; done when `origin` is the app's own repo
 - [x] Idea step: detects installed agents, hands `/chainsaw-kickoff` to a new terminal (typed, not run); done when `docs/SPEC.md` exists
 - [x] Terminal panel: xterm.js + node-pty; tabs are sessions on the Assistant's own tmux server (survive the browser and the Assistant); rename, copy attach command, end with a busy warning; plain-shell fallback without tmux
 - [x] Several projects on one machine: per-folder port blocks (Postgres, Mailpit, API, Metro, Assistant) chosen by `pnpm bootstrap`, recorded in `~/.chainsaw/ports.json`, clash warning in `chainsaw doctor`; tmux sessions keyed per folder

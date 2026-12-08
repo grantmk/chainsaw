@@ -18,9 +18,9 @@ It runs the sequence below in a throwaway worktree of `HEAD` with its own `.env`
 
 | Platform | Status | Setup |
 | --- | --- | --- |
-| macOS arm64 (Apple silicon) | Supported | Node (`nvm` or `brew install node@22`), `corepack enable`, Docker Desktop, `brew install tmux` |
-| Windows x64 | Supported (PowerShell 7 or Windows PowerShell 5.1) | Node (`winget install OpenJS.NodeJS.LTS`), `corepack enable`, Docker Desktop, `winget install psmux`, Git for Windows |
-| Linux x64 (Ubuntu LTS) | Supported | Node (`nvm`), `corepack enable`, Docker Engine (your user in the `docker` group), `sudo apt install tmux` |
+| macOS arm64 (Apple silicon) | Supported | Node (`nvm` or `brew install node@22`), `corepack enable`, Docker Desktop, `brew install tmux gh` |
+| Windows x64 | Supported (PowerShell 7 or Windows PowerShell 5.1) | Node (`winget install OpenJS.NodeJS.LTS`), `corepack enable`, Docker Desktop, `winget install psmux`, `winget install GitHub.cli`, Git for Windows |
+| Linux x64 (Ubuntu LTS) | Supported | Node (`nvm`), `corepack enable`, Docker Engine (your user in the `docker` group), `sudo apt install tmux gh` |
 | macOS x64, Windows arm64, Linux arm64 | Best effort | As above; node-pty ships prebuilt binaries for each |
 
 All platforms also need a Chromium for the browser tests: the check runs `playwright install chromium` unless `PLAYWRIGHT_CHROMIUM_PATH` points at one.
@@ -31,7 +31,7 @@ Automated by `chainsaw platform-check`, in this order. A failure skips the rest,
 
 | # | Step | What it proves |
 | --- | --- | --- |
-| 1 | `tools` | Node ≥ 22.13, pnpm, git and a running Docker are there; tmux (psmux on Windows) is a warning if missing |
+| 1 | `tools` | Node ≥ 22.13, pnpm, git and a running Docker are there; tmux (psmux on Windows) and the GitHub CLI (`gh`) are warnings if missing |
 | 2 | `worktree` | A clean checkout of `HEAD` works (warns that uncommitted changes aren't included) |
 | 3 | `install` | `pnpm install --frozen-lockfile` works, including native modules (node-pty) and allowed install scripts |
 | 4 | `format` | Prettier sees the same files the same way (line endings: `.gitattributes`) |
@@ -56,7 +56,8 @@ What a script can't judge: run these on each platform after the automated check 
 4. **Hand-off:** **Hand to agent** on the Idea step types the agent command with the prompt quoted for that shell, without pressing Enter; pressing Enter starts the agent.
 5. **Inside tmux/psmux:** `pnpm assistant` started from inside a tmux (psmux) session still shows its terminals.
 6. **Two projects at once:** copy the repo to a second folder, `pnpm bootstrap` and `pnpm dev` in both; both APIs, Expo servers and Mailpits work side by side.
-7. **On a device:** `pnpm dev`, then open the app on a phone (Expo dev client) and in the iOS Simulator (macOS only) or an Android emulator; sign in.
+7. **GitHub step:** in a fresh copy of the template, the GitHub step signs in through a terminal (`gh auth login`), creates a private repo (use a throwaway name), pushes, and shows the template as `upstream` (`git remote -v`). Delete the throwaway repo afterwards (`gh repo delete <owner>/<name>`).
+8. **On a device:** `pnpm dev`, then open the app on a phone (Expo dev client) and in the iOS Simulator (macOS only) or an Android emulator; sign in.
 
 ## Results
 

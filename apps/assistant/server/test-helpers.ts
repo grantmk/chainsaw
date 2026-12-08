@@ -5,10 +5,15 @@ import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { TerminalSession } from "../shared/api.ts";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import type { CreateRepo, TerminalSession } from "../shared/api.ts";
 import { startAssistant, type RunningAssistant } from "./app.ts";
 import { cookieName } from "./security.ts";
+import type { GitHubCli } from "./github.ts";
 import type { Attachment, Multiplexer } from "./terminals/multiplexer.ts";
+
+const run = promisify(execFile);
 
 export const TEMPLATE_CONFIG = fileURLToPath(
   new URL("../../../chainsaw.config.ts", import.meta.url),
@@ -25,6 +30,36 @@ export async function tempRoot(): Promise<{ root: string; cleanup: () => Promise
   const root = await mkdtemp(join(tmpdir(), "assistant-"));
   await copyFile(TEMPLATE_CONFIG, join(root, "chainsaw.config.ts"));
   return { root, cleanup: () => rm(root, { recursive: true, force: true }) };
+}
+
+/** A `gh` stand-in: never touches GitHub. `create` adds the origin remote, as gh does. */
+export class FakeGitHub implements GitHubCli {
+  login: string | null = "octo";
+  installed = true;
+  orgs = ["acme"];
+  failCreate: string | null = null;
+  readonly created: { repo: CreateRepo; push: boolean }[] = [];
+  readonly existing = new Map<string, string>();
+
+  account() {
+    return Promise.resolve(
+      this.installed ? { login: this.login, orgs: this.login ? this.orgs : [] } : null,
+    );
+  }
+  async create(root: string, repo: CreateRepo, push: boolean) {
+    if (this.failCreate) throw Object.assign(new Error("gh failed"), { stderr: this.failCreate });
+    this.created.push({ repo, push });
+    await run(
+      "git",
+      ["remote", "add", "origin", `https://github.com/${repo.owner}/${repo.name}.git`],
+      {
+        cwd: root,
+      },
+    );
+  }
+  cloneUrl(repo: string) {
+    return Promise.resolve(this.existing.get(repo) ?? null);
+  }
 }
 
 /** A multiplexer that records what it's asked to do; attach echoes input back. */
@@ -116,7 +151,9 @@ export interface Harness {
 
 let nextPort = 4970 + Math.floor(Math.random() * 500);
 
-export async function startHarness(options: { path?: string } = {}): Promise<Harness> {
+export async function startHarness(
+  options: { path?: string; github?: GitHubCli; templateRepo?: string } = {},
+): Promise<Harness> {
   const { root, cleanup } = await tempRoot();
   const port = nextPort++;
   const token = "test-token-0123456789";
@@ -128,6 +165,8 @@ export async function startHarness(options: { path?: string } = {}): Promise<Har
     multiplexer,
     ui: false,
     ...(options.path === undefined ? {} : { path: options.path }),
+    github: options.github ?? new FakeGitHub(),
+    ...(options.templateRepo === undefined ? {} : { templateRepo: options.templateRepo }),
   });
   const cookie = `${cookieName(port)}=${token}`;
   const origin = `http://127.0.0.1:${String(port)}`;

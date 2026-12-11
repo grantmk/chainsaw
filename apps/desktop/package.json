@@ -1,0 +1,25 @@
+{
+  "name": "@chainsaw/desktop",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx scripts/tauri.ts dev",
+    "build": "tsx scripts/tauri.ts build",
+    "tauri": "tauri",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@chainsaw/config": "workspace:*",
+    "@tauri-apps/cli": "^2.13.0",
+    "@types/node": "catalog:",
+    "execa": "^9.6.1",
+    "tsx": "^4.23.15",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

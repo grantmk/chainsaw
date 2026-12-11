@@ -21,6 +21,11 @@ export default tseslint.config(
       // update from upstream, not code we write.
       "apps/admin/src/components/**",
       "apps/admin/src/hooks/**",
+      // The WordPress plugin's browser script, served as-is by WordPress (CLAUDE.md exceptions).
+      "apps/site/mu-plugins/**",
+      // Rust build output and Tauri's generated files.
+      "apps/desktop/src-tauri/target/**",
+      "apps/desktop/src-tauri/gen/**",
     ],
   },
   js.configs.recommended,

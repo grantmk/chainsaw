@@ -37,6 +37,9 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0031](0031-copied-template-with-ownership-split.md) | chainsaw stays a copied template; every path is template-owned or app-owned | Accepted |
 | [0032](0032-app-open-before-sign-in.md) | The app opens without an account; sign-in is asked for only when a feature needs it | Accepted |
 | [0033](0033-admin-dashboard-built.md) | Admin dashboard as built: our API for reads, Better Auth for actions | Accepted |
+| [0034](0034-desktop-tauri-shell.md) | Desktop shell as built: Tauri around the web export, bearer-token sign-in | Accepted |
+| [0035](0035-marketing-site-built.md) | Marketing site as built: a block theme and one small plugin, links from chainsaw.config.ts | Accepted (local), Proposed (deploy) |
+| [0036](0036-search-console-keywords.md) | Google Search Console: the search terms that bring people to the site, as an article list | Accepted (connection, report), Proposed (drafting) |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

@@ -1,0 +1,4 @@
+# Rust build output, Tauri's generated schemas and config, and the icons made from the app's icon
+/target/
+/gen/
+/icons/

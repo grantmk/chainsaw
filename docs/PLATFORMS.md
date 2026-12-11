@@ -43,9 +43,11 @@ Automated by `chainsaw platform-check`, in this order. A failure skips the rest,
 | 10 | `api` | The API and the worker start from `.env`; `/health` answers on the project's port |
 | 11 | `web-e2e` | The web export, served on the project's Metro port, signs in with a code emailed through Mailpit, opens the debug menu and signs out (Playwright against the real API) |
 | 12 | `admin-e2e` | The admin dashboard (Vite on the project's admin port) signs an admin in with an emailed code, turns a non-admin away, bans and unbans a user and finds it in the audit log, looks up an error code, and views the app as a user (Playwright against the real API) |
-| 13 | `metro` | `pnpm dev`'s Expo launcher starts Metro on the project's port |
-| 14 | `assistant` | The Assistant's browser test: Details derive, validate and save; the Idea hand-off types into a real tmux/psmux terminal |
-| 15 | `cleanup` | Stops every process (process groups on macOS/Linux, `taskkill /T` on Windows), removes the Docker containers and volumes, the worktree and its port registration |
+| 13 | `site-e2e` | `pnpm site:up` starts WordPress + MariaDB (Compose profile `site`) on the project's site port, installs it with the theme and pages; the site shows a link or "Coming soon" for every destination, the download page works with and without a release, and the footer pages open (Playwright, desktop and phone sizes) |
+| 14 | `desktop` | A debug Tauri build of this machine's direct channel, against the project's API. On Windows, Playwright drives the app's own window (WebView2): sign in with an emailed code, stay signed in across a reload, sign out. On macOS it's built only, and checked by hand (manual check 10) |
+| 15 | `metro` | `pnpm dev`'s Expo launcher starts Metro on the project's port |
+| 16 | `assistant` | The Assistant's browser test: Details derive, validate and save; the Idea hand-off types into a real tmux/psmux terminal |
+| 17 | `cleanup` | Stops every process (process groups on macOS/Linux, `taskkill /T` on Windows), removes the Docker containers and volumes, the worktree and its port registration |
 
 ## Manual checks
 
@@ -60,6 +62,8 @@ What a script can't judge: run these on each platform after the automated check 
 7. **GitHub step:** in a fresh copy of the template, the GitHub step signs in through a terminal (`gh auth login`), creates a private repo (use a throwaway name), pushes, and shows the template as `upstream` (`git remote -v`). Delete the throwaway repo afterwards (`gh repo delete <owner>/<name>`).
 8. **Template update:** clone chainsaw into two folders, `template` and `app`. In `app`: `git remote rename origin upstream`, then `git remote set-url upstream <path to template>`. Commit a one-line change to `docs/STACK.md` in `template`, then run `pnpm chainsaw update` in `app`: it merges, installs, passes `pnpm check` and commits. Repeat with a different change to the same line committed in `app` first: it stops on the conflict and names `docs/STACK.md` as template-owned.
 9. **On a device:** `pnpm dev`, then open the app on a phone (Expo dev client) and in the iOS Simulator (macOS only) or an Android emulator; sign in.
+10. **Desktop app by hand:** `pnpm --filter @chainsaw/desktop build --channel mac-direct` on a Mac (`windows-direct` on Windows) makes an installer under `apps/desktop/src-tauri/target`; install it, open it, sign in with a code from Mailpit, quit and reopen (still signed in, same window size and place), sign out. Its menus are the platform's usual ones.
+11. **Marketing site by hand:** `pnpm site:up`, open the printed address, and look at the home and download pages on a phone-sized window; sign in to `/wp-admin` (admin / admin) and edit the home page.
 
 ## Results
 
@@ -76,7 +80,7 @@ Written by `chainsaw platform-check` (one row per platform, newest run wins). Ma
 
 These aren't built yet ([ROADMAP.md](ROADMAP.md)). Each adds its steps here when it is:
 
-- Desktop builds (Tauri): macOS signing and notarization, Windows signing, MSIX.
+- Desktop: macOS signing and notarization, Windows signing, the updater and its feeds, store packages.
 - iOS and Android release builds and store uploads from `chainsaw ship`.
-- Admin dashboard and the WordPress marketing site running locally.
+- The marketing site in production (Kamal), and the Search Console report (ADR 0036).
 - Provisioning (`tools/chainsaw` provisioning steps against real accounts: never in this check).

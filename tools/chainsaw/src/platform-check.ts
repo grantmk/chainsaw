@@ -36,6 +36,8 @@ export const PLATFORM_STEPS = [
     id: "admin-e2e",
     title: "Admin dashboard: sign in, ban/unban, audit log, look-up (Playwright)",
   },
+  { id: "site-e2e", title: "Marketing site: WordPress up, app links and /download (Playwright)" },
+  { id: "desktop", title: "Desktop: Tauri build; on Windows, sign in inside the app (Playwright)" },
   { id: "metro", title: "pnpm dev starts Metro on this project's port" },
   { id: "assistant", title: "Assistant e2e: Details, save, hand-off into a terminal" },
   { id: "cleanup", title: "Stop everything, remove Docker volumes, worktree and ports" },
@@ -269,6 +271,27 @@ export async function platformCheck(cwd: string, options: PlatformCheckOptions):
       await run("pnpm", ["test:e2e", "--trace", "off"], dir);
       return `:${String(needPorts().ADMIN_PORT)}`;
     },
+    "site-e2e": async () => {
+      const dir = join(worktree, "apps", "site");
+      await run("pnpm", ["site:up"], worktree);
+      await installBrowser(dir);
+      await run("pnpm", ["test:e2e", "--trace", "off"], dir);
+      return `:${String(needPorts().SITE_PORT)}`;
+    },
+    desktop: async () => {
+      // A debug build of this machine's direct channel, against this project's API (from its .env).
+      const dir = join(worktree, "apps", "desktop");
+      await run("pnpm", ["build", "--debug", "--no-bundle"], dir, { APP_VARIANT: "development" });
+      if (process.platform !== "win32") {
+        return {
+          warn: "built; sign in inside it by hand (manual check 10): only WebView2 can be driven",
+        };
+      }
+      await run("pnpm", ["test:e2e"], dir, {
+        MAILPIT_URL: `http://localhost:${String(needPorts().MAILPIT_UI_PORT)}/api/v1`,
+      });
+      return "signed in and out inside the app";
+    },
     metro: async () => {
       const p = needPorts();
       const metro = startBackground("metro", "pnpm", ["dev"], {
@@ -327,6 +350,11 @@ export async function platformCheck(cwd: string, options: PlatformCheckOptions):
           ".env",
           "-f",
           "infra/docker-compose.yml",
+          // Profiles, so the marketing site's containers and volumes go too.
+          "--profile",
+          "site",
+          "--profile",
+          "site-cli",
           "down",
           "-v",
         ],

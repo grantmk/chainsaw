@@ -7,11 +7,12 @@ import { expo } from "@better-auth/expo";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware } from "better-auth/api";
-import { admin, emailOTP } from "better-auth/plugins";
+import { admin, bearer, emailOTP } from "better-auth/plugins";
 import { like, sql } from "drizzle-orm";
 import type { Env } from "@chainsaw/config";
 import type { Db } from "@chainsaw/db";
 import { schema } from "@chainsaw/db";
+import { DESKTOP_ORIGINS } from "./desktop-origins.ts";
 import { currentRequestId } from "./request-context.ts";
 
 export type OtpPurpose = "sign-in" | "email-verification" | "forget-password" | "change-email";
@@ -48,6 +49,8 @@ export function authPlugins(sendOtpEmail: AuthDeps["sendOtpEmail"]) {
       },
     }),
     admin(),
+    // Desktop apps (Tauri): a bearer token, since their origin is another site and gets no cookie.
+    bearer(),
     // Native apps: accepts the app's scheme as an origin and returns session cookies to SecureStore.
     expo(),
   ];
@@ -74,7 +77,7 @@ export function authOptions(deps: AuthDeps) {
     baseURL: env.API_URL,
     basePath: "/v1/auth",
     secret: env.BETTER_AUTH_SECRET,
-    trustedOrigins: [...env.WEB_ORIGINS, `${deps.appScheme}://`],
+    trustedOrigins: [...env.WEB_ORIGINS, ...DESKTOP_ORIGINS, `${deps.appScheme}://`],
     database: drizzleAdapter(db, { provider: "pg", schema, usePlural: true }),
     emailAndPassword: { enabled: false },
     socialProviders,

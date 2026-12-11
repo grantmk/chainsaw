@@ -13,6 +13,7 @@ import type { Auth } from "./auth.ts";
 import { errorHandler, notFoundHandler } from "./errors.ts";
 import { serializeRequest, type Logger } from "./logger.ts";
 import { requireMinAppVersion } from "./app-version.ts";
+import { DESKTOP_ORIGINS } from "./desktop-origins.ts";
 import { requireTrustedOrigin } from "./origin-check.ts";
 import { requestContextMiddleware } from "./request-context.ts";
 import { adminRouter } from "./routes/admin.ts";
@@ -61,7 +62,15 @@ export function createApp(deps: AppDeps): Express {
   );
   app.use(requestContextMiddleware);
   app.use(helmet());
-  app.use(cors({ origin: env.WEB_ORIGINS, credentials: true, exposedHeaders: ["x-request-id"] }));
+  const origins = [...env.WEB_ORIGINS, ...DESKTOP_ORIGINS];
+  app.use(
+    cors({
+      origin: origins,
+      credentials: true,
+      // set-auth-token: the bearer token desktop apps keep after signing in.
+      exposedHeaders: ["x-request-id", "set-auth-token"],
+    }),
+  );
 
   // Old app versions get 426 everywhere under /v1, including sign-in.
   app.use("/v1", requireMinAppVersion(env.MIN_APP_VERSION));
@@ -80,7 +89,7 @@ export function createApp(deps: AppDeps): Express {
 
   app.use(express.json({ limit: "1mb" }));
   // CSRF: browsers must come from WEB_ORIGINS for cookie-authenticated writes (Better Auth checks its own routes).
-  app.use("/v1", requireTrustedOrigin(env.WEB_ORIGINS));
+  app.use("/v1", requireTrustedOrigin(origins));
 
   app.get("/health", async (_req, res) => {
     let database_: HealthResponse["checks"]["database"] = "ok";

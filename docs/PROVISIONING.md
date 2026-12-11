@@ -67,6 +67,14 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | Turn on error tracking / session replay, set input masking | 🤖 |
 | Default dashboards, feature flags (kill switches) | 🤖 |
 
+### Google Search Console: 🤖 after the Google Cloud project ([ADR 0036](adr/0036-search-console-keywords.md))
+| Task | Kind |
+| --- | --- |
+| Enable the Search Console API and the Site Verification API in the Google Cloud project | 🤖 (🧍 two links to click if the key can't enable APIs) |
+| Service account `search-console-reader`; its key in the secrets manager as `GOOGLE_SEARCH_CONSOLE_KEY` | 🤖 |
+| Verify the Domain property `sc-domain:<domain>` with a DNS TXT record in Cloudflare; the service account and the owner's Google account as owners | 🤖 |
+| Submit the site's sitemap (`https://<domain>/wp-sitemap.xml`) | 🤖 |
+| Without a Google Cloud key: add the Domain property in Search Console and the service account's email under Users and permissions (the agent writes the TXT record) | 🧍 |
 ### Your local machine (development + builds): 🤖 (any OS; Apple builds need a Mac or a Mac build host)
 | Task | Kind |
 | --- | --- |
@@ -171,7 +179,7 @@ These are the high-privilege keys you provide. Each one is used to **mint narrow
 | VPS | Project API token | None needed after setup (deploys use SSH keys) |
 | GitHub | Fine-grained token or GitHub App with admin on the app repo (the one `origin` names) | Nothing long-lived: the server receives built artifacts from `chainsaw ship`, not code from GitHub. No GitHub token on any server |
 | Apple | App Store Connect API key, **Admin** role (`.p8` + key ID + issuer ID) | A lower-role (**App Manager**) key for `chainsaw ship` where it suffices |
-| Google | Service account JSON (Play Console permissions) | Same service account, release-manager permissions only |
+| Google | Service account JSON (Play Console permissions; its Google Cloud project also serves Search Console) | Same service account, release-manager permissions only; a read-only Search Console reader key |
 | Microsoft | Entra app (tenant ID, client ID, secret) linked to Partner Center; Azure service principal for Artifact Signing | Signing-only principal for `chainsaw ship` |
 | PostHog | Personal API key with project-write scopes | Per-project public keys (non-secret); a scoped key for source-map upload |
 

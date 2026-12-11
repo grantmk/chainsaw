@@ -10,3 +10,4 @@ export {
 } from "./app-config.ts";
 export * from "./identity.ts";
 export * from "./template.ts";
+export { appLinks, type AppLink } from "./links.ts";

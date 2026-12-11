@@ -4,6 +4,7 @@ import { createAuthClient } from "better-auth/react";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import { config } from "./config.ts";
+import { bearerToken, isDesktop } from "./desktop.ts";
 import { useDebugStore } from "./debug-store.ts";
 import { useUpgradeStore } from "./upgrade.ts";
 
@@ -28,6 +29,17 @@ export const authClient = createAuthClient({
     onError: (ctx) => {
       if (ctx.response.status === 426) useUpgradeStore.getState().markRequired();
     },
+    // Desktop: keep the bearer token the API returns on sign-in; forget it on sign-out.
+    onSuccess: (ctx) => {
+      const token = ctx.response.headers.get("set-auth-token");
+      if (token) bearerToken.set(token);
+      if (/\/(sign-out|delete-user)/.test(new URL(String(ctx.request.url)).pathname)) {
+        bearerToken.clear();
+      }
+    },
+    ...(isDesktop()
+      ? { auth: { type: "Bearer" as const, token: () => bearerToken.get() ?? "" } }
+      : {}),
   },
   plugins: [
     emailOTPClient(),
@@ -41,8 +53,13 @@ export const authClient = createAuthClient({
   ],
 });
 
-/** Session cookie for our own API calls on native (web sends the cookie automatically). */
+/**
+ * Credentials for our own API calls: the session cookie on native, the bearer token on desktop
+ * (the browser sends the cookie itself on the web).
+ */
 export async function authHeaders(): Promise<Record<string, string>> {
+  const token = bearerToken.get();
+  if (token) return { authorization: `Bearer ${token}` };
   if (Platform.OS === "web") return {};
   const cookie = await authClient.getCookie();
   return cookie ? { cookie } : {};

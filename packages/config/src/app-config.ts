@@ -82,6 +82,22 @@ export const appConfigSchema = z
     brand: z.object({ primary: hexColor, background: hexColor }),
     /** SSH hostnames of the public server(s); staging and production may be the same machine. */
     servers: z.object({ staging: hostname, production: hostname }),
+    /**
+     * Store listing IDs, known once each listing exists (provisioning fills them in). Until then the
+     * marketing site shows that store as "coming soon". Google Play needs none: its link is the
+     * Android package.
+     */
+    storeIds: z
+      .object({
+        /** App Store app ID, the digits in apps.apple.com/app/id<digits>. */
+        appStore: z.string().regex(/^\d{6,12}$/, "must be the digits of the App Store ID"),
+        /** The Mac App Store listing's app ID (its own record in App Store Connect). */
+        macAppStore: z.string().regex(/^\d{6,12}$/, "must be the digits of the App Store ID"),
+        /** Microsoft Store product ID, e.g. 9NBLGGH4NNS1. */
+        microsoftStore: z.string().regex(/^[0-9A-Z]{12}$/, "must be a 12-character product ID"),
+      })
+      .partial()
+      .optional(),
   })
   .superRefine((config, ctx) => {
     const store = config.destinations.some((d) => STORE_DESTINATIONS.includes(d));

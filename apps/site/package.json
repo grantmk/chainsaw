@@ -1,0 +1,23 @@
+{
+  "name": "@chainsaw/site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "config": "tsx scripts/config.ts",
+    "local:up": "tsx scripts/local-up.ts",
+    "local:down": "docker compose --env-file ../../.env -f ../../infra/docker-compose.yml --profile site stop wordpress mariadb",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@chainsaw/config": "workspace:*",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "catalog:",
+    "execa": "^9.6.1",
+    "tsx": "^4.23.15",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

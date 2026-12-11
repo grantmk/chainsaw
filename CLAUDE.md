@@ -58,7 +58,7 @@ When you hold the owner's service keys (see `docs/PROVISIONING.md`):
 
 - **Don't rebuild the wheel.** Use an existing, maintained, open-source tool whenever one does the job. Write our own code only to glue tools together. Before building anything non-trivial, look for an existing tool and say what you found; if nothing fits, record why in an ADR.
 
-- TypeScript strict everywhere: every file we write is `.ts`/`.tsx`, and `any` is never used (lint enforces `no-explicit-any` and the type-aware `no-unsafe-*` rules). Use `unknown` and narrow, or parse with Zod. Only exceptions: files a tool can only run as another language (the Maestro script `apps/app/.maestro/get-code.js`, the WordPress theme/plugins in PHP). Request/response shapes live as Zod schemas in `packages/shared`. Don't duplicate types on either side.
+- TypeScript strict everywhere: every file we write is `.ts`/`.tsx`, and `any` is never used (lint enforces `no-explicit-any` and the type-aware `no-unsafe-*` rules). Use `unknown` and narrow, or parse with Zod. Only exceptions: files a tool can only run as another language (the Maestro script `apps/app/.maestro/get-code.js`, the WordPress theme/plugins in PHP and the plugin's browser script, the desktop shell's Rust in `apps/desktop/src-tauri`). Request/response shapes live as Zod schemas in `packages/shared`. Don't duplicate types on either side.
 - Only `apps/api` touches the database. Clients (including admin) go through the API.
 - Keep app-specific names and IDs in `chainsaw.config.ts`, never hard-coded.
 - Analytics events and errors go through `packages/telemetry`, never raw PostHog calls.

@@ -12,3 +12,4 @@ export {
 export * from "./identity.ts";
 export { appEnvSchema, envSchema, EnvError, parseEnv, type AppEnv, type Env } from "./env.ts";
 export * from "./template.ts";
+export { appLinks, type AppLink } from "./links.ts";

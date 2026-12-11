@@ -36,19 +36,24 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] Debug menu: API environment switcher (development / staging / production)
 
 ## Phase 4: Desktop
-- [ ] `apps/desktop`: Tauri 2 shell bundling the Expo web export
-- [ ] Native menus, window state, deep links
-- [ ] Four flavours via overlay configs: `mac-app-store`, `mac-direct`, `windows-store`, `windows-direct`
-- [ ] `DISTRIBUTION_CHANNEL` build constant wired into telemetry and API headers
-- [ ] Mac App Store sandbox entitlements; matching entitlements for `mac-direct`
+- [x] `apps/desktop`: Tauri 2 shell bundling the Expo web export ([ADR 0034](adr/0034-desktop-tauri-shell.md)); config from `chainsaw.config.ts`; bearer-token sign-in (the window is another site from the API); Windows build driven by Playwright over WebView2 in `platform-check`
+- [x] Native menus, window state, deep-link scheme registration, single instance
+- [ ] Deep links routed into the app (open `myapp://…` at the right screen) and checked on each OS
+- [x] Four flavours via overlay configs: `mac-app-store`, `mac-direct`, `windows-store`, `windows-direct` (`pnpm --filter @chainsaw/desktop build --channel <c>`)
+- [ ] Build and run the Mac flavours on a Mac
+- [x] `DISTRIBUTION_CHANNEL` build constant wired into telemetry and API headers
+- [ ] Mac App Store sandbox entitlements (written, not yet run in a signed build); matching entitlements for `mac-direct`
 - [ ] Tauri updater with one feed per channel; updater key generated and backed up
-- [ ] Website `/download` page reading the `latest.json` feeds
+- [x] Website `/download` page reading the `latest.json` feeds ([ADR 0035](adr/0035-marketing-site-built.md))
 
 ## Phase 5: Admin + marketing site
 - [x] `apps/admin` on react-admin + Shadcn Admin Kit ([ADR 0024](adr/0024-react-admin.md), [0033](adr/0033-admin-dashboard-built.md)): `/v1/admin/*` read routes, data provider (Zod), email-code sign-in for admins only, dashboard counts, users list/detail (sessions, emails), ban/unban, set role, sign out everywhere, view the app as a user, email log, audit log, error-code look-up; Playwright e2e in `platform-check`
 - [ ] Admin: two-factor sign-in and fresh re-login for sensitive actions; PostHog person/replay links per user; delete a user (own route, so the account-deletion cleanup runs); generic read-only table browser; pattern for agent-added edit pages
 - [ ] Admin **Releases** console ([ADR 0015](adr/0015-release-console-in-admin.md)): cross-environment status, pause / rollback / approve / advance rollout through the release controller; release-manager role, 2FA + re-auth, audit log (after Phase 6b)
-- [ ] `apps/site`: WordPress (+ MariaDB) deployed with Kamal, theme, minimal plugin list, hardening (Cloudflare Access on `wp-admin`, 2FA, auto-updates), backups to R2; pages: landing, privacy policy, terms, support, `/download` ([0021](adr/0021-wordpress-marketing-site.md))
+- [x] `apps/site` locally ([0035](adr/0035-marketing-site-built.md)): WordPress + MariaDB in Docker (`pnpm site:up`), block theme, one must-use plugin, pages (home, download, support, privacy policy, terms), links to every destination from `chainsaw.config.ts` ("coming soon" until `storeIds` are set), Playwright e2e in `platform-check`
+- [ ] `apps/site` in production: deployed with Kamal, Cloudflare Access on `wp-admin`, 2FA, auto-updates, backups to R2, `CHAINSAW_POSTHOG_KEY`, R2 CORS for the update feeds; official store badges once the listings exist
+- [ ] Search Console ([ADR 0036](adr/0036-search-console-keywords.md)): provisioning step (enable APIs, verify `sc-domain:` by DNS TXT, service-account owner, submit `wp-sitemap.xml`), `pnpm chainsaw search-terms` report into `docs/app/search-terms.md` with the "write about these" list, CSV fallback
+- [ ] Draft WordPress articles from the search-terms list through the REST API (drafts only; a person publishes)
 
 ## Phase 6: Release pipelines
 - [ ] Mobile builds in `chainsaw ship` ([ADR 0020](adr/0020-no-expo-paid-services.md)): `expo prebuild` + Gradle/Xcode, fastlane signing + TestFlight/Play upload, temporary keychain, build-number tracking

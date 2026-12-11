@@ -1,5 +1,6 @@
 import Constants from "expo-constants";
 import { Platform } from "react-native";
+import { isDesktop } from "./desktop.ts";
 
 interface Extra {
   appEnv: "development" | "staging" | "production";
@@ -20,8 +21,11 @@ export const config = {
   appVersion: Constants.expoConfig?.version ?? "0.0.0",
   gitSha: extra.gitSha ?? "dev",
   apiUrl: process.env.EXPO_PUBLIC_API_URL ?? extra.apiUrl ?? "http://localhost:3000",
-  /** `web` on the web build; otherwise the distribution channel baked into the build. */
-  channel: Platform.OS === "web" ? "web" : (extra.channel ?? "development"),
+  /**
+   * The distribution channel baked into the build; `web` for the web build in a browser (a desktop
+   * build is the web build inside Tauri, built with its own channel: mac-direct, windows-store…).
+   */
+  channel: Platform.OS === "web" && !isDesktop() ? "web" : (extra.channel ?? "development"),
   posthogKey: extra.posthogKey || undefined,
   posthogHost: extra.posthogHost || undefined,
 } as const;

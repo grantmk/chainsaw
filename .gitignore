@@ -29,3 +29,6 @@ playwright-report/
 .cursor/skills/
 .gemini/skills/
 .github/skills/
+
+# The marketing site's settings, generated from chainsaw.config.ts (pnpm --filter @chainsaw/site config)
+apps/site/mu-plugins/chainsaw-site/site-config.json

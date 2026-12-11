@@ -1,0 +1,57 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/theme.json",
+  "version": 3,
+  "settings": {
+    "appearanceTools": true,
+    "layout": { "contentSize": "720px", "wideSize": "1120px" },
+    "color": {
+      "palette": [
+        { "slug": "base", "color": "#ffffff", "name": "Base" },
+        { "slug": "contrast", "color": "#111111", "name": "Contrast" },
+        { "slug": "muted", "color": "#6b7280", "name": "Muted" },
+        { "slug": "subtle", "color": "#f4f4f5", "name": "Subtle" },
+        { "slug": "brand", "color": "var(--chainsaw-brand, #4F46E5)", "name": "Brand" }
+      ]
+    },
+    "typography": {
+      "fontFamilies": [
+        {
+          "slug": "system",
+          "name": "System",
+          "fontFamily": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif"
+        }
+      ],
+      "fontSizes": [
+        { "slug": "small", "size": "0.875rem", "name": "Small" },
+        { "slug": "medium", "size": "1.0625rem", "name": "Medium" },
+        { "slug": "large", "size": "1.375rem", "name": "Large" },
+        { "slug": "x-large", "size": "clamp(2rem, 5vw, 3.25rem)", "name": "Extra large" }
+      ]
+    },
+    "spacing": { "units": ["px", "rem", "%", "vw"] }
+  },
+  "styles": {
+    "color": { "background": "var:preset|color|base", "text": "var:preset|color|contrast" },
+    "typography": {
+      "fontFamily": "var:preset|font-family|system",
+      "fontSize": "var:preset|font-size|medium",
+      "lineHeight": "1.6"
+    },
+    "spacing": { "padding": { "left": "1.25rem", "right": "1.25rem" } },
+    "elements": {
+      "link": { "color": { "text": "var:preset|color|brand" } },
+      "button": {
+        "color": { "background": "var:preset|color|brand", "text": "var:preset|color|base" },
+        "border": { "radius": "10px" },
+        "spacing": {
+          "padding": { "top": "0.7rem", "bottom": "0.7rem", "left": "1.2rem", "right": "1.2rem" }
+        }
+      },
+      "h1": { "typography": { "fontSize": "var:preset|font-size|x-large", "lineHeight": "1.15" } }
+    }
+  },
+  "templateParts": [
+    { "name": "header", "title": "Header", "area": "header" },
+    { "name": "footer", "title": "Footer", "area": "footer" }
+  ]
+}

@@ -153,13 +153,13 @@ export default defineConfig({
 
 The Assistant's Details step edits the identity fields in place (comments and the rest of the file are kept), and the schema enforces the store rules: name at most 30 characters when any store is a destination, description at most 80. `destinations` is recorded but not yet acted on: ⏳ tooling will skip what isn't a destination.
 
-The API, the Expo `app.config.ts` (names, bundle IDs, scheme, colours) and the app's theme read from it today; ⏳ the Tauri config (Phase 4) and the WordPress site config (Phase 5) will too. `chainsaw ship` refuses to ship while it still holds the template's example values.
+The API, the Expo `app.config.ts` (names, bundle IDs, scheme, colours), the app's theme, the admin's title, the desktop app's Tauri config (`apps/desktop/scripts/config.ts`) and the marketing site's settings (`apps/site/scripts/site-config.ts`: name, colours, links to every destination) read from it. `chainsaw ship` refuses to ship while it still holds the template's example values.
 
 **Keep the `@chainsaw/*` package names** in apps built from chainsaw: they're internal, and keeping them makes merging later chainsaw improvements (`git merge upstream/main`) painless.
 
 ### Template-owned and app-owned paths
 
-In an app, every path is template-owned, app-owned or shared ([ADR 0031](adr/0031-copied-template-with-ownership-split.md)); the lists are in `packages/config/src/template.ts`. The template owns every file it ships, so a template update replaces them. The app owns `chainsaw.config.ts`, `README.md`, `docs/SPEC.md`, `docs/app/`, its icons, its tables and migrations (`packages/db/src/app-schema/`, `packages/db/app-migrations/`) and each feature's own files. Both edit the manifests, the lock file and a few registration lists (`app-schema/index.ts`, `app.ts`, `shared` and `api-client` index files, `events.ts`, the app's `_layout.tsx` and home screen, the admin's `App.tsx`), each by adding one-line entries. `pnpm chainsaw doctor` lists the app's changes to template-owned files.
+In an app, every path is template-owned, app-owned or shared ([ADR 0031](adr/0031-copied-template-with-ownership-split.md)); the lists are in `packages/config/src/template.ts`. The template owns every file it ships, so a template update replaces them. The app owns `chainsaw.config.ts`, `README.md`, `docs/SPEC.md`, `docs/app/`, its icons, the marketing site's theme (`apps/site/theme/`), its tables and migrations (`packages/db/src/app-schema/`, `packages/db/app-migrations/`) and each feature's own files. Both edit the manifests, the lock file and a few registration lists (`app-schema/index.ts`, `app.ts`, `shared` and `api-client` index files, `events.ts`, the app's `_layout.tsx` and home screen, the admin's `App.tsx`), each by adding one-line entries. `pnpm chainsaw doctor` lists the app's changes to template-owned files.
 
 ## Starting a new app from chainsaw
 

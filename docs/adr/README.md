@@ -35,6 +35,7 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0029](0029-native-windows-powershell-psmux.md) | Native Windows development in PowerShell, with psmux for the Assistant's terminals | Accepted |
 | [0030](0030-each-app-its-own-github-repo.md) | Each app gets its own GitHub repository at the start, made with the GitHub CLI | Accepted |
 | [0031](0031-copied-template-with-ownership-split.md) | chainsaw stays a copied template; every path is template-owned or app-owned | Accepted |
+| [0032](0032-app-open-before-sign-in.md) | The app opens without an account; sign-in is asked for only when a feature needs it | Accepted |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

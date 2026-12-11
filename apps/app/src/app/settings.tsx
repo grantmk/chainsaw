@@ -99,14 +99,29 @@ export default function Settings() {
 
   return (
     <Screen>
-      <Body>Signed in as {email}</Body>
-      <Button
-        testID="sign-out"
-        label="Sign out"
-        variant="secondary"
-        onPress={() => void signOut()}
-      />
-      {deleteStep === "idle" ? (
+      {session ? (
+        <>
+          <Body>Signed in as {email}</Body>
+          <Button
+            testID="sign-out"
+            label="Sign out"
+            variant="secondary"
+            onPress={() => void signOut()}
+          />
+        </>
+      ) : (
+        <>
+          <Body muted>You&apos;re not signed in.</Body>
+          <Button
+            testID="settings-sign-in"
+            label="Sign in"
+            onPress={() => {
+              router.push("/sign-in");
+            }}
+          />
+        </>
+      )}
+      {!session ? null : deleteStep === "idle" ? (
         <Button
           testID="delete-account"
           label="Delete account"

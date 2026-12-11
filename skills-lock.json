@@ -1,7 +1,7 @@
 {
   "skills": {
     "chainsaw-feature": {
-      "computedHash": "6355e53ca81af9b534c0186fae16fcbc4990fe07ce35f16312f3f96aec45878a",
+      "computedHash": "4dbb3fc35b586bdc5da4e80b5bee9fa7c4f28c15c030ad585f37760bd92b71ca",
       "skillPath": "skills/chainsaw-feature/SKILL.md",
       "source": "@chainsaw/agent-skills",
       "sourceType": "node_modules"

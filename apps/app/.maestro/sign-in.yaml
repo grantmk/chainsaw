@@ -5,6 +5,10 @@ appId: com.example.myapp.dev
 ---
 - launchApp:
     clearState: true
+# The app opens without an account (docs/adr/0032-app-open-before-sign-in.md); sign-in is a choice.
+- assertVisible: "Hello"
+- tapOn:
+    id: "open-sign-in"
 - tapOn:
     id: "email"
 - inputText: "admin@example.com"

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth.ts";
 import { canOpenDebugMenu } from "@/lib/debug-access.ts";
 import { telemetry } from "@/lib/telemetry.ts";
@@ -14,17 +14,21 @@ export default function RootLayout() {
   const { data: session, isPending } = authClient.useSession();
   const upgradeRequired = useUpgradeStore((s) => s.required);
   const userId = session?.user.id;
+  // Wait for the first session check only. Unmounting the stack on later refetches (sign-in,
+  // sign-out, account deletion) would throw people back to the home screen.
+  const [loaded, setLoaded] = useState(false);
+  if (!isPending && !loaded) setLoaded(true);
 
   useEffect(() => {
-    if (!isPending) void SplashScreen.hideAsync();
-  }, [isPending]);
+    if (loaded) void SplashScreen.hideAsync();
+  }, [loaded]);
 
   // Tie analytics and errors to the signed-in user (docs/DEBUGGING.md).
   useEffect(() => {
     if (userId) telemetry.identify(userId);
   }, [userId]);
 
-  if (isPending) return null;
+  if (!loaded) return null;
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -32,14 +36,17 @@ export default function RootLayout() {
         <Stack.Protected guard={upgradeRequired}>
           <Stack.Screen name="update-required" />
         </Stack.Protected>
-        <Stack.Protected guard={!upgradeRequired && !session}>
-          <Stack.Screen name="sign-in" />
-        </Stack.Protected>
-        <Stack.Protected guard={!upgradeRequired && Boolean(session)}>
+        {/* Open to everyone: people see the app before any sign-in (docs/adr/0032-app-open-before-sign-in.md). */}
+        <Stack.Protected guard={!upgradeRequired}>
           <Stack.Screen name="index" />
           <Stack.Screen name="settings" options={{ headerShown: true, title: "Settings" }} />
+          {/* Opened only when someone chooses to sign in or does something that needs an account;
+              it goes back to where they were once they're signed in. */}
+          <Stack.Screen name="sign-in" />
         </Stack.Protected>
-        {/* Guarded by role, not just the hidden gesture: on web anyone could type /debug. */}
+        {/* Needs an account. Put a screen behind sign-in only if it is useless without one; most
+            screens stay open and ask for sign-in at the action that needs it. The debug menu also
+            needs a role, not just the hidden gesture: on web anyone could type /debug. */}
         <Stack.Protected
           guard={!upgradeRequired && Boolean(session) && canOpenDebugMenu(session?.user)}
         >

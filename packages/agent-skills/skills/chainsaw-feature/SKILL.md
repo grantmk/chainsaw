@@ -15,5 +15,6 @@ Work test-first: write the failing API test with `startTestApp()` and `signIn()`
 - Request and response shapes live in `packages/shared` and nowhere else.
 - API tests cover unauthenticated (401), invalid input (400), the happy path, and another user's data staying invisible.
 - The api-client has a validated method with a test; the screen uses it and has `testID`s and a Playwright test.
+- The screen opens without an account unless it is useless without one; sign-in is asked for at the action that needs it (ADR 0032).
 - New analytics events are in `packages/telemetry/src/events.ts`.
 - `pnpm check` is green, `pnpm chainsaw doctor` lists no new changes to chainsaw's files, and any new tool or pattern is in `docs/app/STACK.md` (with an ADR in `docs/app/adr/` if it is a real choice).

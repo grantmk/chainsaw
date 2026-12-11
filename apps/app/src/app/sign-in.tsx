@@ -1,10 +1,20 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { Body, Button, ErrorText, Field, Screen, Title } from "@/components/ui.tsx";
 import { authClient } from "@/lib/auth.ts";
 import { config } from "@/lib/config.ts";
 import { telemetry } from "@/lib/telemetry.ts";
 
-/** Passwordless sign-in: email → one-time code → signed in (docs/adr/0004-auth-better-auth.md). */
+/** Back to where the person was; signing in is never a wall (docs/adr/0032-app-open-before-sign-in.md). */
+function leave() {
+  if (router.canGoBack()) router.back();
+  else router.replace("/");
+}
+
+/**
+ * Passwordless sign-in: email → one-time code → signed in (docs/adr/0004-auth-better-auth.md).
+ * Opened only when someone chooses to sign in or does something that needs an account.
+ */
 export default function SignIn() {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -41,6 +51,7 @@ export default function SignIn() {
       return;
     }
     telemetry.capture("signed_in", { method: "email_otp" });
+    leave();
   }
 
   return (
@@ -99,6 +110,7 @@ export default function SignIn() {
         </>
       )}
       {error ? <ErrorText>{error}</ErrorText> : null}
+      <Button testID="not-now" label="Not now" variant="secondary" onPress={leave} />
     </Screen>
   );
 }

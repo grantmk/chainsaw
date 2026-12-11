@@ -72,7 +72,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Unit / integration tests | Vitest |
 | Web / admin E2E | Playwright |
 | Mobile E2E | Maestro |
-| Development (local) | Docker Compose on your machine (macOS, Linux, or Windows natively in PowerShell with Docker Desktop, [0029](adr/0029-native-windows-powershell-psmux.md)): Postgres + Mailpit; tmux (psmux on Windows) for the Assistant's terminals; each project gets its own block of local ports; optional Cloudflare Tunnel for a public dev URL. Staging/production are deployed with Kamal |
+| Development (local) | Docker Compose on your machine (macOS, Linux, or Windows natively in PowerShell with Docker Desktop, [0029](adr/0029-native-windows-powershell-psmux.md)): Postgres + Mailpit; tmux (psmux on Windows) for the Assistant's terminals; each project gets its own block of local ports, claimed under a lock (**proper-lockfile**) in `~/.chainsaw/ports.json`; optional Cloudflare Tunnel for a public dev URL. Staging/production are deployed with Kamal |
 | Uptime | External uptime check on `/health` + disk/CPU/memory alerts |
 | Secrets | `.env` files never committed; `.env.example` lists every key; staging/production secrets live in Infisical and are read by the release controller at deploy time |
 

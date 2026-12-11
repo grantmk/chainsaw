@@ -4,14 +4,7 @@ import { join } from "node:path";
 import { execa } from "execa";
 import type { AppConfig } from "@chainsaw/config";
 import { repoRoot } from "./git.ts";
-import {
-  allocatePorts,
-  portsOf,
-  readRegistry,
-  registerPorts,
-  takenBy,
-  type Ports,
-} from "./ports.ts";
+import { claimPorts, portsOf, registerPorts, type Ports } from "./ports.ts";
 import { composeName, renderDevEnv } from "./setup-env.ts";
 import { skillsMode } from "./skills-mode.ts";
 
@@ -31,7 +24,7 @@ export async function setup(cwd: string): Promise<void> {
     console.log("▶ .env exists, keeping it");
   } else {
     // A block of local ports no other chainsaw project on this machine uses (docs/DEBUGGING.md).
-    ports = await allocatePorts(takenBy(await readRegistry(), root));
+    ports = await claimPorts(root);
     writeFileSync(
       envPath,
       renderDevEnv(readFileSync(join(root, ".env.example"), "utf8"), {

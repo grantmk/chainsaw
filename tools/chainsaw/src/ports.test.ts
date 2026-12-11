@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import {
   allocatePorts,
   applyPorts,
+  claimPorts,
   overlaps,
   portBlock,
   portsOf,
@@ -91,5 +92,20 @@ describe("the machine-wide registry", () => {
     expect(takenBy(registry, folder)).toEqual(new Set());
     await unregisterPorts(folder, own);
     expect(await readRegistry(own)).toEqual({});
+  });
+
+  // Regression: two copies bootstrapped at the same moment both read the registry before either
+  // wrote to it, and both took block 0 (Windows manual check 6).
+  it("gives projects that claim ports at the same moment different blocks", async () => {
+    const own = join(dir, "race-ports.json");
+    const folders = await Promise.all(
+      ["r1-", "r2-", "r3-"].map((prefix) => mkdtemp(join(dir, prefix))),
+    );
+    const free = () => Promise.resolve(true);
+    const claimed = await Promise.all(folders.map((f) => claimPorts(f, own, free)));
+
+    expect(new Set(claimed.map((p) => p.PORT)).size).toBe(3);
+    const registry = await readRegistry(own);
+    for (const [i, folder] of folders.entries()) expect(registry[folder]).toEqual(claimed[i]);
   });
 });

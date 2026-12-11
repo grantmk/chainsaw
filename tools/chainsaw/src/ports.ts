@@ -7,6 +7,7 @@ import { createServer } from "node:net";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { parseEnv } from "node:util";
+import { lock } from "proper-lockfile";
 import { z } from "zod";
 
 /** The .env keys that hold a local port, with the template's defaults (block 0). */
@@ -129,7 +130,30 @@ export async function registerPorts(root: string, ports: Ports, path = registryP
   await writeFile(path, `${JSON.stringify(registry, null, 2)}\n`);
 }
 
-/** Ports other projects on this machine have claimed. */
+/**
+ * Picks a free block for a new project and records it. The pick and the record happen in one step,
+ * so two projects set up at the same moment can't both pick the same block.
+ */
+export async function claimPorts(
+  root: string,
+  path = registryPath(),
+  isFree: (port: number) => Promise<boolean> = portFree,
+): Promise<Ports> {
+  await mkdir(dirname(path), { recursive: true });
+  const release = await lock(path, {
+    realpath: false, // the registry may not exist yet
+    retries: { retries: 50, minTimeout: 20, maxTimeout: 200 },
+  });
+  try {
+    const registry = await readRegistry(path);
+    const ports = await allocatePorts(takenBy(registry, root), isFree);
+    await registerPorts(root, ports, path);
+    return ports;
+  } finally {
+    await release();
+  }
+}
+
 /**
  * Records the ports of a folder that already has a .env (e.g. one made before the registry existed),
  * so new projects don't pick them while that folder's services happen to be stopped.

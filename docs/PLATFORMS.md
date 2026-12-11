@@ -68,7 +68,7 @@ Written by `chainsaw platform-check` (one row per platform, newest run wins). Ma
 | Platform | Result | Commit | Date | OS | Node, pnpm | Terminals | Manual checks |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Linux x64 | ✅ passed | `8caba33f` | 2026-12-07 | Ubuntu 24.04.5 LTS | Node 22.23.5, pnpm 10.28.0 | tmux | Not run (headless cloud container) |
-| Windows x64 | ✅ passed | `b323eb6d` | 2026-12-11 | Windows 11 Pro | Node 24.14.1, pnpm 10.28.0 | psmux | 1–8 ok (6 after fixing the port race, `a90e5e1`; 7 with `gh` already signed in, so its sign-in terminal wasn't shown); 9 not run yet |
+| Windows x64 | ✅ passed | `b323eb6d` | 2026-12-11 | Windows 11 Pro | Node 24.14.1, pnpm 10.28.0 | psmux | 1–8 ok (6 after fixing the port race, `a90e5e1`; 7 with `gh` already signed in, so its sign-in terminal wasn't shown); 9 skipped (no Android SDK on this PC; mobile is checked on the Mac) |
 <!-- platform-results:end -->
 
 ## Not covered yet

@@ -32,6 +32,10 @@ export const PLATFORM_STEPS = [
   { id: "doctor", title: "chainsaw doctor runs" },
   { id: "api", title: "API and worker start; /health answers" },
   { id: "web-e2e", title: "Web build: sign in with an emailed code (Playwright)" },
+  {
+    id: "admin-e2e",
+    title: "Admin dashboard: sign in, ban/unban, audit log, look-up (Playwright)",
+  },
   { id: "metro", title: "pnpm dev starts Metro on this project's port" },
   { id: "assistant", title: "Assistant e2e: Details, save, hand-off into a terminal" },
   { id: "cleanup", title: "Stop everything, remove Docker volumes, worktree and ports" },
@@ -257,6 +261,13 @@ export async function platformCheck(cwd: string, options: PlatformCheckOptions):
       });
       await web.stop();
       return "";
+    },
+    "admin-e2e": async () => {
+      // The config starts the admin's Vite server on this project's ADMIN_PORT, against its API.
+      const dir = join(worktree, "apps", "admin");
+      await installBrowser(dir);
+      await run("pnpm", ["test:e2e", "--trace", "off"], dir);
+      return `:${String(needPorts().ADMIN_PORT)}`;
     },
     metro: async () => {
       const p = needPorts();

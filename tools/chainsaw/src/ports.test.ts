@@ -45,9 +45,12 @@ describe("the .env a project gets", () => {
     expect(env).toMatch(/^DATABASE_URL=postgres:\/\/app:app@localhost:5435\/app$/m);
     expect(env).toMatch(/^SMTP_URL=smtp:\/\/localhost:1028$/m);
     expect(env).toMatch(/^API_URL=http:\/\/localhost:3003$/m);
-    expect(env).toMatch(/^WEB_ORIGINS=http:\/\/localhost:8084$/m);
+    // The web app and the admin dashboard both call the API with cookies.
+    expect(env).toMatch(/^WEB_ORIGINS=http:\/\/localhost:8084,http:\/\/localhost:5183$/m);
     expect(env).toMatch(/^RCT_METRO_PORT=8084$/m);
     expect(env).toMatch(/^ASSISTANT_PORT=4873$/m);
+    expect(env).toMatch(/^ADMIN_PORT=5183$/m);
+    expect(env).toMatch(/^SITE_PORT=8093$/m);
     expect(portsOf(env)).toEqual(portBlock(3));
   });
 

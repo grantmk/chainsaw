@@ -5,13 +5,38 @@
  */
 import type { z } from "zod";
 import {
+  adminAuditListResponseSchema,
+  adminEmailListResponseSchema,
+  adminRecordListResponseSchema,
+  adminRequestLookupResponseSchema,
+  adminStatsResponseSchema,
+  adminUserDetailResponseSchema,
+  adminUserListResponseSchema,
   errorResponseSchema,
   healthResponseSchema,
   meResponseSchema,
+  type AdminAuditListResponse,
+  type AdminEmailListResponse,
+  type AdminListQuery,
+  type AdminRecordListResponse,
+  type AdminRequestLookupResponse,
+  type AdminStatsResponse,
+  type AdminUserDetailResponse,
+  type AdminUserListResponse,
   type ErrorCode,
   type HealthResponse,
   type MeResponse,
 } from "@chainsaw/shared";
+
+/** `?page=2&perPage=25…` from the set values, or "" when there are none. */
+export function queryString(query: Partial<AdminListQuery>): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  }
+  const s = params.toString();
+  return s ? `?${s}` : "";
+}
 
 export interface ApiClientOptions {
   baseUrl: string;
@@ -123,6 +148,35 @@ export function createApiClient(options: ApiClientOptions) {
   return {
     health: (): Promise<HealthResponse> => request("GET", "/health", healthResponseSchema),
     me: (): Promise<MeResponse> => request("GET", "/v1/me", meResponseSchema),
+    /** Admin dashboard reads (admin role). Admin actions use Better Auth's admin client. */
+    admin: {
+      stats: (): Promise<AdminStatsResponse> =>
+        request("GET", "/v1/admin/stats", adminStatsResponseSchema),
+      users: (query: Partial<AdminListQuery> = {}): Promise<AdminUserListResponse> =>
+        request("GET", `/v1/admin/users${queryString(query)}`, adminUserListResponseSchema),
+      user: (id: string): Promise<AdminUserDetailResponse> =>
+        request("GET", `/v1/admin/users/${encodeURIComponent(id)}`, adminUserDetailResponseSchema),
+      emails: (query: Partial<AdminListQuery> = {}): Promise<AdminEmailListResponse> =>
+        request("GET", `/v1/admin/emails${queryString(query)}`, adminEmailListResponseSchema),
+      auditLog: (query: Partial<AdminListQuery> = {}): Promise<AdminAuditListResponse> =>
+        request("GET", `/v1/admin/audit-log${queryString(query)}`, adminAuditListResponseSchema),
+      request: (idOrCode: string): Promise<AdminRequestLookupResponse> =>
+        request(
+          "GET",
+          `/v1/admin/requests/${encodeURIComponent(idOrCode.trim())}`,
+          adminRequestLookupResponseSchema,
+        ),
+      /** An app's own admin list: `GET /v1/admin/<resource>`. */
+      list: (
+        resource: string,
+        query: Partial<AdminListQuery> = {},
+      ): Promise<AdminRecordListResponse> =>
+        request(
+          "GET",
+          `/v1/admin/${encodeURIComponent(resource)}${queryString(query)}`,
+          adminRecordListResponseSchema,
+        ),
+    },
   };
 }
 

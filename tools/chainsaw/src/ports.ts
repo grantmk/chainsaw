@@ -18,6 +18,8 @@ export const PORT_DEFAULTS = {
   PORT: 3000,
   RCT_METRO_PORT: 8081,
   ASSISTANT_PORT: 4870,
+  ADMIN_PORT: 5180, // admin dashboard (Vite)
+  SITE_PORT: 8090, // marketing site (local WordPress)
 } as const;
 export type PortKey = keyof typeof PORT_DEFAULTS;
 export type Ports = Record<PortKey, number>;
@@ -76,8 +78,8 @@ export function applyPorts(env: string, ports: Ports): string {
     )
     .replace(/^API_URL=http:\/\/localhost:\d+/m, `API_URL=http://localhost:${String(ports.PORT)}`)
     .replace(
-      /^WEB_ORIGINS=http:\/\/localhost:\d+/m,
-      `WEB_ORIGINS=http://localhost:${String(ports.RCT_METRO_PORT)}`,
+      /^WEB_ORIGINS=http:\/\/localhost:\d+(,http:\/\/localhost:\d+)?/m,
+      `WEB_ORIGINS=http://localhost:${String(ports.RCT_METRO_PORT)},http://localhost:${String(ports.ADMIN_PORT)}`,
     );
 }
 

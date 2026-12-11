@@ -47,6 +47,7 @@ export const SHARED = [
   "apps/api/src/app.ts",
   "apps/app/src/app/_layout.tsx",
   "apps/app/src/app/index.tsx",
+  "apps/admin/src/App.tsx",
 ] as const;
 
 function matches(path: string, list: readonly string[]): boolean {

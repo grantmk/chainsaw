@@ -159,7 +159,7 @@ The API, the Expo `app.config.ts` (names, bundle IDs, scheme, colours) and the a
 
 ### Template-owned and app-owned paths
 
-In an app, every path is template-owned, app-owned or shared ([ADR 0031](adr/0031-copied-template-with-ownership-split.md)); the lists are in `packages/config/src/template.ts`. The template owns every file it ships, so a template update replaces them. The app owns `chainsaw.config.ts`, `README.md`, `docs/SPEC.md`, `docs/app/`, its icons, its tables and migrations (`packages/db/src/app-schema/`, `packages/db/app-migrations/`) and each feature's own files. Both edit the manifests, the lock file and a few registration lists (`app-schema/index.ts`, `app.ts`, `shared` and `api-client` index files, `events.ts`, the app's `_layout.tsx` and home screen), each by adding one-line entries. `pnpm chainsaw doctor` lists the app's changes to template-owned files.
+In an app, every path is template-owned, app-owned or shared ([ADR 0031](adr/0031-copied-template-with-ownership-split.md)); the lists are in `packages/config/src/template.ts`. The template owns every file it ships, so a template update replaces them. The app owns `chainsaw.config.ts`, `README.md`, `docs/SPEC.md`, `docs/app/`, its icons, its tables and migrations (`packages/db/src/app-schema/`, `packages/db/app-migrations/`) and each feature's own files. Both edit the manifests, the lock file and a few registration lists (`app-schema/index.ts`, `app.ts`, `shared` and `api-client` index files, `events.ts`, the app's `_layout.tsx` and home screen, the admin's `App.tsx`), each by adding one-line entries. `pnpm chainsaw doctor` lists the app's changes to template-owned files.
 
 ## Starting a new app from chainsaw
 
@@ -181,7 +181,7 @@ Example: "notes" that a signed-in user can create and list.
 5. **Client:** add methods to `packages/api-client` (validated with the shared schemas) and a test.
 6. **Screen:** add `apps/app/src/app/notes.tsx` (Expo Router), use `useQuery`/`useMutation` with `api.*`, show errors with `userMessage()`, give interactive elements a `testID`, and add a Playwright test in `apps/app/e2e/`. Decide where it sits in `src/app/_layout.tsx`: open to everyone (the default), or behind sign-in only if it is useless without an account. An open screen that saves user data opens `/sign-in` at that action, not on arrival ([0032](adr/0032-app-open-before-sign-in.md)).
 7. **Telemetry:** add event names to `packages/telemetry/src/events.ts` and capture through `telemetry`.
-8. **Admin-editable?** Add a react-admin page (Phase 5) instead of building a CMS ([ADR 0023](adr/0023-one-database-no-content-system.md)).
+8. **Admin pages?** Add the feature's own admin router (`apps/api/src/routes/admin-notes.ts`, `requireSession` + `requireRole("admin")`, the same list shape as `routes/admin.ts`) mounted at `/v1/admin/notes` in `app.ts`, a page in `apps/admin/src/pages/`, and one `<Resource name="notes">` line in `apps/admin/src/App.tsx` (the data provider reads any `GET /v1/admin/<resource>` list). Data that must be editable gets an edit page the same way, instead of a CMS ([ADR 0023](adr/0023-one-database-no-content-system.md), [0033](adr/0033-admin-dashboard-built.md)).
 9. **Docs:** if it introduces a new tool or pattern, add it to `docs/app/STACK.md` with an ADR in `docs/app/adr/` (in chainsaw itself: `docs/STACK.md` and `docs/adr/`).
 
 ## Distribution channels

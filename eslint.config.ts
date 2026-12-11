@@ -17,6 +17,10 @@ export default tseslint.config(
       "**/.maestro/**",
       "**/test-results/**",
       "**/playwright-report/**",
+      // Shadcn Admin Kit and shadcn/ui, copied in by the shadcn CLI (docs/adr/0024): vendor code we
+      // update from upstream, not code we write.
+      "apps/admin/src/components/**",
+      "apps/admin/src/hooks/**",
     ],
   },
   js.configs.recommended,
@@ -51,7 +55,12 @@ export default tseslint.config(
   },
   // React: hooks rules catch the bugs agents most often write (stale deps, conditional hooks).
   {
-    files: ["apps/app/**/*.{ts,tsx}", "apps/assistant/src/**/*.tsx", "packages/emails/**/*.tsx"],
+    files: [
+      "apps/app/**/*.{ts,tsx}",
+      "apps/assistant/src/**/*.tsx",
+      "apps/admin/src/**/*.tsx",
+      "packages/emails/**/*.tsx",
+    ],
     ...reactHooks.configs.flat["recommended-latest"],
     languageOptions: { globals: { ...globals.browser } },
   },

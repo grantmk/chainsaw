@@ -74,3 +74,33 @@ describe("createApiClient", () => {
     });
   });
 });
+
+describe("admin methods", () => {
+  it("builds the list query and validates the page", async () => {
+    const fetch = fakeFetch(200, { data: [], total: 0 });
+    const api = createApiClient({ ...base, fetch });
+    const page = await api.admin.users({ page: 2, perPage: 10, q: "a b", sort: undefined });
+    expect(page.total).toBe(0);
+    const [url] = fetch.mock.calls[0] as unknown as [string];
+    expect(url).toBe("https://api.test/v1/admin/users?page=2&perPage=10&q=a+b");
+  });
+
+  it("encodes the request ID being looked up", async () => {
+    const fetch = fakeFetch(200, { query: "3f9a1c2b", audit: [], emails: [] });
+    const api = createApiClient({ ...base, fetch });
+    await api.admin.request(" ERR-3F9A1C2B ");
+    const [url] = fetch.mock.calls[0] as unknown as [string];
+    expect(url).toBe("https://api.test/v1/admin/requests/ERR-3F9A1C2B");
+  });
+});
+
+describe("an app's own admin list", () => {
+  it("reads any /v1/admin/<resource> list of rows with ids", async () => {
+    const fetch = fakeFetch(200, { data: [{ id: 1, title: "x" }], total: 1 });
+    const api = createApiClient({ ...base, fetch });
+    const page = await api.admin.list("notes", { page: 1 });
+    expect(page.data[0]).toMatchObject({ id: 1, title: "x" });
+    const [url] = fetch.mock.calls[0] as unknown as [string];
+    expect(url).toBe("https://api.test/v1/admin/notes?page=1");
+  });
+});

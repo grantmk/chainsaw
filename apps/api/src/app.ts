@@ -15,6 +15,7 @@ import { serializeRequest, type Logger } from "./logger.ts";
 import { requireMinAppVersion } from "./app-version.ts";
 import { requireTrustedOrigin } from "./origin-check.ts";
 import { requestContextMiddleware } from "./request-context.ts";
+import { adminRouter } from "./routes/admin.ts";
 import { meRouter } from "./routes/me.ts";
 import { sessionUser } from "./session-user.ts";
 import { sesWebhookRouter, type SnsVerifier } from "./webhooks/ses.ts";
@@ -100,6 +101,7 @@ export function createApp(deps: AppDeps): Express {
 
   // Feature routers (src/routes/*). Add new features here.
   app.use("/v1/me", meRouter({ auth }));
+  app.use("/v1/admin", adminRouter({ auth, db: database.db }));
 
   app.use(notFoundHandler);
   app.use(errorHandler(deps.telemetry));

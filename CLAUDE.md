@@ -64,6 +64,7 @@ When you hold the owner's service keys (see `docs/PROVISIONING.md`):
 - Analytics events and errors go through `packages/telemetry`, never raw PostHog calls.
 - DB migrations must be backwards-compatible for at least one release (old app versions stay installed).
 - For a bug: reproduce it with a failing test first, then fix.
+- Test everything yourself before reporting it done: run it, open it in your own browser (Playwright or a browser tool), click through it, read the output. Don't ask the owner to try it. Tell them what you checked and what you saw. Hand over only what you genuinely can't do (a device or account you don't have, a human-only step) and say exactly why.
 - Never commit secrets. Add new server env keys to `.env.example` and to the env Zod schema (`packages/config/src/env.ts`); a test fails if an empty `.env.example` key doesn't parse. App build-time variables (`APP_VARIANT`, `APP_ENV`, `API_URL`, `DISTRIBUTION_CHANNEL`, `POSTHOG_*`, `EXPO_PUBLIC_API_URL`) are read in `apps/app/app.config.ts` / `src/lib/config.ts`.
 - New features follow the recipe in `docs/ARCHITECTURE.md` ("Adding a feature"): schema with `onDelete: "cascade"` to the user, shared Zod contract, router in `apps/api/src/routes/`, test first with the harness, api-client method, screen, e2e test.
 - Don't name root scripts after pnpm's own commands (`setup`, `init`, `install`…); they shadow ours.

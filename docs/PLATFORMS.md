@@ -42,9 +42,10 @@ Automated by `chainsaw platform-check`, in this order. A failure skips the rest,
 | 9 | `doctor` | `chainsaw doctor` runs (template placeholders are expected) |
 | 10 | `api` | The API and the worker start from `.env`; `/health` answers on the project's port |
 | 11 | `web-e2e` | The web export, served on the project's Metro port, signs in with a code emailed through Mailpit, opens the debug menu and signs out (Playwright against the real API) |
-| 12 | `metro` | `pnpm dev`'s Expo launcher starts Metro on the project's port |
-| 13 | `assistant` | The Assistant's browser test: Details derive, validate and save; the Idea hand-off types into a real tmux/psmux terminal |
-| 14 | `cleanup` | Stops every process (process groups on macOS/Linux, `taskkill /T` on Windows), removes the Docker containers and volumes, the worktree and its port registration |
+| 12 | `admin-e2e` | The admin dashboard (Vite on the project's admin port) signs an admin in with an emailed code, turns a non-admin away, bans and unbans a user and finds it in the audit log, looks up an error code, and views the app as a user (Playwright against the real API) |
+| 13 | `metro` | `pnpm dev`'s Expo launcher starts Metro on the project's port |
+| 14 | `assistant` | The Assistant's browser test: Details derive, validate and save; the Idea hand-off types into a real tmux/psmux terminal |
+| 15 | `cleanup` | Stops every process (process groups on macOS/Linux, `taskkill /T` on Windows), removes the Docker containers and volumes, the worktree and its port registration |
 
 ## Manual checks
 

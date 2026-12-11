@@ -16,7 +16,7 @@
     "services:up": "docker compose --env-file .env -f infra/docker-compose.yml up -d --wait",
     "services:down": "docker compose --env-file .env -f infra/docker-compose.yml down",
     "chainsaw": "tsx tools/chainsaw/src/cli.ts",
-    "dev": "turbo run dev dev:worker --filter=@chainsaw/api --filter=@chainsaw/app",
+    "dev": "turbo run dev dev:worker --filter=@chainsaw/api --filter=@chainsaw/app --filter=@chainsaw/admin",
     "db:migrate": "pnpm --filter @chainsaw/db db:migrate",
     "db:seed": "pnpm --filter @chainsaw/db db:seed",
     "db:reset": "pnpm --filter @chainsaw/db db:reset",

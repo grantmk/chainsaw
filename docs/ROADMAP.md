@@ -45,7 +45,8 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] Website `/download` page reading the `latest.json` feeds
 
 ## Phase 5: Admin + marketing site
-- [ ] `apps/admin` on react-admin + Shadcn Admin Kit ([ADR 0024](adr/0024-react-admin.md)): data provider (Zod), Better Auth auth provider (roles, 2FA, re-login), users table/detail, impersonation, error lookup, generic table browser; pattern for agent-added edit pages
+- [x] `apps/admin` on react-admin + Shadcn Admin Kit ([ADR 0024](adr/0024-react-admin.md), [0033](adr/0033-admin-dashboard-built.md)): `/v1/admin/*` read routes, data provider (Zod), email-code sign-in for admins only, dashboard counts, users list/detail (sessions, emails), ban/unban, set role, sign out everywhere, view the app as a user, email log, audit log, error-code look-up; Playwright e2e in `platform-check`
+- [ ] Admin: two-factor sign-in and fresh re-login for sensitive actions; PostHog person/replay links per user; delete a user (own route, so the account-deletion cleanup runs); generic read-only table browser; pattern for agent-added edit pages
 - [ ] Admin **Releases** console ([ADR 0015](adr/0015-release-console-in-admin.md)): cross-environment status, pause / rollback / approve / advance rollout through the release controller; release-manager role, 2FA + re-auth, audit log (after Phase 6b)
 - [ ] `apps/site`: WordPress (+ MariaDB) deployed with Kamal, theme, minimal plugin list, hardening (Cloudflare Access on `wp-admin`, 2FA, auto-updates), backups to R2; pages: landing, privacy policy, terms, support, `/download` ([0021](adr/0021-wordpress-marketing-site.md))
 

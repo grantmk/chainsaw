@@ -9,3 +9,9 @@ coverage
 
 .expo
 *.yaml
+
+# Shadcn Admin Kit and shadcn/ui: vendor code kept as published (docs/adr/0033)
+apps/admin/src/components/
+apps/admin/src/hooks/
+apps/admin/src/lib/field.type.ts
+apps/admin/src/lib/i18nProvider.ts

@@ -87,7 +87,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 ## Phase 7: Agent-driven provisioning ([PROVISIONING.md](PROVISIONING.md), [ADR 0012](adr/0012-agent-driven-provisioning.md))
 _Build alongside phases 2–6: each phase's infrastructure becomes a provisioning step as soon as it exists._
 - [x] Choose the secrets manager; define the bootstrap key list and the names they're stored under (Infisical, `prod` `/bootstrap`, [ADR 0039](adr/0039-accounts-and-keys-in-the-assistant.md))
-- [ ] Keys against real accounts: manual check 14 in PLATFORMS.md (needs the owner's Infisical and service accounts)
+- [ ] Keys and Servers against real accounts: manual checks 14 and 15 in PLATFORMS.md (needs the owner's Infisical and service accounts)
 - [ ] `tools/chainsaw` CLI skeleton: step model (needs / produces / kind / gate), plan vs apply, resume, audit log
 - [ ] Pulumi project (state in R2) for Cloudflare, VPS, AWS SES/SNS/IAM, GitHub
 - [ ] Ensure-steps: PostHog projects, iOS certificates/profiles + Android upload keystore, App Store Connect (bundle IDs, certs, profiles, metadata, TestFlight), Play (listing, tracks, data safety), Partner Center (submission updates)
@@ -107,7 +107,8 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [ ] Run `pnpm chainsaw platform-check` and the manual checks on macOS and on Windows. Windows x64: automated check passes (2026-12-08), manual checks still to do. macOS: not run yet
 - [x] Run on this computer ([ADR 0037](adr/0037-owner-runs-everything-from-the-assistant.md)): a button for everything the owner runs (database and test mailbox with first-time setup and reset, app + server + admin, marketing site, desktop app and its installer, checks, chainsaw updates), progress in words, errors explained, output on request; done when the app's server answers
 - [x] Accounts and Keys steps ([ADR 0039](adr/0039-accounts-and-keys-in-the-assistant.md)): accounts by destination with sign-up links, costs and lead times (D-U-N-S first); Infisical connected as a machine identity kept in the OS keychain, one project per app; each bootstrap key saved there from the page and checked with one read-only call; `chainsaw keys check`
-- [ ] Steps 4, 7, 9–10: Look, Servers, Provision, Ship, each with its check and its buttons on the same runner
+- [x] Servers step ([ADR 0040](adr/0040-servers-step-live-catalogue.md)): Hetzner or DigitalOcean, a place near the users and a size from the provider's live price list (read with the saved key), one shared server or a separate staging server; saved as hosting and servers in chainsaw.config.ts; nothing bought until Provision
+- [ ] Steps 4, 9–10: Look, Provision, Ship, each with its check and its buttons on the same runner
 - [ ] Fill in the template owner's affiliate links (`apps/assistant/assistant.config.ts`) and the disclosure wording
 - [ ] `create-chainsaw` npm package (`npm create chainsaw@latest my-app`: `git clone` the template with its history, rename `origin` to `upstream`, install, open the Assistant; not giget, whose history-less copy can't merge template updates, [ADR 0030](adr/0030-each-app-its-own-github-repo.md)); publishing needs the owner's go-ahead and npm account
 - [ ] Tooling respects `destinations` (skip desktop/store fields and builds that aren't destinations)

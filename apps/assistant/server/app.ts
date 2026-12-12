@@ -19,6 +19,7 @@ import {
   accountHaveSchema,
   saveIdentitySchema,
   saveKeySchema,
+  saveServersSchema,
   type AgentsResponse,
   type IdeaResponse,
   type RepoActionResponse,
@@ -35,6 +36,7 @@ import { Runner, type PartSpec } from "./run.ts";
 import { ExportFileError, KeyFileError, SearchConsoleStep } from "./search-console.ts";
 import type { ClientOptions } from "@chainsaw/cli/search-console";
 import { KeysStep, type KeysOptions } from "./keys.ts";
+import { ServersStep } from "./servers.ts";
 import { checkRequest, guard } from "./security.ts";
 import { readState, updateState } from "./state.ts";
 import { ideaPrompt, STEPS, stepStatuses } from "./steps.ts";
@@ -103,6 +105,11 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
 
   const search = new SearchConsoleStep(root, options.searchConsole);
   const keys = new KeysStep(root, options.keys);
+  const servers = new ServersStep(
+    root,
+    keys,
+    options.keys?.fetch ? { fetch: options.keys.fetch } : {},
+  );
 
   app.disable("x-powered-by");
   app.use(guard({ port: options.port, token: options.token }));
@@ -202,6 +209,27 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
     route(async (req, res) => {
       const { values } = saveKeySchema.parse(req.body);
       keyAction(res, await keys.save(param(req, "id"), values));
+    }),
+  );
+
+  // Servers (docs/adr/0040)
+  app.get(
+    "/api/servers",
+    route(async (req, res) => {
+      const config = await readConfig(root);
+      if (!config.ok) {
+        res.status(409).json({ ok: false, error: "Save the Details step first." });
+        return;
+      }
+      const wanted = typeof req.query.provider === "string" ? req.query.provider : undefined;
+      res.json(await servers.status(wanted));
+    }),
+  );
+  app.put(
+    "/api/servers",
+    route(async (req, res) => {
+      const result = await servers.save(saveServersSchema.parse(req.body));
+      res.status(result.ok ? 200 : 422).json(result);
     }),
   );
 

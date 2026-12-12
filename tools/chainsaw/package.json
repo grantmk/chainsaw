@@ -6,7 +6,9 @@
     "./search-console": "./src/search-console/index.ts",
     "./search-console/report": "./src/search-console/report.ts",
     "./keys": "./src/keys/index.ts",
-    "./keys/catalog": "./src/keys/catalog.ts"
+    "./keys/catalog": "./src/keys/catalog.ts",
+    "./servers": "./src/servers/index.ts",
+    "./servers/catalog": "./src/servers/catalog.ts"
   },
   "scripts": {
     "lint": "eslint .",

@@ -2,6 +2,12 @@
 import { z } from "zod";
 import { DESTINATIONS, type AppConfig, type Placeholder } from "@chainsaw/config/app";
 import type { SearchTermsReport } from "@chainsaw/cli/search-console/report";
+import {
+  PROVIDERS,
+  type Provider,
+  type ServerCatalog,
+  type Zone,
+} from "@chainsaw/cli/servers/catalog";
 
 /** The fields the Details step edits (docs/adr/0027). Everything else in the config is untouched. */
 export const DETAILS_FIELDS = [
@@ -336,3 +342,51 @@ export const saveKeySchema = z.object({
 export type KeyActionResponse =
   | { ok: true; result: { ok: boolean; detail: string } | null; keys: KeysStatus }
   | { ok: false; error: string };
+
+// Servers (docs/adr/0040). The catalogue is read with the saved provider key on the server; the
+// page sees only what's for sale.
+export interface HostLink {
+  provider: Provider;
+  name: string;
+  /** The provider's price list. */
+  url: string;
+  /** The link carries the template owner's affiliate ID. */
+  affiliate: boolean;
+}
+export interface ServerPick {
+  location: string;
+  offer: string;
+}
+export interface ServersStatus {
+  providers: (HostLink & {
+    /** Its key is saved and passed its check on the Keys step. */
+    ready: boolean;
+  })[];
+  /** Whose catalogue is shown. */
+  provider: Provider | null;
+  catalog: ServerCatalog | null;
+  /** Why the catalogue couldn't be read, in plain words. */
+  problem: string | null;
+  /** What we'd pick: near the app's users, the same architecture as this computer. */
+  suggested: {
+    zone: Zone;
+    architecture: "x86" | "arm";
+    shared: ServerPick | null;
+    staging: ServerPick | null;
+  } | null;
+  floors: Record<"shared" | "staging", { vcpus: number; memoryGb: number }>;
+  saved: NonNullable<AppConfig["hosting"]> | null;
+  hostnames: { production: string; staging: string };
+  /** The Details step still has the template's example.com. */
+  needsDomain: boolean;
+}
+export const saveServersSchema = z.object({
+  provider: z.enum(PROVIDERS),
+  location: z.string().min(1).max(63),
+  production: z.string().min(1).max(63),
+  /** A separate staging server's size, or null to share production's. */
+  staging: z.string().min(1).max(63).nullable(),
+});
+export type SaveServers = z.infer<typeof saveServersSchema>;
+export type ServersActionResponse =
+  { ok: true; servers: ServersStatus } | { ok: false; error: string };

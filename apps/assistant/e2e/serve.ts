@@ -13,6 +13,7 @@ import {
   fakeKeyServices,
   memoryStore,
 } from "@chainsaw/cli/keys";
+import { fakeDigitalOcean, fakeHetzner } from "@chainsaw/cli/servers";
 import { startAssistant } from "../server/app.ts";
 import { PlainMultiplexer } from "../server/terminals/plain.ts";
 import { FakeGitHub } from "../server/test-helpers.ts";
@@ -62,21 +63,30 @@ const assistant = await startAssistant({
   templateRepo: E2E_TEMPLATE_REPO,
   // Stand-ins for Docker, WordPress and the rest: the Run page drives real processes, quickly.
   parts: [...fakeParts(E2E_PART_PORT), fakeSearchPart(root)],
-  // A stand-in Google: the service account can read the template's example.com.
+  // A stand-in Google: the service account can read the template's example.com, and acme.app,
+  // the domain the Details test saves (the specs share this server).
   searchConsole: {
     token: () => Promise.resolve("e2e"),
     fetch: () =>
       Promise.resolve(
         Response.json({
-          siteEntry: [{ siteUrl: "sc-domain:example.com", permissionLevel: "siteRestrictedUser" }],
+          siteEntry: [
+            { siteUrl: "sc-domain:example.com", permissionLevel: "siteRestrictedUser" },
+            { siteUrl: "sc-domain:acme.app", permissionLevel: "siteRestrictedUser" },
+          ],
         }),
       ),
   },
   // A stand-in Infisical and key services, and a keychain in memory: tokens starting "good" work.
   keys: {
     store: memoryStore(),
-    fetch: fakeFetch(...fakeInfisical(fakeInfisicalState("good-e2e-secret")), ...fakeKeyServices())
-      .fetch,
+    // The server providers' price lists come before the key checks' simpler Hetzner stand-in.
+    fetch: fakeFetch(
+      ...fakeInfisical(fakeInfisicalState("good-e2e-secret")),
+      ...fakeHetzner(),
+      ...fakeDigitalOcean(),
+      ...fakeKeyServices(),
+    ).fetch,
   },
 });
 console.log(`e2e Assistant on ${assistant.url} (root ${root})`);

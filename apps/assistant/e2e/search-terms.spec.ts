@@ -38,7 +38,9 @@ test("Search terms: connect a key, get search terms, read the ideas", async ({ p
   await expect(page.locator("body")).not.toContainText("PRIVATE KEY");
 
   await page.getByRole("button", { name: "Check the connection" }).click();
-  await expect(page.getByTestId("connect")).toContainText("Reading sc-domain:example.com");
+  await expect(page.getByTestId("connect")).toContainText(
+    /Reading sc-domain:(example\.com|acme\.app)/,
+  );
   await expect(page.getByText("Connected", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "28 days" }).click();

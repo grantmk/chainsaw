@@ -184,6 +184,8 @@ These are the high-privilege keys you provide. Each one is used to **mint narrow
 | Microsoft | Entra app (tenant ID, client ID, secret) linked to Partner Center; Azure service principal for Artifact Signing | Signing-only principal for `chainsaw ship` |
 | PostHog | Personal API key with project-write scopes | Per-project public keys (non-secret); a scoped key for source-map upload |
 
+The server key also reads the provider's price list for the Assistant's Servers step (Hetzner `/v1/locations`, `/v1/server_types`, `/v1/pricing`; DigitalOcean `/v2/regions`, `/v2/sizes`), and the choice is saved as `hosting` in `chainsaw.config.ts` for provisioning to create ([ADR 0040](adr/0040-servers-step-live-catalogue.md)).
+
 ### Where they're kept
 
 The Assistant's **Keys** step saves each one into the app's Infisical project (environment `prod`, folder `/bootstrap`) under these names, and checks it with one read-only call ([ADR 0039](adr/0039-accounts-and-keys-in-the-assistant.md)). `pnpm chainsaw keys check` runs the same checks. Keys whose destinations the app doesn't have aren't asked for.

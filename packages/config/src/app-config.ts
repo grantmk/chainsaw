@@ -43,6 +43,10 @@ export const STORE_DESTINATIONS: readonly Destination[] = [
 export const STORE_NAME_MAX = 30;
 export const DESCRIPTION_MAX = 80;
 
+const providerId = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9.-]{0,62}$/, "must be the provider's id, e.g. fsn1 or cx33");
+
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "must be a #rrggbb colour");
 
 export const appConfigSchema = z
@@ -83,6 +87,21 @@ export const appConfigSchema = z
     /** SSH hostnames of the public server(s); staging and production may be the same machine. */
     servers: z.object({ staging: hostname, production: hostname }),
     /**
+     * The server(s) chosen on the Assistant's Servers step (docs/adr/0040). Provisioning creates
+     * them; nothing is bought by choosing.
+     */
+    hosting: z
+      .object({
+        provider: z.enum(["hetzner", "digitalocean"]),
+        /** The provider's location or region id, e.g. `fsn1` or `fra1`. */
+        location: providerId,
+        /** Server type (Hetzner) or size (DigitalOcean) for production. */
+        production: providerId,
+        /** A separate staging server's size; left out when staging shares production's server. */
+        staging: providerId.optional(),
+      })
+      .optional(),
+    /**
      * Store listing IDs, known once each listing exists (provisioning fills them in). Until then the
      * marketing site shows that store as "coming soon". Google Play needs none: its link is the
      * Android package.
@@ -107,6 +126,19 @@ export const appConfigSchema = z
         path: ["name"],
         message: `must be at most ${STORE_NAME_MAX} characters for the app stores`,
       });
+    }
+    if (config.hosting) {
+      const oneHost = config.servers.staging === config.servers.production;
+      const separate = config.hosting.staging !== undefined;
+      if (oneHost === separate) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["servers"],
+          message: separate
+            ? "needs its own staging hostname when hosting has a separate staging server"
+            : "must use one hostname for both when staging shares the production server",
+        });
+      }
     }
   });
 

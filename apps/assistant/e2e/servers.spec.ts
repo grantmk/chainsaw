@@ -1,0 +1,106 @@
+import { expect, test } from "@playwright/test";
+import { E2E_PORT, E2E_TOKEN } from "./constants.ts";
+
+const HETZNER_TOKEN = "good-hetzner-e2e-TOKEN";
+const origin = `http://127.0.0.1:${String(E2E_PORT)}`;
+// Hetzner names its types in capitals (CX33); the stand-in does the same.
+const suggested = process.arch === "arm64" ? "CAX21" : "CX33";
+
+test("Servers: pick a place and size from Hetzner's live price list and save it", async ({
+  page,
+}) => {
+  await page.goto(`/?token=${E2E_TOKEN}`);
+  // The Keys step's own test covers these screens: here they're set up directly.
+  const put = (path: string, data: unknown) =>
+    page.request.put(path, { data, headers: { origin } }).then((r) => {
+      expect(r.status(), path).toBe(200);
+      return r;
+    });
+  await put("/api/keys/infisical", {
+    region: "us",
+    clientId: "e2e-client",
+    clientSecret: "good-e2e-secret",
+  });
+  await put("/api/keys/hetzner", { values: { HCLOUD_TOKEN: HETZNER_TOKEN } });
+  const config = (await (await page.request.get("/api/config")).json()) as {
+    config: Record<string, unknown> & { domains: Record<string, string> };
+  };
+  const c = config.config;
+  await put("/api/config/details", {
+    ...Object.fromEntries(
+      [
+        "name",
+        "description",
+        "destinations",
+        "slug",
+        "scheme",
+        "bundleId",
+        "androidPackage",
+        "windowsIdentity",
+      ].map((k) => [k, c[k]]),
+    ),
+    domains: Object.fromEntries(
+      Object.entries(c.domains).map(([k, v]) => [k, v.replace("example.com", "acme.app")]),
+    ),
+    emailFrom: "My App <hello@acme.app>",
+  });
+
+  await page
+    .getByRole("navigation", { name: "Steps" })
+    .getByRole("button", { name: /Servers/ })
+    .click();
+  await expect(page.getByRole("heading", { name: "Servers" })).toBeVisible();
+  await expect(page.getByTestId("not-done")).toContainText(
+    "Choose where your server runs and how big it is.",
+  );
+
+  const providers = page.getByRole("group", { name: "Provider" });
+  await expect(providers.getByRole("button", { name: "Hetzner" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(providers.getByRole("button", { name: /DigitalOcean/ })).toBeDisabled();
+  await expect(page.getByRole("link", { name: "Hetzner prices" })).toHaveAttribute(
+    "href",
+    "https://www.hetzner.com/cloud",
+  );
+
+  // The suggestion: Europe (the template's PostHog region), this computer's architecture.
+  await expect(page.getByRole("combobox", { name: "Location" })).toContainText(
+    "Falkenstein, DE · Europe",
+  );
+  await expect(page.getByRole("radio", { name: suggested })).toBeChecked();
+  await expect(page.getByTestId("servers-summary")).toContainText(
+    "One server in Falkenstein, DE: about",
+  );
+  await expect(page.getByTestId("servers-summary")).toContainText(
+    "It'll be called server.acme.app",
+  );
+
+  // A separate staging server adds its own table and name.
+  await page.getByLabel("A separate server for staging").click();
+  await expect(page.getByRole("group", { name: "Staging server" })).toBeVisible();
+  await expect(page.getByTestId("servers-summary")).toContainText(
+    "staging-server.acme.app (staging)",
+  );
+  await page.getByLabel("A separate server for staging").click();
+
+  // Another place offers other sizes: the Arm server is sold out in Nuremberg.
+  await page.getByRole("combobox", { name: "Location" }).click();
+  await page.getByRole("option", { name: /Nuremberg/ }).click();
+  await expect(page.getByRole("radio", { name: "CAX21" })).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Location" }).click();
+  await page.getByRole("option", { name: /Falkenstein/ }).click();
+
+  await page.getByRole("button", { name: "Save choice" }).click();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("not-done")).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("navigation", { name: "Steps" })
+      .getByRole("button", { name: /Servers/ })
+      .getByLabel("done"),
+  ).toBeVisible();
+
+  await expect(page.locator("body")).not.toContainText(HETZNER_TOKEN);
+});

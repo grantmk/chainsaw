@@ -185,6 +185,16 @@ export class KeysStep {
     });
   }
 
+  /** Which keys passed their last check, by key id. No network. */
+  async passed(): Promise<Record<string, boolean>> {
+    return passedOf(await (await this.keys()).readCheck());
+  }
+
+  /** One saved key's values, for this server's own calls (docs/adr/0040). Never sent to the page. */
+  async readKey(id: string): Promise<Record<string, string> | null> {
+    return (await this.keys()).read(id);
+  }
+
   async forget(): Promise<void> {
     await (await this.keys()).forget();
   }

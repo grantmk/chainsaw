@@ -80,6 +80,35 @@ describe("schema rules from the Details step", () => {
   });
 });
 
+describe("schema rules from the Servers step", () => {
+  const shared = {
+    ...realConfig(),
+    hosting: { provider: "hetzner", location: "fsn1", production: "cx33" },
+  };
+
+  it("takes a provider, a location and a size, with staging on the same server", () => {
+    expect(appConfigSchema.safeParse(shared).success).toBe(true);
+    expect(appConfigSchema.safeParse(realConfig()).success).toBe(true);
+    const other = { ...shared, hosting: { ...shared.hosting, provider: "linode" } };
+    expect(appConfigSchema.safeParse(other).success).toBe(false);
+  });
+
+  it("keeps the hostnames in step with one shared server or a separate staging server", () => {
+    const split = {
+      ...realConfig(),
+      hosting: { ...shared.hosting, staging: "cx23" },
+      servers: { staging: "staging-server.acme.app", production: "server.acme.app" },
+    };
+    expect(appConfigSchema.safeParse(split).success).toBe(true);
+    const sharedButTwoHosts = { ...shared, servers: split.servers };
+    expect(appConfigSchema.safeParse(sharedButTwoHosts).error?.issues[0]?.path).toEqual([
+      "servers",
+    ]);
+    const splitButOneHost = { ...split, servers: shared.servers };
+    expect(appConfigSchema.safeParse(splitButOneHost).success).toBe(false);
+  });
+});
+
 describe("placeholders", () => {
   it("flags the template's example values", () => {
     const fields = placeholders(appConfig).map((p) => p.field);

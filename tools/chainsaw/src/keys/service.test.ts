@@ -61,6 +61,16 @@ describe("keys service", () => {
     expect(await store.get()).toBeNull();
   });
 
+  it("reads one saved key's values back for the server's own use, or null when it isn't all there", async () => {
+    const { keys } = setup();
+    expect(await keys.read("hetzner")).toBeNull();
+    await keys.connect(identity, config);
+    expect(await keys.read("hetzner")).toBeNull();
+    await keys.save("hetzner", { HCLOUD_TOKEN: "good-hz" }, config);
+    expect(await keys.read("hetzner")).toEqual({ HCLOUD_TOKEN: "good-hz" });
+    expect(await keys.read("nonsense")).toBeNull();
+  });
+
   it("saving needs a connection", async () => {
     const { keys } = setup();
     await expect(

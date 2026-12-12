@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { generateCode, parseModule } from "magicast";
 import { getDefaultExportOptions } from "magicast/helpers";
 import * as prettier from "prettier";
-import { appConfigSchema, placeholders } from "@chainsaw/config/app";
+import { appConfigSchema, placeholders, type AppConfig } from "@chainsaw/config/app";
 import type { ConfigResponse, Details, Issue, SaveResponse } from "../shared/api.ts";
 import { DETAILS_FIELDS } from "../shared/api.ts";
 
@@ -62,18 +62,34 @@ function same(a: unknown, b: unknown): boolean {
 }
 
 /** Validates the whole config with the Details changes applied, then writes only what changed. */
-export async function saveDetails(root: string, details: Details): Promise<SaveResponse> {
+export function saveDetails(root: string, details: Details): Promise<SaveResponse> {
+  return saveFields(root, details, DETAILS_FIELDS);
+}
+
+/** The Servers step's choice (docs/adr/0040): the hosting block and the hostnames that follow. */
+export function saveHosting(
+  root: string,
+  choice: Pick<AppConfig, "hosting" | "servers">,
+): Promise<SaveResponse> {
+  return saveFields(root, choice, ["hosting", "servers"]);
+}
+
+async function saveFields(
+  root: string,
+  patch: Partial<AppConfig>,
+  fields: readonly (keyof AppConfig)[],
+): Promise<SaveResponse> {
   const loaded = await load(root);
   const before = loaded.values;
   if (!isRecord(before)) throw new Error(`${CONFIG_FILE}: defineConfig needs an object.`);
-  const merged: Record<string, unknown> = { ...before, ...details };
+  const merged: Record<string, unknown> = { ...before, ...patch };
   const result = appConfigSchema.safeParse(merged);
   if (!result.success) {
     return { ok: false, error: "Fix the highlighted fields.", issues: issuesOf(result.error) };
   }
-  const changed = DETAILS_FIELDS.filter((key) => !same(before[key], details[key]));
+  const changed = fields.filter((key) => !same(before[key], patch[key]));
   if (changed.length > 0) {
-    for (const key of changed) loaded.options[key] = details[key];
+    for (const key of changed) loaded.options[key] = patch[key];
     const file = join(root, CONFIG_FILE);
     const prettierConfig = await prettier.resolveConfig(file);
     const code = await prettier.format(generateCode(loaded.mod).code, {

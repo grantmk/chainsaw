@@ -5,6 +5,8 @@ export default defineConfig({
   testDir: "e2e",
   globalTeardown: "./e2e/teardown.ts",
   timeout: 30_000,
+  // The specs share one Assistant (and its Infisical stand-in): one at a time, in file order.
+  workers: 1,
   use: {
     baseURL: "http://127.0.0.1:4899",
     trace: "off",

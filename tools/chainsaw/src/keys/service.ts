@@ -165,6 +165,25 @@ export function createKeys({ root, store, fetch = globalThis.fetch }: KeysOption
       return c ? c.client.names(c.projectId) : [];
     },
 
+    /**
+     * One saved key's values, for this process's own calls (never sent to the page or logged).
+     * Null when Infisical isn't connected or any of the key's fields is missing.
+     */
+    async read(id: string): Promise<Record<string, string> | null> {
+      const spec = keySpec(id);
+      const c = await connected();
+      if (!spec || !c) return null;
+      const names = spec.fields.map((f) => f.name);
+      const values = await c.client.values(c.projectId, names);
+      const own: Record<string, string> = {};
+      for (const name of names) {
+        const value = values[name];
+        if (value === undefined) return null;
+        own[name] = value;
+      }
+      return own;
+    },
+
     /** Saves one key's values to Infisical, then checks it. */
     save(id: string, values: Record<string, string>, config: AppConfig): Promise<KeyResult> {
       const spec = keySpec(id);

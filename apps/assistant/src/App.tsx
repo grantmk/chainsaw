@@ -13,6 +13,7 @@ import { IdeaStep } from "./steps/Idea.tsx";
 import { KeysStep } from "./steps/Keys.tsx";
 import { RunStep } from "./steps/Run.tsx";
 import { SearchTermsStep } from "./steps/SearchTerms.tsx";
+import { ServersStep } from "./steps/Servers.tsx";
 import { TerminalPanel } from "./terminal/TerminalPanel.tsx";
 import { TerminalsProvider } from "./terminal/terminals.tsx";
 
@@ -25,7 +26,8 @@ const SUMMARIES: Record<StepId, string> = {
   accounts:
     "Apple, Google, Microsoft and the other accounts you need. Some take weeks to verify, so start early.",
   keys: "Your service keys, stored in Infisical for the agent to provision with.",
-  servers: "Pick a server provider and size for staging and production.",
+  servers:
+    "Where your app runs online: a provider, a place near your users and a size, priced live from your account.",
   run: "Start, stop and open every part of the app on this computer. chainsaw does the work in the background; each card says what it's doing.",
   provision: "Your agent sets up staging, then production, from your keys.",
   ship: "Build, test and release with chainsaw ship.",
@@ -133,6 +135,13 @@ export function App() {
                 />
               )}
               {step === "keys" && <KeysStep />}
+              {step === "servers" && (
+                <ServersStep
+                  onKeys={() => {
+                    go("keys");
+                  }}
+                />
+              )}
               {step === "run" && <RunStep />}
               {step === "search" && <SearchTermsStep />}
               {current?.status === "coming" && (

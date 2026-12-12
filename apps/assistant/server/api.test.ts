@@ -48,7 +48,6 @@ describe("Details step", () => {
     // Look, Servers, Provision, Ship.
     expect(steps.filter((s) => s.status === "coming").map((s) => s.id)).toEqual([
       "look",
-      "servers",
       "provision",
       "ship",
     ]);

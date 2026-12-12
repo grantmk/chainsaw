@@ -3,6 +3,7 @@ import { Command } from "commander";
 import { doctor } from "./doctor.ts";
 import { platformCheck } from "./platform-check.ts";
 import { setup } from "./setup.ts";
+import { DAY_CHOICES, searchTerms } from "./search-console/run.ts";
 import { ship } from "./ship.ts";
 import { describeUpdate, update } from "./update.ts";
 
@@ -42,6 +43,25 @@ program
     const { text, ok } = describeUpdate(await update(process.cwd()));
     console.log(text);
     process.exitCode = ok ? 0 : 1;
+  });
+
+program
+  .command("search-terms")
+  .description(
+    "The Google searches that bring people to the marketing site, and what to write about (ADR 0038)",
+  )
+  .option("--days <days>", "how many days back: 28, 90 or 180", "90")
+  .option("--csv <file>", "read a Search Console export (zip or Queries.csv) instead of the API")
+  .option("--out <dir>", "write the report under this folder instead of the project")
+  .action(async (opts: { days: string; csv?: string; out?: string }) => {
+    const days = DAY_CHOICES.find((d) => String(d) === opts.days);
+    if (!days) throw new Error(`--days must be one of ${DAY_CHOICES.join(", ")}`);
+    await searchTerms({
+      root: process.cwd(),
+      days,
+      ...(opts.csv ? { csv: opts.csv } : {}),
+      ...(opts.out ? { outDir: opts.out } : {}),
+    });
   });
 
 program

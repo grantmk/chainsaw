@@ -23,3 +23,5 @@ apps/desktop/src-tauri/icons/
 
 # Written by Expo on each web export
 apps/app/expo-env.d.ts
+# Written by the Assistant's Search terms step (chainsaw search-terms)
+docs/app/search-terms.md

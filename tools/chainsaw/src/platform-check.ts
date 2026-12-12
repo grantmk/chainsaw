@@ -30,6 +30,7 @@ export const PLATFORM_STEPS = [
   { id: "ports", title: "Ports differ from every other project on this machine" },
   { id: "skills", title: "Agent skills linked for Claude Code" },
   { id: "doctor", title: "chainsaw doctor runs" },
+  { id: "search-terms", title: "chainsaw search-terms reads a Search Console export (no key)" },
   { id: "api", title: "API and worker start; /health answers" },
   { id: "web-e2e", title: "Web build: sign in with an emailed code (Playwright)" },
   {
@@ -220,6 +221,18 @@ export async function platformCheck(cwd: string, options: PlatformCheckOptions):
       // 1 = template placeholders still to fill in, which is expected here.
       if (result.exitCode !== 0 && result.exitCode !== 1) {
         throw new Error(`exited ${String(result.exitCode)}`);
+      }
+      return "";
+    },
+    "search-terms": async () => {
+      const out = join(worktree, ".chainsaw", "platform-search-terms");
+      const fixture = join("tools", "chainsaw", "src", "search-console", "fixtures", "export.zip");
+      await execa("pnpm", ["chainsaw", "search-terms", "--csv", fixture, "--out", out], {
+        cwd: worktree,
+        stdio: "inherit",
+      });
+      if (!existsSync(join(out, "docs", "app", "search-terms.md"))) {
+        throw new Error("no docs/app/search-terms.md written");
       }
       return "";
     },

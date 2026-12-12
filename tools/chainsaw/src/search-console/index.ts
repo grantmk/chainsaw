@@ -5,3 +5,5 @@ export * from "./property.ts";
 export * from "./analyse.ts";
 export * from "./report.ts";
 export * from "./csv.ts";
+export * from "./markdown.ts";
+export * from "./run.ts";

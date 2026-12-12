@@ -40,14 +40,15 @@ Automated by `chainsaw platform-check`, in this order. A failure skips the rest,
 | 7 | `ports` | The new project's ports don't overlap any other chainsaw project on the machine |
 | 8 | `skills` | `.claude/skills` holds the skills and every link resolves (symlinks on Windows) |
 | 9 | `doctor` | `chainsaw doctor` runs (template placeholders are expected) |
-| 10 | `api` | The API and the worker start from `.env`; `/health` answers on the project's port |
-| 11 | `web-e2e` | The web export, served on the project's Metro port, signs in with a code emailed through Mailpit, opens the debug menu and signs out (Playwright against the real API) |
-| 12 | `admin-e2e` | The admin dashboard (Vite on the project's admin port) signs an admin in with an emailed code, turns a non-admin away, bans and unbans a user and finds it in the audit log, looks up an error code, and views the app as a user (Playwright against the real API) |
-| 13 | `site-e2e` | `pnpm site:up` starts WordPress + MariaDB (Compose profile `site`) on the project's site port, installs it with the theme and pages; the site shows a link or "Coming soon" for every destination, the download page works with and without a release, and the footer pages open (Playwright, desktop and phone sizes) |
-| 14 | `desktop` | A debug Tauri build of this machine's direct channel, against the project's API. On Windows, Playwright drives the app's own window (WebView2): sign in with an emailed code, stay signed in across a reload, sign out. On macOS it's built only, and checked by hand (manual check 10) |
-| 15 | `metro` | `pnpm dev`'s Expo launcher starts Metro on the project's port |
-| 16 | `assistant` | The Assistant's browser test: Details derive, validate and save; the Idea hand-off types into a real tmux/psmux terminal |
-| 17 | `cleanup` | Stops every process (process groups on macOS/Linux, `taskkill /T` on Windows), removes the Docker containers and volumes, the worktree and its port registration |
+| 10 | `search-terms` | `chainsaw search-terms` turns a sample Search Console export into the report (`docs/app/search-terms.md` and `.chainsaw/search-terms.json`) without a Google key |
+| 11 | `api` | The API and the worker start from `.env`; `/health` answers on the project's port |
+| 12 | `web-e2e` | The web export, served on the project's Metro port, signs in with a code emailed through Mailpit, opens the debug menu and signs out (Playwright against the real API) |
+| 13 | `admin-e2e` | The admin dashboard (Vite on the project's admin port) signs an admin in with an emailed code, turns a non-admin away, bans and unbans a user and finds it in the audit log, looks up an error code, and views the app as a user (Playwright against the real API) |
+| 14 | `site-e2e` | `pnpm site:up` starts WordPress + MariaDB (Compose profile `site`) on the project's site port, installs it with the theme and pages; the site shows a link or "Coming soon" for every destination, the download page works with and without a release, and the footer pages open (Playwright, desktop and phone sizes) |
+| 15 | `desktop` | A debug Tauri build of this machine's direct channel, against the project's API. On Windows, Playwright drives the app's own window (WebView2): sign in with an emailed code, stay signed in across a reload, sign out. On macOS it's built only, and checked by hand (manual check 10) |
+| 16 | `metro` | `pnpm dev`'s Expo launcher starts Metro on the project's port |
+| 17 | `assistant` | The Assistant's browser test: Details derive, validate and save; the Idea hand-off types into a real tmux/psmux terminal |
+| 18 | `cleanup` | Stops every process (process groups on macOS/Linux, `taskkill /T` on Windows), removes the Docker containers and volumes, the worktree and its port registration |
 
 ## Manual checks
 
@@ -83,5 +84,5 @@ These aren't built yet ([ROADMAP.md](ROADMAP.md)). Each adds its steps here when
 
 - Desktop: macOS signing and notarization, Windows signing, the updater and its feeds, store packages.
 - iOS and Android release builds and store uploads from `chainsaw ship`.
-- The marketing site in production (Kamal), and the Search Console report (ADR 0036).
+- The marketing site in production (Kamal); the Search Console report against a real property (manual check 13, it needs your Google key).
 - Provisioning (`tools/chainsaw` provisioning steps against real accounts: never in this check).

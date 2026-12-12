@@ -37,7 +37,7 @@ describe("catalog", () => {
     const web = { ...config, destinations: ["web"] } as AppConfig;
     const passed = { cloudflare: true, aws: true, hetzner: true, github: true, posthog: true };
     expect(missingKeys(web, passed)).toEqual([]);
-    expect(missingKeys(web, { ...passed, hetzner: false })).toEqual(["A server provider"]);
+    expect(missingKeys(web, { ...passed, hetzner: false })).toEqual(["Server provider"]);
   });
 
   it("lists accounts by destination, D-U-N-S first when a store needs it", () => {

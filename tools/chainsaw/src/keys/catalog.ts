@@ -90,7 +90,7 @@ export const ACCOUNTS: Account[] = [
   },
   {
     id: "server",
-    name: "A server provider (Hetzner or DigitalOcean)",
+    name: "Server provider (Hetzner or DigitalOcean)",
     url: "https://accounts.hetzner.com/signUp",
     cost: "About $10–40 a month",
     lead: "Minutes to a day",
@@ -181,7 +181,7 @@ const AWS_POLICY = JSON.stringify(
   2,
 );
 
-const SERVER = { group: "server", label: "A server provider" };
+const SERVER = { group: "server", label: "Server provider" };
 
 export const KEYS: KeySpec[] = [
   {

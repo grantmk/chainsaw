@@ -6,9 +6,11 @@ import type { StepId, StepStatus } from "../shared/api.ts";
 import { Badge } from "@/components/ui/badge";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { AccountsStep } from "./steps/Accounts.tsx";
 import { DetailsStep } from "./steps/Details.tsx";
 import { GitHubStep } from "./steps/GitHub.tsx";
 import { IdeaStep } from "./steps/Idea.tsx";
+import { KeysStep } from "./steps/Keys.tsx";
 import { RunStep } from "./steps/Run.tsx";
 import { SearchTermsStep } from "./steps/SearchTerms.tsx";
 import { TerminalPanel } from "./terminal/TerminalPanel.tsx";
@@ -123,6 +125,14 @@ export function App() {
                 />
               )}
               {step === "idea" && <IdeaStep />}
+              {step === "accounts" && (
+                <AccountsStep
+                  onKeys={() => {
+                    go("keys");
+                  }}
+                />
+              )}
+              {step === "keys" && <KeysStep />}
               {step === "run" && <RunStep />}
               {step === "search" && <SearchTermsStep />}
               {current?.status === "coming" && (

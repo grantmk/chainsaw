@@ -41,13 +41,22 @@ describe("Accounts step", () => {
     const accountsStep = await step("accounts");
     expect(accountsStep?.status).toBe("todo");
     expect(accountsStep?.reasons[0]).toMatch(/^Sign up for D-U-N-S number/);
+    // Only the first letter of the lead time is lowered; names inside it keep their capitals.
+    expect(accountsStep?.reasons).toContain(
+      "Sign up for Apple Developer Program (1–2 days once you have the D-U-N-S number).",
+    );
+    expect(accountsStep?.reasons).toContain(
+      "Sign up for Server provider (Hetzner or DigitalOcean) (minutes to a day).",
+    );
   });
 
   it("a tick is remembered, and unticking forgets it", async () => {
     let { accounts } = (await api("PUT", "/api/accounts/duns", { have: true }))
       .json as AccountsStatus;
     expect(accounts.find((a) => a.id === "duns")?.have).toBe(true);
-    expect((await step("accounts"))?.reasons.join()).not.toMatch(/D-U-N-S/);
+    expect((await step("accounts"))?.reasons.some((r) => r.startsWith("Sign up for D-U-N-S"))).toBe(
+      false,
+    );
     ({ accounts } = (await api("PUT", "/api/accounts/duns", { have: false }))
       .json as AccountsStatus);
     expect(accounts.find((a) => a.id === "duns")?.have).toBe(false);

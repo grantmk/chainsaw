@@ -102,7 +102,7 @@ export class KeysStep {
     const { accounts } = await this.accounts();
     return accounts
       .filter((a) => !a.have && !a.proven)
-      .map((a) => `Sign up for ${a.name} (${a.lead.toLowerCase()}).`);
+      .map((a) => `Sign up for ${a.name} (${a.lead.charAt(0).toLowerCase()}${a.lead.slice(1)}).`);
   }
 
   /** Why the Keys step isn't done. No network: the last check's results. */

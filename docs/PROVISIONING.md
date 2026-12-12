@@ -184,6 +184,23 @@ These are the high-privilege keys you provide. Each one is used to **mint narrow
 | Microsoft | Entra app (tenant ID, client ID, secret) linked to Partner Center; Azure service principal for Artifact Signing | Signing-only principal for `chainsaw ship` |
 | PostHog | Personal API key with project-write scopes | Per-project public keys (non-secret); a scoped key for source-map upload |
 
+### Where they're kept
+
+The Assistant's **Keys** step saves each one into the app's Infisical project (environment `prod`, folder `/bootstrap`) under these names, and checks it with one read-only call ([ADR 0039](adr/0039-accounts-and-keys-in-the-assistant.md)). `pnpm chainsaw keys check` runs the same checks. Keys whose destinations the app doesn't have aren't asked for.
+
+| Key | Names in Infisical | Checked with |
+| --- | --- | --- |
+| Cloudflare | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | token verify (account tokens, `cfat_…`, on the account's own endpoint) |
+| AWS | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | STS `GetCallerIdentity`; root keys are refused |
+| Hetzner or DigitalOcean (one is enough) | `HCLOUD_TOKEN` / `DIGITALOCEAN_TOKEN` | `GET /v1/locations` / `GET /v2/account` |
+| GitHub | `GITHUB_TOKEN` | `GET /repos/{origin}` must show admin (just `GET /user` before the GitHub step) |
+| Apple | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY` | ES256 token, `GET /v1/apps?limit=1` |
+| Google Play | `GOOGLE_PLAY_SERVICE_ACCOUNT` | token exchange for `androidpublisher` (Play access itself is checked once the listing exists) |
+| Microsoft | `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET` | client-credentials token, then `GET /v1.0/my/applications?top=1` (404 means no apps yet, and counts as working) |
+| PostHog | `POSTHOG_PERSONAL_API_KEY` | `GET /api/users/@me/` in the app's region |
+
+The Assistant signs in to Infisical as a **machine identity** you make once (Universal Auth, organisation role Admin). Its client ID and secret stay in this computer's keychain, never in the repo. The project's id is in `.infisical.yaml`, which is committed and holds no secret.
+
 ## Approval gates
 
 The agent **must stop and ask** before any action that is costly, public, or hard to undo:

@@ -3,8 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Idea, SearchTermsReport, Term } from "@chainsaw/cli/search-console/report";
 import { IDEA_LABELS } from "@chainsaw/cli/search-console/report";
-import { Check, Copy, ExternalLink, Loader2 } from "lucide-react";
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { Loader2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import {
   SEARCH_DAYS,
   SEARCH_PART,
@@ -18,56 +18,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, ApiError } from "@/lib/api";
+import { CopyButton, FilePicker, LinkButton } from "@/components/actions";
 import { BUSY, Log } from "./Run.tsx";
 
 const ENABLE_API = "https://console.cloud.google.com/apis/library/searchconsole.googleapis.com";
 const CREATE_ACCOUNT = "https://console.cloud.google.com/iam-admin/serviceaccounts/create";
-
-function LinkButton({ href, children }: { href: string; children: string }) {
-  return (
-    <Button asChild variant="outline">
-      <a href={href} target="_blank" rel="noreferrer">
-        <ExternalLink className="size-4" /> {children}
-      </a>
-    </Button>
-  );
-}
-
-/** A file input behind a button. */
-function FilePicker({
-  label,
-  accept,
-  onFile,
-  variant = "default",
-  testId,
-}: {
-  label: string;
-  accept: string;
-  onFile: (file: File) => void;
-  variant?: "default" | "outline" | "link";
-  testId: string;
-}) {
-  const input = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <input
-        ref={input}
-        data-testid={testId}
-        type="file"
-        accept={accept}
-        className="hidden"
-        onChange={(e: ChangeEvent<HTMLInputElement>) => {
-          const file = e.target.files?.[0];
-          if (file) onFile(file);
-          e.target.value = "";
-        }}
-      />
-      <Button variant={variant} onClick={() => input.current?.click()}>
-        {label}
-      </Button>
-    </>
-  );
-}
 
 function base64(bytes: ArrayBuffer): string {
   const all = new Uint8Array(bytes);
@@ -165,24 +120,6 @@ export function SearchTermsStep() {
       )}
       {s.report && <Report report={s.report} />}
     </div>
-  );
-}
-
-function CopyButton({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={() => {
-        void navigator.clipboard.writeText(text).then(() => {
-          setCopied(true);
-        });
-      }}
-    >
-      {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-      {copied ? "Copied" : "Copy"}
-    </Button>
   );
 }
 

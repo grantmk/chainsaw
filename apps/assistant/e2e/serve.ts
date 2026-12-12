@@ -6,6 +6,13 @@ import { copyFile, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  fakeFetch,
+  fakeInfisical,
+  fakeInfisicalState,
+  fakeKeyServices,
+  memoryStore,
+} from "@chainsaw/cli/keys";
 import { startAssistant } from "../server/app.ts";
 import { PlainMultiplexer } from "../server/terminals/plain.ts";
 import { FakeGitHub } from "../server/test-helpers.ts";
@@ -64,6 +71,12 @@ const assistant = await startAssistant({
           siteEntry: [{ siteUrl: "sc-domain:example.com", permissionLevel: "siteRestrictedUser" }],
         }),
       ),
+  },
+  // A stand-in Infisical and key services, and a keychain in memory: tokens starting "good" work.
+  keys: {
+    store: memoryStore(),
+    fetch: fakeFetch(...fakeInfisical(fakeInfisicalState("good-e2e-secret")), ...fakeKeyServices())
+      .fetch,
   },
 });
 console.log(`e2e Assistant on ${assistant.url} (root ${root})`);

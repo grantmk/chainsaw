@@ -41,7 +41,7 @@ These facts were checked on 2026-12-12 against Infisical's live OpenAPI document
 
   Each result is saved without values in `.chainsaw/keys-check.json`. The Keys step is done when every key the app's destinations need has passed.
 - **Accounts are a checklist filtered by destinations**, with sign-up links, costs and lead times, and D-U-N-S first.
-  - An account counts as done when the owner ticks "I have this account" (stored in `.chainsaw/accounts.json`), or when its key has passed.
+  - An account counts as done when the owner ticks "I have this account" (stored with the Assistant's other progress in `.chainsaw/assistant.json`), or when its key has passed.
   - A tick is a statement about the world that no API can check before a key exists, so it's allowed here, unlike the other steps.
 - **`chainsaw keys check`** runs the same checks for agents and provisioning. `chainsaw keys keychain-test` writes, reads and deletes a throwaway keychain entry, and runs in `platform-check`, so each OS proves the keychain works.
 

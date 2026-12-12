@@ -1,11 +1,4 @@
-import { IDEA_KINDS, type IdeaKind, type SearchTermsReport, type Term } from "./report.ts";
-
-export const IDEA_LABELS: Record<IdeaKind, string> = {
-  "shown-not-chosen": "Shown, not chosen",
-  "almost-there": "Almost there",
-  "no-page": "No page of its own",
-  rising: "Rising",
-};
+import { IDEA_KINDS, IDEA_LABELS, type SearchTermsReport, type Term } from "./report.ts";
 
 const n = (value: number) => Math.round(value).toLocaleString("en-GB");
 const cell = (text: string) => text.replace(/\|/g, "\\|").replace(/\r?\n/g, " ");

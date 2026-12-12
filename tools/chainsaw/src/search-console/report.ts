@@ -8,6 +8,13 @@ export const REPORT_MD = "docs/app/search-terms.md";
 export const IDEA_KINDS = ["shown-not-chosen", "almost-there", "no-page", "rising"] as const;
 export type IdeaKind = (typeof IDEA_KINDS)[number];
 
+export const IDEA_LABELS: Record<IdeaKind, string> = {
+  "shown-not-chosen": "Shown, not chosen",
+  "almost-there": "Almost there",
+  "no-page": "No page of its own",
+  rising: "Rising",
+};
+
 const termSchema = z.object({
   query: z.string(),
   clicks: z.number(),

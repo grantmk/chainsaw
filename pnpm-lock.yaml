@@ -423,6 +423,9 @@ importers:
 
   apps/assistant:
     dependencies:
+      '@chainsaw/cli':
+        specifier: workspace:*
+        version: link:../../tools/chainsaw
       '@chainsaw/config':
         specifier: workspace:*
         version: link:../../packages/config

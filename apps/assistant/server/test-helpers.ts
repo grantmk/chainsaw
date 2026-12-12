@@ -12,6 +12,8 @@ import { startAssistant, type RunningAssistant } from "./app.ts";
 import { cookieName } from "./security.ts";
 import type { GitHubCli } from "./github.ts";
 import type { ClientOptions } from "@chainsaw/cli/search-console";
+import { fakeFetch, memoryStore } from "@chainsaw/cli/keys";
+import type { KeysOptions } from "./keys.ts";
 import type { Attachment, Multiplexer } from "./terminals/multiplexer.ts";
 
 const run = promisify(execFile);
@@ -158,6 +160,8 @@ export async function startHarness(
     github?: GitHubCli;
     templateRepo?: string;
     searchConsole?: ClientOptions;
+    /** Defaults to a memory store and a fetch that reaches nothing: tests never touch the keychain. */
+    keys?: KeysOptions;
   } = {},
 ): Promise<Harness> {
   const { root, cleanup } = await tempRoot();
@@ -174,6 +178,7 @@ export async function startHarness(
       github: options.github ?? new FakeGitHub(),
       ...(options.templateRepo === undefined ? {} : { templateRepo: options.templateRepo }),
       ...(options.searchConsole === undefined ? {} : { searchConsole: options.searchConsole }),
+      keys: options.keys ?? { store: memoryStore(), fetch: fakeFetch().fetch },
     });
   // Skip ports we can't bind: in use, or reserved by Windows (5357, and Hyper-V/WSL's excluded
   // ranges, `netsh interface ipv4 show excludedportrange protocol=tcp`), which fail with EACCES.

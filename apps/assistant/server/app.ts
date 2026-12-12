@@ -16,6 +16,9 @@ import {
   searchExportSchema,
   searchKeySchema,
   SEARCH_PART,
+  accountHaveSchema,
+  saveIdentitySchema,
+  saveKeySchema,
   type AgentsResponse,
   type IdeaResponse,
   type RepoActionResponse,
@@ -31,6 +34,7 @@ import { DEFAULT_PORTS, parts } from "./parts.ts";
 import { Runner, type PartSpec } from "./run.ts";
 import { ExportFileError, KeyFileError, SearchConsoleStep } from "./search-console.ts";
 import type { ClientOptions } from "@chainsaw/cli/search-console";
+import { KeysStep, type KeysOptions } from "./keys.ts";
 import { checkRequest, guard } from "./security.ts";
 import { readState, updateState } from "./state.ts";
 import { ideaPrompt, STEPS, stepStatuses } from "./steps.ts";
@@ -54,6 +58,8 @@ export interface AssistantOptions {
   parts?: PartSpec[];
   /** How the Search terms step reaches Google (tests pass a fake fetch and token). */
   searchConsole?: ClientOptions;
+  /** How the Keys step reaches Infisical and the key services, and where it keeps the identity. */
+  keys?: KeysOptions;
 }
 
 export interface RunningAssistant {
@@ -96,6 +102,7 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
   const server = createServer(app);
 
   const search = new SearchConsoleStep(root, options.searchConsole);
+  const keys = new KeysStep(root, options.keys);
 
   app.disable("x-powered-by");
   app.use(guard({ port: options.port, token: options.token }));
@@ -147,6 +154,57 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
     }),
   );
 
+  // Accounts and Keys (docs/adr/0039)
+  app.get(
+    "/api/accounts",
+    route(async (_req, res) => res.json(await keys.accounts())),
+  );
+  app.put(
+    "/api/accounts/:id",
+    route(async (req, res) => {
+      const { have } = accountHaveSchema.parse(req.body);
+      res.json(await keys.setHave(param(req, "id"), have));
+    }),
+  );
+  app.get(
+    "/api/keys",
+    route(async (_req, res) => {
+      const config = await readConfig(root);
+      if (!config.ok) {
+        res.status(409).json({ ok: false, error: "Save the Details step first." });
+        return;
+      }
+      res.json(await keys.status());
+    }),
+  );
+  const keyAction = (res: Response, result: Awaited<ReturnType<KeysStep["checkAll"]>>) =>
+    res.status(result.ok ? 200 : 422).json(result);
+  app.put(
+    "/api/keys/infisical",
+    route(async (req, res) => {
+      const { region, clientId, clientSecret } = saveIdentitySchema.parse(req.body);
+      keyAction(res, await keys.connect(region, clientId, clientSecret));
+    }),
+  );
+  app.delete(
+    "/api/keys/infisical",
+    route(async (_req, res) => {
+      await keys.forget();
+      res.status(204).end();
+    }),
+  );
+  app.post(
+    "/api/keys/check",
+    route(async (_req, res) => keyAction(res, await keys.checkAll())),
+  );
+  app.put(
+    "/api/keys/:id",
+    route(async (req, res) => {
+      const { values } = saveKeySchema.parse(req.body);
+      keyAction(res, await keys.save(param(req, "id"), values));
+    }),
+  );
+
   // Config and steps
   app.get(
     "/api/config",
@@ -164,7 +222,7 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
     route(async (_req, res) => {
       const state = await readState(root);
       res.json(
-        await stepStatuses(root, await readConfig(root), state.skipped, github.templateRepo),
+        await stepStatuses(root, await readConfig(root), state.skipped, github.templateRepo, keys),
       );
     }),
   );

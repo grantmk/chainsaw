@@ -270,3 +270,69 @@ export interface SearchConsoleStatus {
   problem: SearchConsoleProblem | null;
   report: SearchTermsReport | null;
 }
+
+// Accounts and Keys (docs/adr/0039). Key values go to the server only: nothing here carries one.
+export interface AccountRow {
+  id: string;
+  name: string;
+  url: string;
+  cost: string;
+  lead: string;
+  why: string;
+  /** The owner ticked "I have this account". */
+  have: boolean;
+  /** A key for it passed its check (or Infisical is connected). */
+  proven: boolean;
+}
+export interface AccountsStatus {
+  accounts: AccountRow[];
+}
+export const accountHaveSchema = z.object({ have: z.boolean() });
+
+export interface KeyFieldView {
+  name: string;
+  label: string;
+  secret: boolean;
+  multiline: boolean;
+  file: string | null;
+  /** Saved in Infisical (the value never leaves the server). */
+  stored: boolean;
+}
+export interface KeyRow {
+  id: string;
+  service: string;
+  link: string;
+  howTo: string[];
+  copy: { label: string; text: string } | null;
+  /** Shown as "or" between keys that stand in for each other. */
+  group: string | null;
+  fields: KeyFieldView[];
+  result: { ok: boolean; detail: string; checkedAt: string } | null;
+}
+export interface KeysStatus {
+  connection: {
+    domain: string;
+    projectId: string;
+    storedIn: "keychain" | "file" | "memory";
+  } | null;
+  keys: KeyRow[];
+  /** Needed keys (or groups) that haven't passed yet. */
+  missing: string[];
+  /** Why Infisical couldn't be read just now, in plain words. */
+  problem: string | null;
+}
+export const INFISICAL_REGION_URLS = {
+  us: "https://app.infisical.com",
+  eu: "https://eu.infisical.com",
+} as const;
+export const saveIdentitySchema = z.object({
+  region: z.enum(["us", "eu"]),
+  clientId: z.string().trim().min(1).max(200),
+  clientSecret: z.string().trim().min(1).max(500),
+});
+export const saveKeySchema = z.object({
+  values: z.record(z.string().max(100), z.string().max(20_000)),
+});
+export type KeyActionResponse =
+  | { ok: true; result: { ok: boolean; detail: string } | null; keys: KeysStatus }
+  | { ok: false; error: string };

@@ -45,8 +45,13 @@ describe("Details step", () => {
     const steps = (await h.api("GET", "/api/steps")).json as StepStatus[];
     expect(steps[0]).toMatchObject({ id: "details", status: "todo" });
     expect(steps[0]?.reasons.join(" ")).toMatch(/My App/);
-    // Look, Accounts, Keys, Servers, Provision, Ship (Run on this computer is built).
-    expect(steps.filter((s) => s.status === "coming")).toHaveLength(6);
+    // Look, Servers, Provision, Ship.
+    expect(steps.filter((s) => s.status === "coming").map((s) => s.id)).toEqual([
+      "look",
+      "servers",
+      "provision",
+      "ship",
+    ]);
   });
 
   it("rejects invalid details with every problem, without touching the file", async () => {

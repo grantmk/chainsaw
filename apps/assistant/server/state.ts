@@ -9,6 +9,8 @@ export const STATE_FILE = ".chainsaw/assistant.json";
 const stateSchema = z.object({
   agent: z.string().optional(),
   skipped: z.array(z.string()).default([]),
+  /** Accounts the owner says they have (docs/adr/0039). */
+  accounts: z.array(z.string()).default([]),
 });
 export type AssistantState = z.infer<typeof stateSchema>;
 
@@ -17,7 +19,7 @@ export async function readState(root: string): Promise<AssistantState> {
     const raw: unknown = JSON.parse(await readFile(join(root, STATE_FILE), "utf8"));
     return stateSchema.parse(raw);
   } catch {
-    return { skipped: [] };
+    return { skipped: [], accounts: [] };
   }
 }
 

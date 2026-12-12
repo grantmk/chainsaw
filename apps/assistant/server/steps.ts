@@ -8,6 +8,7 @@ import type { ConfigResponse, StepId, StepStatus } from "../shared/api.ts";
 import { REPORT_JSON } from "@chainsaw/cli/search-console/report";
 import { DETAILS_FIELDS } from "../shared/api.ts";
 import { githubReasons } from "./github.ts";
+import type { KeysStep } from "./keys.ts";
 import { DEFAULT_PORTS } from "./parts.ts";
 import { answers } from "./run.ts";
 
@@ -16,8 +17,8 @@ export const STEPS: { id: StepId; title: string; built: boolean }[] = [
   { id: "github", title: "GitHub", built: true },
   { id: "idea", title: "Idea", built: true },
   { id: "look", title: "Look", built: false },
-  { id: "accounts", title: "Accounts", built: false },
-  { id: "keys", title: "Keys", built: false },
+  { id: "accounts", title: "Accounts", built: true },
+  { id: "keys", title: "Keys", built: true },
   { id: "servers", title: "Servers", built: false },
   { id: "run", title: "Run on this computer", built: true },
   { id: "provision", title: "Provision", built: false },
@@ -73,11 +74,14 @@ export async function stepStatuses(
   config: ConfigResponse,
   skipped: readonly string[],
   templateRepo: string,
+  keys: Pick<KeysStep, "accountReasons" | "keyReasons">,
 ): Promise<StepStatus[]> {
   const reasons: Partial<Record<StepId, string[]>> = {
     details: detailsReasons(config),
     github: await githubReasons(root, templateRepo),
     idea: await ideaReasons(root),
+    accounts: await keys.accountReasons(),
+    keys: await keys.keyReasons(),
     run: await runReasons(root),
     search: await searchReasons(root),
   };

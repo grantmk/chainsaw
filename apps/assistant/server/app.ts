@@ -13,6 +13,9 @@ import {
   renameTerminalSchema,
   terminalClientMessageSchema,
   typeTextSchema,
+  searchExportSchema,
+  searchKeySchema,
+  SEARCH_PART,
   type AgentsResponse,
   type IdeaResponse,
   type RepoActionResponse,
@@ -26,6 +29,8 @@ import { checkDomain, type Fetch } from "./domain.ts";
 import { createRepo, ghCli, githubStatus, linkRepo, RepoError, type GitHubCli } from "./github.ts";
 import { DEFAULT_PORTS, parts } from "./parts.ts";
 import { Runner, type PartSpec } from "./run.ts";
+import { ExportFileError, KeyFileError, SearchConsoleStep } from "./search-console.ts";
+import type { ClientOptions } from "@chainsaw/cli/search-console";
 import { checkRequest, guard } from "./security.ts";
 import { readState, updateState } from "./state.ts";
 import { ideaPrompt, STEPS, stepStatuses } from "./steps.ts";
@@ -47,6 +52,8 @@ export interface AssistantOptions {
   templateRepo?: string;
   /** The Run step's parts (tests pass stand-ins). */
   parts?: PartSpec[];
+  /** How the Search terms step reaches Google (tests pass a fake fetch and token). */
+  searchConsole?: ClientOptions;
 }
 
 export interface RunningAssistant {
@@ -88,9 +95,57 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
   const app = express();
   const server = createServer(app);
 
+  const search = new SearchConsoleStep(root, options.searchConsole);
+
   app.disable("x-powered-by");
   app.use(guard({ port: options.port, token: options.token }));
+  // A Search Console export can be a few MB; everything else stays under 100 KB.
+  app.put(
+    "/api/search-console/export",
+    express.json({ limit: "8mb" }),
+    route(async (req, res) => {
+      const { name, base64 } = searchExportSchema.parse(req.body);
+      try {
+        await search.saveExport(name, new Uint8Array(Buffer.from(base64, "base64")));
+      } catch (error) {
+        if (!(error instanceof ExportFileError)) throw error;
+        res.status(400).json({ ok: false, error: error.message });
+        return;
+      }
+      const result = await runner.act(SEARCH_PART, "fromCsv");
+      res.status(result.ok ? 202 : 409).json(result);
+    }),
+  );
   app.use(express.json({ limit: "100kb" }));
+
+  // Search terms (docs/adr/0038)
+  app.get(
+    "/api/search-console",
+    route(async (req, res) => res.json(await search.status(req.query.check === "1"))),
+  );
+  app.put(
+    "/api/search-console/key",
+    route(async (req, res) => {
+      const parsed = searchKeySchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ ok: false, error: new KeyFileError("too-big").message });
+        return;
+      }
+      try {
+        res.json(await search.saveKey(parsed.data.contents));
+      } catch (error) {
+        if (!(error instanceof KeyFileError)) throw error;
+        res.status(400).json({ ok: false, error: error.message });
+      }
+    }),
+  );
+  app.delete(
+    "/api/search-console/key",
+    route(async (_req, res) => {
+      await search.forgetKey();
+      res.status(204).end();
+    }),
+  );
 
   // Config and steps
   app.get(

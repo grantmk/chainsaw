@@ -1,6 +1,7 @@
 // Request/response shapes between the Assistant's server and its UI (one definition for both).
 import { z } from "zod";
 import { DESTINATIONS, type AppConfig, type Placeholder } from "@chainsaw/config/app";
+import type { SearchTermsReport } from "@chainsaw/cli/search-console/report";
 
 /** The fields the Details step edits (docs/adr/0027). Everything else in the config is untouched. */
 export const DETAILS_FIELDS = [
@@ -64,7 +65,8 @@ export type StepId =
   | "servers"
   | "run"
   | "provision"
-  | "ship";
+  | "ship"
+  | "search";
 
 export interface StepStatus {
   id: StepId;
@@ -239,3 +241,32 @@ export interface RunResponse {
 
 export type RepoActionResponse =
   { ok: true; github: GitHubResponse } | { ok: false; error: string };
+
+// Search terms (docs/adr/0038)
+export const SEARCH_PART = "search";
+export const SEARCH_DAYS = [28, 90, 180] as const;
+export type SearchDays = (typeof SEARCH_DAYS)[number];
+
+export const searchKeySchema = z.object({ contents: z.string().max(20_000) });
+export const searchExportSchema = z.object({
+  name: z.string().regex(/\.(zip|csv)$/i),
+  base64: z.string().max(7_000_000),
+});
+
+export interface SearchConsoleProblem {
+  code: string;
+  message: string;
+  link?: string;
+  linkLabel?: string;
+}
+
+export interface SearchConsoleStatus {
+  /** The service account (never the key itself). */
+  key: { email: string; projectId: string } | null;
+  /** The Search Console property found by the last check. */
+  property: string | null;
+  /** Search Console's users page for this site's property, to add the service account. */
+  usersPage: string;
+  problem: SearchConsoleProblem | null;
+  report: SearchTermsReport | null;
+}

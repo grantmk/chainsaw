@@ -4,7 +4,16 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { spawn } from "node:child_process";
 import which from "which";
-import { answers, listening, type PartSpec, type Ports, type Step } from "./run.ts";
+import { SEARCH_PART, type SearchDays } from "../shared/api.ts";
+import {
+  answers,
+  listening,
+  type ActionSpec,
+  type PartSpec,
+  type Ports,
+  type Step,
+} from "./run.ts";
+import { hasKey, savedExport } from "./search-console.ts";
 
 /** Ports when .env doesn't say (the same as .env.example). */
 export const DEFAULT_PORTS: Ports = {
@@ -65,6 +74,52 @@ function reveal(path: string): Promise<void> {
         : ["xdg-open", [dirname(path)]];
   spawn(command, args, { detached: true, stdio: "ignore", windowsHide: false }).unref();
   return Promise.resolve();
+}
+
+/** The Search terms step's button (docs/adr/0038); the step shows it, not the Run step. */
+export function searchPart(root: string): PartSpec {
+  const fetchFor = (days: SearchDays): ActionSpec => ({
+    label: "Get search terms",
+    primary: days === 90,
+    when: "any",
+    available: () => hasKey(root),
+    done: "Your search terms are ready below.",
+    steps: () => [
+      pnpm(
+        `Reading ${String(days)} days of Google's search data`,
+        "chainsaw",
+        "search-terms",
+        "--days",
+        String(days),
+      ),
+    ],
+  });
+  return {
+    id: SEARCH_PART,
+    kind: "task",
+    title: "Search terms",
+    description: "The Google searches that bring people to your website.",
+    actions: {
+      d28: fetchFor(28),
+      d90: fetchFor(90),
+      d180: fetchFor(180),
+      fromCsv: {
+        label: "Read the export",
+        when: "any",
+        available: () => savedExport(root) !== null,
+        done: "Your search terms are ready below.",
+        steps: () => [
+          pnpm(
+            "Reading the Search Console export",
+            "chainsaw",
+            "search-terms",
+            "--csv",
+            savedExport(root) ?? "",
+          ),
+        ],
+      },
+    },
+  };
 }
 
 export function parts(root: string): PartSpec[] {
@@ -273,6 +328,7 @@ export function parts(root: string): PartSpec[] {
         },
       },
     },
+    searchPart(root),
     {
       id: "updates",
       kind: "task",

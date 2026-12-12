@@ -26,6 +26,8 @@ const SUMMARIES: Record<StepId, string> = {
   run: "Start, stop and open every part of the app on this computer. chainsaw does the work in the background; each card says what it's doing.",
   provision: "Your agent sets up staging, then production, from your keys.",
   ship: "Build, test and release with chainsaw ship.",
+  search:
+    "The Google searches that bring people to your website, and which articles to write next.",
 };
 
 function currentStep(): StepId {

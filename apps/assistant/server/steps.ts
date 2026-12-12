@@ -5,6 +5,7 @@ import { parseEnv } from "node:util";
 import { join } from "node:path";
 import type { AppConfig } from "@chainsaw/config/app";
 import type { ConfigResponse, StepId, StepStatus } from "../shared/api.ts";
+import { REPORT_JSON } from "@chainsaw/cli/search-console/report";
 import { DETAILS_FIELDS } from "../shared/api.ts";
 import { githubReasons } from "./github.ts";
 import { DEFAULT_PORTS } from "./parts.ts";
@@ -21,6 +22,7 @@ export const STEPS: { id: StepId; title: string; built: boolean }[] = [
   { id: "run", title: "Run on this computer", built: true },
   { id: "provision", title: "Provision", built: false },
   { id: "ship", title: "Ship", built: false },
+  { id: "search", title: "Search terms", built: true },
 ];
 
 const DETAILS = new Set<keyof AppConfig>(DETAILS_FIELDS);
@@ -47,6 +49,13 @@ async function ideaReasons(root: string): Promise<string[]> {
     : [`${SPEC_FILE} doesn't exist yet: your agent writes it with you.`];
 }
 
+/** Done once there's a report (from Google or an export). */
+async function searchReasons(root: string): Promise<string[]> {
+  return (await exists(join(root, REPORT_JSON)))
+    ? []
+    : ["No search terms yet: connect Search Console, then press Get search terms."];
+}
+
 /** Done once the app's server answers on this computer. */
 async function runReasons(root: string): Promise<string[]> {
   const env: NodeJS.Dict<string> = await readFile(join(root, ".env"), "utf8").then(
@@ -70,6 +79,7 @@ export async function stepStatuses(
     github: await githubReasons(root, templateRepo),
     idea: await ideaReasons(root),
     run: await runReasons(root),
+    search: await searchReasons(root),
   };
   return STEPS.map(({ id, title, built }) => {
     if (!built) return { id, title, status: "coming", reasons: ["Coming next."] };

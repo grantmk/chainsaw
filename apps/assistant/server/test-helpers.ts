@@ -11,6 +11,7 @@ import type { CreateRepo, TerminalSession } from "../shared/api.ts";
 import { startAssistant, type RunningAssistant } from "./app.ts";
 import { cookieName } from "./security.ts";
 import type { GitHubCli } from "./github.ts";
+import type { ClientOptions } from "@chainsaw/cli/search-console";
 import type { Attachment, Multiplexer } from "./terminals/multiplexer.ts";
 
 const run = promisify(execFile);
@@ -152,7 +153,12 @@ export interface Harness {
 let nextPort = 4970 + Math.floor(Math.random() * 500);
 
 export async function startHarness(
-  options: { path?: string; github?: GitHubCli; templateRepo?: string } = {},
+  options: {
+    path?: string;
+    github?: GitHubCli;
+    templateRepo?: string;
+    searchConsole?: ClientOptions;
+  } = {},
 ): Promise<Harness> {
   const { root, cleanup } = await tempRoot();
   const token = "test-token-0123456789";
@@ -167,6 +173,7 @@ export async function startHarness(
       ...(options.path === undefined ? {} : { path: options.path }),
       github: options.github ?? new FakeGitHub(),
       ...(options.templateRepo === undefined ? {} : { templateRepo: options.templateRepo }),
+      ...(options.searchConsole === undefined ? {} : { searchConsole: options.searchConsole }),
     });
   // Skip ports we can't bind: in use, or reserved by Windows (5357, and Hyper-V/WSL's excluded
   // ranges, `netsh interface ipv4 show excludedportrange protocol=tcp`), which fail with EACCES.

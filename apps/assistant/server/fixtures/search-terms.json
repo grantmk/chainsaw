@@ -1,0 +1,100 @@
+{
+  "generatedAt": "2026-12-12T15:41:42.967Z",
+  "source": "csv",
+  "property": null,
+  "window": {
+    "start": "",
+    "end": "",
+    "days": 90
+  },
+  "totals": {
+    "clicks": 122,
+    "impressions": 2050
+  },
+  "ai": null,
+  "brandMethod": "name-match",
+  "ideas": [
+    {
+      "kind": "shown-not-chosen",
+      "lead": "envelope budgeting",
+      "terms": ["envelope budgeting"],
+      "clicks": 20,
+      "impressions": 1000,
+      "position": 2.1,
+      "page": null,
+      "why": "People see this at position 2.1 but rarely click (2%; about 15% is usual there). Rewrite the page's title and description.",
+      "score": 130
+    },
+    {
+      "kind": "almost-there",
+      "lead": "budget planner for students",
+      "terms": ["budget planner for students"],
+      "clicks": 2,
+      "impressions": 400,
+      "position": 8.1,
+      "page": null,
+      "why": "You're around position 8.1. A page focused on this, or a better one, could reach the top results.",
+      "score": 38
+    }
+  ],
+  "terms": [
+    {
+      "query": "budgetly login",
+      "clicks": 100,
+      "impressions": 500,
+      "ctr": 0.2,
+      "position": 1,
+      "topPage": null,
+      "pages": [],
+      "previousImpressions": null
+    },
+    {
+      "query": "envelope budgeting",
+      "clicks": 20,
+      "impressions": 1000,
+      "ctr": 0.02,
+      "position": 2.1,
+      "topPage": null,
+      "pages": [],
+      "previousImpressions": null
+    },
+    {
+      "query": "budget planner for students",
+      "clicks": 2,
+      "impressions": 400,
+      "ctr": 0.005,
+      "position": 8.1,
+      "topPage": null,
+      "pages": [],
+      "previousImpressions": null
+    },
+    {
+      "query": "zero based budget",
+      "clicks": 0,
+      "impressions": 50,
+      "ctr": 0,
+      "position": 25,
+      "topPage": null,
+      "pages": [],
+      "previousImpressions": null
+    }
+  ],
+  "branded": [
+    {
+      "query": "budget app, for couples",
+      "clicks": 0,
+      "impressions": 100,
+      "ctr": 0,
+      "position": 30,
+      "topPage": null,
+      "pages": [],
+      "previousImpressions": null
+    }
+  ],
+  "notes": [
+    "Google doesn't split brand searches for this site yet (it does for sites with enough searches), so searches containing the app's name count as your brand.",
+    "Where the site has fewer than 5 terms at a position, the usual click-through rate is a rough default, not your own.",
+    "Google hides rare searches for privacy, so the terms add up to less than the site's total.",
+    "From an export: the dates are the ones chosen in Search Console, and pages and trends aren't included."
+  ]
+}

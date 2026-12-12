@@ -3,7 +3,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { PartState, PartStatus, RunResponse } from "../../shared/api.ts";
+import {
+  SEARCH_PART,
+  type PartState,
+  type PartStatus,
+  type RunResponse,
+} from "../../shared/api.ts";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,9 +27,12 @@ export function RunStep() {
   if (!data) return <p className="text-sm text-muted-foreground">Looking at this computer…</p>;
   return (
     <div className="space-y-4">
-      {data.parts.map((part) => (
-        <PartCard key={part.id} part={part} />
-      ))}
+      {data.parts
+        // The Search terms step shows its own part.
+        .filter((part) => part.id !== SEARCH_PART)
+        .map((part) => (
+          <PartCard key={part.id} part={part} />
+        ))}
     </div>
   );
 }

@@ -10,7 +10,7 @@ Provisioning needs to know which server to create: the provider, where, and how 
 
 ## Decision
 
-- **The catalogue is read live** with the key saved on the Keys step, on the Assistant's server: Hetzner's `/v1/locations`, `/v1/server_types` and `/v1/pricing`, and DigitalOcean's `/v2/regions` and `/v2/sizes`, every page. The key never reaches the page. A catalogue is cached for 10 minutes.
+- **The catalogue is read live** with the key saved on the Keys step, on the Assistant's server: Hetzner's `/v1/locations`, `/v1/server_types` and `/v1/pricing`, and DigitalOcean's `/v2/regions` and `/v2/sizes`, every page. The key never reaches the page. A catalogue is cached for 10 minutes per provider and key, so a replaced key reads its own account.
   - Hetzner: a type is for sale in a location when that location is listed in the type's `locations`, is `available` and has no `deprecation`. The price is the gross monthly price plus a primary IPv4 address, which Hetzner charges for separately. The currency comes from `/v1/pricing`.
   - DigitalOcean: a size is for sale when it is `available`, has no `gpu_info`, and is listed in an `available` region. Prices are USD and include the IPv4 address.
   - Plain `fetch` with Zod parsing (`tools/chainsaw/src/servers/catalog.ts`): two or three read-only GETs per provider don't warrant a client library. The provider clients that create servers come with provisioning (Pulumi, [0012](0012-agent-driven-provisioning.md)).

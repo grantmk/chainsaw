@@ -7,7 +7,7 @@ import {
   ServersError,
   type ServerCatalog,
 } from "./catalog.ts";
-import { fakeDigitalOcean, fakeHetzner } from "./fake.ts";
+import { fakeDigitalOcean, fakeHetzner, HETZNER_TYPES } from "./fake.ts";
 
 const offer = (catalog: ServerCatalog, id: string) => {
   const found = catalog.offers.find((o) => o.id === id);
@@ -48,6 +48,32 @@ describe("Hetzner catalog", () => {
     const catalog = await hetznerCatalog("good-token", fetch);
     expect(catalog.offers.map((o) => o.id).sort()).toEqual(["cax21", "ccx13", "cpx31", "cx33"]);
     expect(calls.filter((c) => c.url.pathname === "/v1/server_types").length).toBeGreaterThan(1);
+  });
+
+  it("says plainly when Hetzner answers with something that isn't JSON", async () => {
+    const { fetch } = fakeFetch(
+      on("GET api.hetzner.cloud/*/*", { text: "<html>captive portal</html>" }),
+    );
+    await expect(hetznerCatalog("good-token", fetch)).rejects.toThrow(
+      "Hetzner sent something unexpected: try again in a minute.",
+    );
+  });
+
+  it("counts a location without a deprecation field as for sale", async () => {
+    const { fetch } = fakeFetch(
+      on("GET api.hetzner.cloud/v1/server_types", (call) => {
+        const types = HETZNER_TYPES.filter((t) => t.name === "cx33").map((t) => ({
+          ...t,
+          locations: t.locations.map(({ deprecation: _gone, ...rest }) => rest),
+        }));
+        return call.headers.get("authorization") === "Bearer good-token"
+          ? { json: { server_types: types, meta: { pagination: { next_page: null } } } }
+          : { status: 401 };
+      }),
+      ...fakeHetzner(),
+    );
+    const catalog = await hetznerCatalog("good-token", fetch);
+    expect(Object.keys(offer(catalog, "cx33").prices)).toEqual(["fsn1", "nbg1"]);
   });
 
   it("says plainly when the key is refused or Hetzner can't be reached", async () => {

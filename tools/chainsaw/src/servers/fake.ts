@@ -165,7 +165,8 @@ function doPage<T>(call: FakeCall, key: string, list: T[], limit: number) {
   url.searchParams.set("page", String(n + 1));
   return {
     [key]: list.slice((n - 1) * perPage, n * perPage),
-    links: { pages: next ? { next: url.href } : {} },
+    // A list that fits on one page comes back with "links": {} (pages is optional in the spec).
+    links: next ? { pages: { next: url.href } } : {},
     meta: { total: list.length },
   };
 }

@@ -376,6 +376,8 @@ export interface ServersStatus {
   } | null;
   floors: Record<"shared" | "staging", { vcpus: number; memoryGb: number }>;
   saved: NonNullable<AppConfig["hosting"]> | null;
+  /** The saved choice's server names still match the domain (else it needs saving again). */
+  current: boolean;
   hostnames: { production: string; staging: string };
   /** The Details step still has the template's example.com. */
   needsDomain: boolean;

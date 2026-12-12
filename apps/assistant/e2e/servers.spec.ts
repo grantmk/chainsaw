@@ -103,4 +103,31 @@ test("Servers: pick a place and size from Hetzner's live price list and save it"
   ).toBeVisible();
 
   await expect(page.locator("body")).not.toContainText(HETZNER_TOKEN);
+
+  // A new domain: the step asks to save again, and the choice no longer shows as saved.
+  await put("/api/config/details", {
+    ...Object.fromEntries(
+      [
+        "name",
+        "description",
+        "destinations",
+        "slug",
+        "scheme",
+        "bundleId",
+        "androidPackage",
+        "windowsIdentity",
+      ].map((k) => [k, c[k]]),
+    ),
+    domains: Object.fromEntries(
+      Object.entries(c.domains).map(([k, v]) => [
+        k,
+        v.replace(/example\.com|acme\.app/, "budgetly.io"),
+      ]),
+    ),
+    emailFrom: "My App <hello@budgetly.io>",
+  });
+  await page.reload();
+  await expect(page.getByTestId("not-done")).toContainText("press Save on this step again");
+  await expect(page.getByTestId("servers-summary")).toContainText("server.budgetly.io");
+  await expect(page.getByText("Saved", { exact: true })).toHaveCount(0);
 });

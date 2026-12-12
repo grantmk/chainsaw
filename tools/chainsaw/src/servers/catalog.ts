@@ -74,8 +74,13 @@ async function getJson(
   if (!response.ok) {
     throw new ServersError(`${name} answered ${String(response.status)}: try again in a minute.`);
   }
-  const body: unknown = await response.json();
-  return body;
+  try {
+    const body: unknown = await response.json();
+    return body;
+  } catch {
+    // An HTML page from a proxy or captive portal, or a reply cut off mid-way.
+    throw new ServersError(`${name} sent something unexpected: try again in a minute.`);
+  }
 }
 
 function parse<T>(provider: Provider, schema: z.ZodType<T>, data: unknown): T {
@@ -112,7 +117,7 @@ const hetznerTypes = hetznerPagination.extend({
       architecture: z.enum(["x86", "arm"]),
       prices: z.array(z.object({ location: z.string(), price_monthly: money })),
       locations: z.array(
-        z.object({ name: z.string(), deprecation: z.unknown(), available: z.boolean() }),
+        z.object({ name: z.string(), deprecation: z.unknown().optional(), available: z.boolean() }),
       ),
     }),
   ),
@@ -182,7 +187,8 @@ export async function hetznerCatalog(
   for (const t of typePages.flatMap((p) => p.server_types)) {
     const prices: Record<string, number> = {};
     for (const place of t.locations) {
-      if (!place.available || place.deprecation !== null) continue;
+      // A missing `deprecation` means the same as null: not deprecated.
+      if (!place.available || place.deprecation != null) continue;
       const price = t.prices.find((p) => p.location === place.name);
       if (!price) continue;
       prices[place.name] = cents(Number(price.price_monthly.gross) + (ipv4.get(place.name) ?? 0));
@@ -214,7 +220,10 @@ export async function hetznerCatalog(
 // DigitalOcean (docs.digitalocean.com/reference/api/reference/sizes, /regions). Prices are USD;
 // memory is in MB. Every Droplet comes with a public IPv4 address at no extra cost.
 const DIGITALOCEAN_API = "https://api.digitalocean.com/v2";
-const doLinks = z.object({ links: z.object({ pages: z.object({ next: z.string().optional() }) }) });
+// `pages` (and `next`) are optional: a list that fits on one page has `links: {}`.
+const doLinks = z.object({
+  links: z.object({ pages: z.object({ next: z.string().optional() }).optional() }).optional(),
+});
 const doRegions = doLinks.extend({
   regions: z.array(z.object({ slug: z.string(), name: z.string(), available: z.boolean() })),
 });
@@ -246,7 +255,7 @@ async function doAll<T extends z.infer<typeof doLinks>>(
     if (!url.startsWith(`${DIGITALOCEAN_API}/`)) break;
     const data: T = parse("digitalocean", schema, await getJson("digitalocean", url, token, fetch));
     pages.push(data);
-    url = data.links.pages.next;
+    url = data.links?.pages?.next;
   }
   return pages;
 }

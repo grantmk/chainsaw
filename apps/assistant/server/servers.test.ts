@@ -18,7 +18,7 @@ import type {
 import { startHarness, type Harness } from "./test-helpers.ts";
 
 const TOKEN = "good-hz-secret-token";
-const { fetch } = fakeFetch(
+const { fetch, calls } = fakeFetch(
   ...fakeInfisical(fakeInfisicalState("good-secret")),
   // Before the key checks' simpler stand-ins, which answer the same Hetzner path.
   ...fakeHetzner(),
@@ -202,15 +202,30 @@ describe("Servers step", () => {
   });
 
   it("is to do again when the domain changes under it", async () => {
+    expect((await servers()).current).toBe(true);
     await useDomain("budgetly.io");
     expect((await step())?.reasons).toEqual([
       "The server names don't match your domain any more: press Save on this step again.",
     ]);
+    // The page mustn't call the old choice saved while the step says to save again.
+    expect((await servers()).current).toBe(false);
     await save({ provider: "hetzner", location: "fsn1", production: "cx33", staging: null });
     expect((await step())?.status).toBe("done");
+    expect((await servers()).current).toBe(true);
+  });
+
+  it("reads the price list again when the key is replaced", async () => {
+    const reads = () => calls.filter((c) => c.url.pathname === "/v1/server_types").length;
+    await servers();
+    const before = reads();
+    await servers();
+    expect(reads()).toBe(before);
+    await api("PUT", "/api/keys/hetzner", { values: { HCLOUD_TOKEN: `${TOKEN}-2` } });
+    await servers();
+    expect(reads()).toBeGreaterThan(before);
   });
 
   it("never sends the provider key to the page", () => {
-    expect(seen.join("\n")).not.toContain(TOKEN);
+    expect(seen.join("\n")).not.toContain("good-hz-secret");
   });
 });

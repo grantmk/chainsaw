@@ -60,8 +60,13 @@ export function ServersStep({ onKeys }: { onKeys: () => void }) {
         <CardHeader>
           <CardTitle>Provider</CardTitle>
           <CardDescription>
-            One server runs staging, production and the release controller to start with. Prices
-            come live from your account, so they include any VAT you pay.
+            {`One server runs staging, production and the release controller to start with. Prices come live from your account${
+              s.provider === "hetzner"
+                ? ", with any VAT you pay and a public IPv4 address."
+                : s.provider === "digitalocean"
+                  ? ", in US dollars before any tax."
+                  : "."
+            }`}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -129,8 +134,13 @@ function Choice({ status, catalog }: { status: ServersStatus; catalog: ServerCat
   const queryClient = useQueryClient();
   const saved = status.saved?.provider === catalog.provider ? status.saved : null;
   const suggestion = status.suggested;
+  // A saved place that's no longer for sale falls back to the suggestion.
+  const savedPlaceOnSale = catalog.locations.some((l) => l.id === saved?.location);
   const [location, setLocation] = useState(
-    saved?.location ?? suggestion?.shared?.location ?? catalog.locations[0]?.id ?? "",
+    (savedPlaceOnSale ? saved?.location : undefined) ??
+      suggestion?.shared?.location ??
+      catalog.locations[0]?.id ??
+      "",
   );
   const [separate, setSeparate] = useState(saved?.staging !== undefined);
   const [production, setProduction] = useState<string | null>(saved?.production ?? null);
@@ -173,8 +183,10 @@ function Choice({ status, catalog }: { status: ServersStatus; catalog: ServerCat
       : save.error instanceof ApiError
         ? save.error.message
         : null;
+  // Not "Saved" while the step asks to save again (the domain changed since).
   const isSaved =
     saved !== null &&
+    status.current &&
     saved.location === location &&
     saved.production === chosenProduction?.id &&
     (saved.staging ?? null) === (chosenStaging?.id ?? null);

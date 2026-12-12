@@ -1,6 +1,7 @@
 // The Servers step's server side (docs/adr/0040): reads the chosen provider's catalogue with the
 // key saved on the Keys step, suggests a server, and saves the choice to chainsaw.config.ts.
 // The key stays in this process; choosing buys nothing (the Provision step does, after approval).
+import { createHash } from "node:crypto";
 import {
   fetchCatalog,
   PROVIDER_KEYS,
@@ -36,14 +37,21 @@ function hostnamesFor(config: AppConfig, separateStaging: boolean): AppConfig["s
   };
 }
 
+/** The `servers` hostnames are the ones the saved choice and the current domain give. */
+function hostnamesMatch(config: AppConfig): boolean {
+  const expected = hostnamesFor(config, config.hosting?.staging !== undefined);
+  return (
+    config.servers.production === expected.production && config.servers.staging === expected.staging
+  );
+}
+
 /** Why the step isn't done. No network: only what's in chainsaw.config.ts. */
 export async function serversReasons(root: string): Promise<string[]> {
   const config = await readConfig(root);
   if (!config.ok) return ["Save the Details step first."];
-  const { hosting, servers } = config.config;
+  const { hosting } = config.config;
   if (!hosting) return ["Choose where your server runs and how big it is."];
-  const expected = hostnamesFor(config.config, hosting.staging !== undefined);
-  if (servers.production !== expected.production || servers.staging !== expected.staging) {
+  if (!hostnamesMatch(config.config)) {
     return ["The server names don't match your domain any more: press Save on this step again."];
   }
   return [];
@@ -56,7 +64,8 @@ export interface ServersOptions {
 }
 
 export class ServersStep {
-  private readonly cache = new Map<Provider, { at: number; catalog: ServerCatalog }>();
+  /** By provider and a hash of the key, so a replaced key reads its own account's prices. */
+  private readonly cache = new Map<string, { at: number; catalog: ServerCatalog }>();
   private readonly root: string;
   private readonly keys: Pick<KeysStep, "passed" | "readKey">;
   private readonly options: ServersOptions;
@@ -77,8 +86,6 @@ export class ServersStep {
   }
 
   private async catalog(provider: Provider): Promise<ServerCatalog> {
-    const cached = this.cache.get(provider);
-    if (cached && Date.now() - cached.at < CATALOG_TTL_MS) return cached.catalog;
     const values = await this.keys
       .readKey(PROVIDER_KEYS[provider].keyId)
       .catch((error: unknown) => {
@@ -89,8 +96,11 @@ export class ServersStep {
     if (!token) {
       throw new ServersError(`Save a ${PROVIDER_NAMES[provider]} key on the Keys step first.`);
     }
+    const key = `${provider}:${createHash("sha256").update(token).digest("hex")}`;
+    const cached = this.cache.get(key);
+    if (cached && Date.now() - cached.at < CATALOG_TTL_MS) return cached.catalog;
     const catalog = await fetchCatalog(provider, token, this.options.fetch);
-    this.cache.set(provider, { at: Date.now(), catalog });
+    this.cache.set(key, { at: Date.now(), catalog });
     return catalog;
   }
 
@@ -143,6 +153,7 @@ export class ServersStep {
         : null,
       floors: { shared: SIZE_FLOORS.shared, staging: SIZE_FLOORS.staging },
       saved: hosting ?? null,
+      current: hosting !== undefined && hostnamesMatch(config.config),
       hostnames: serverHostnames(domains.site),
       needsDomain: config.placeholders.some((p) => p.field === "domains"),
     };

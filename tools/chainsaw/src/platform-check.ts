@@ -33,7 +33,7 @@ export const PLATFORM_STEPS = [
   { id: "search-terms", title: "chainsaw search-terms reads a Search Console export (no key)" },
   {
     id: "keychain",
-    title: "The OS keychain stores, reads and deletes an entry (Infisical identity)",
+    title: "The OS keychain stores, reads and deletes an entry (the age key)",
   },
   { id: "api", title: "API and worker start; /health answers" },
   { id: "web-e2e", title: "Web build: sign in with an emailed code (Playwright)" },

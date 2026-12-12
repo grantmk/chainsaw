@@ -25,7 +25,7 @@ const SUMMARIES: Record<StepId, string> = {
   look: "Brand colours, app icon and splash screen.",
   accounts:
     "Apple, Google, Microsoft and the other accounts you need. Some take weeks to verify, so start early.",
-  keys: "Your service keys, stored in Infisical for the agent to provision with.",
+  keys: "Your service keys, saved encrypted in this app's folder for the agent to provision with.",
   servers:
     "Where your app runs online: a provider, a place near your users and a size, priced live from your account.",
   run: "Start, stop and open every part of the app on this computer. chainsaw does the work in the background; each card says what it's doing.",

@@ -13,7 +13,7 @@ export interface Account {
   lead: string;
   why: string;
   needs: Destination[] | "all";
-  /** Passing any of these keys proves the account exists ("infisical": the Keys step's connection). */
+  /** Passing any of these keys proves the account exists. */
   keyIds: string[];
 }
 
@@ -118,20 +118,10 @@ export const ACCOUNTS: Account[] = [
     needs: "all",
     keyIds: ["posthog"],
   },
-  {
-    id: "infisical",
-    name: "Infisical",
-    url: "https://app.infisical.com/signup",
-    cost: "Free for one person",
-    lead: "Minutes",
-    why: "Keeps your keys safe. The Keys step saves them there.",
-    needs: "all",
-    keyIds: ["infisical"],
-  },
 ];
 
 export interface KeyField {
-  /** The name it's stored under in Infisical. */
+  /** The name it's stored under in the app's keys file. */
   name: string;
   label: string;
   /** Hidden as it's typed. */
@@ -154,12 +144,6 @@ export interface KeySpec {
   needs: Destination[] | "all";
   /** Keys in the same group stand in for each other: one passing is enough. */
   oneOf?: { group: string; label: string };
-  /**
-   * `app`: kept in the app's own Infisical project because it only works for this app (GitHub's
-   * token is limited to one repository). Otherwise it covers the owner's whole account and is kept
-   * once in the shared project every app on this computer reads (docs/adr/0041).
-   */
-  scope?: "app";
 }
 
 const AWS_POLICY = JSON.stringify(
@@ -227,7 +211,7 @@ export const KEYS: KeySpec[] = [
     fields: [{ name: "HCLOUD_TOKEN", label: "API token", secret: true }],
     link: "https://console.hetzner.cloud/projects",
     howTo: [
-      "Make a project named chainsaw (all your apps' servers go in it, labelled by app) and open it.",
+      "Make a project for this app, named after it, and open it. Each app has its own.",
       "Open Security → API tokens → Generate API token, choose Read & Write, and copy it.",
     ],
     needs: "all",
@@ -253,7 +237,6 @@ export const KEYS: KeySpec[] = [
       "Generate it and copy it.",
     ],
     needs: "all",
-    scope: "app",
   },
   {
     id: "apple",

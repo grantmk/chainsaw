@@ -15,7 +15,7 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0009](0009-windows-installers-on-s3.md) | Windows Store installers hosted on S3, not the VPS | Superseded by 0011 |
 | [0010](0010-desktop-direct-distribution.md) | Desktop: store builds plus signed direct downloads, Tauri updater, one feed per channel | Accepted (hosting superseded by 0011) |
 | [0011](0011-cloudflare-r2-instead-of-s3.md) | Cloudflare R2 instead of Amazon S3 for downloads and backups | Accepted |
-| [0012](0012-agent-driven-provisioning.md) | Agent-driven provisioning from high-privilege bootstrap keys | Accepted (guardrails; Infisical, 0039), Proposed (tooling) |
+| [0012](0012-agent-driven-provisioning.md) | Agent-driven provisioning from high-privilege bootstrap keys | Accepted (guardrails; where keys live, 0042), Proposed (tooling) |
 | [0013](0013-environments-and-automatic-promotion.md) | Development, staging and production with automatic promotion | Accepted (refined by 0017, 0019, 0022, 0023) |
 | [0014](0014-content-data-promotion.md) | Content data: authored in development, promoted as releases | Superseded by 0023 |
 | [0015](0015-release-console-in-admin.md) | Release console in the admin dashboard | Proposed |
@@ -42,9 +42,10 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0036](0036-search-console-keywords.md) | Google Search Console: the search terms that bring people to the site, as an article list | Accepted (connection, report), Proposed (drafting) |
 | [0037](0037-owner-runs-everything-from-the-assistant.md) | The owner runs everything from the Assistant: buttons, not commands | Accepted |
 | [0038](0038-search-console-in-the-assistant.md) | Search Console search terms in the Assistant, read with Google's newest fields (amends 0036) | Accepted |
-| [0039](0039-accounts-and-keys-in-the-assistant.md) | Accounts and Keys in the Assistant: Infisical through its API, signed in with a machine identity kept in the OS keychain (amends 0012) | Accepted (shared keys, 0041) |
+| [0039](0039-accounts-and-keys-in-the-assistant.md) | Accounts and Keys in the Assistant: Infisical through its API, signed in with a machine identity kept in the OS keychain (amends 0012) | Accepted (where keys are kept: superseded by 0042) |
 | [0040](0040-servers-step-live-catalogue.md) | The Servers step: a provider, a place and a size from the provider's live price list | Accepted |
-| [0041](0041-shared-keys-across-apps.md) | Account-wide keys are kept once and shared by every app on the computer (amends 0039) | Accepted |
+| [0041](0041-shared-keys-across-apps.md) | Account-wide keys are kept once and shared by every app on the computer (amends 0039) | Superseded by 0042 |
+| [0042](0042-keys-in-age-encrypted-file-per-app.md) | Each app's keys in its own age-encrypted file; one age key per computer is all apps share (supersedes 0041, and Infisical in 0039 and 0012) | Accepted |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-12
-- **Builds on:** [0008](0008-hosting.md) and [0017](0017-local-dev-and-builds-public-staging-prod.md) (one server to start, 4 vCPU / 8 GB), [0027](0027-assistant-local-setup-gui.md) (the Assistant's steps; hosting links belong on this step), [0039](0039-accounts-and-keys-in-the-assistant.md) (the server key in Infisical)
+- **Builds on:** [0008](0008-hosting.md) and [0017](0017-local-dev-and-builds-public-staging-prod.md) (one server to start, 4 vCPU / 8 GB), [0027](0027-assistant-local-setup-gui.md) (the Assistant's steps; hosting links belong on this step), [0039](0039-accounts-and-keys-in-the-assistant.md) (the server key, now in the app's keys file, [0042](0042-keys-in-age-encrypted-file-per-app.md))
 
 ## Context
 

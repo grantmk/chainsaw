@@ -1,6 +1,6 @@
-// Accounts and bootstrap keys, kept in Infisical (docs/adr/0039).
+// Accounts and bootstrap keys, kept in each app's age-encrypted keys file (docs/adr/0042).
 export * from "./catalog.ts";
-export * from "./infisical.ts";
+export * from "./age-key.ts";
 export * from "./service.ts";
 export * from "./store.ts";
 export * from "./verify.ts";

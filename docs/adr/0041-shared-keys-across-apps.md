@@ -1,6 +1,6 @@
 # 0041. Account-wide keys are kept once and shared by every app on the computer
 
-- **Status:** Accepted
+- **Status:** Superseded by [0042](0042-keys-in-age-encrypted-file-per-app.md)
 - **Date:** 2026-12-12
 - **Amends:** [0039](0039-accounts-and-keys-in-the-assistant.md) (where the Keys step saves each key; connecting a second app). Relaxes the "VPS projects per app" part of PROVISIONING.md's per-app isolation.
 

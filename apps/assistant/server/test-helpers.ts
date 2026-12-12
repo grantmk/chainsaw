@@ -178,7 +178,13 @@ export async function startHarness(
       github: options.github ?? new FakeGitHub(),
       ...(options.templateRepo === undefined ? {} : { templateRepo: options.templateRepo }),
       ...(options.searchConsole === undefined ? {} : { searchConsole: options.searchConsole }),
-      keys: options.keys ?? { store: memoryStore(), fetch: fakeFetch().fetch },
+      // The key's public facts go in the temp root, never the real ~/.chainsaw.
+      keys: {
+        store: memoryStore(),
+        fetch: fakeFetch().fetch,
+        home: join(root, ".chainsaw-home"),
+        ...options.keys,
+      },
     });
   // Skip ports we can't bind: in use, or reserved by Windows (5357, and Hyper-V/WSL's excluded
   // ranges, `netsh interface ipv4 show excludedportrange protocol=tcp`), which fail with EACCES.

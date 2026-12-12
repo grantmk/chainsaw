@@ -59,11 +59,11 @@ How the template gets built, in order. Each phase ends with something that runs.
 
 ## Phase 6: Release pipelines
 - [ ] Mobile builds in `chainsaw ship` ([ADR 0020](adr/0020-no-expo-paid-services.md)): `expo prebuild` + Gradle/Xcode, fastlane signing + TestFlight/Play upload, temporary keychain, build-number tracking
-- [ ] **xprem** OTA server ([0018](adr/0018-self-hosted-ota-updates.md)): Kamal accessory, R2 storage, code-signing key from Infisical, dashboard behind Cloudflare Access; `chainsaw ship` publishes, the release controller remaps channels; end-to-end test (staging build → publish → receive → roll back)
+- [ ] **xprem** OTA server ([0018](adr/0018-self-hosted-ota-updates.md)): Kamal accessory, R2 storage, code-signing key from the app's keys file, dashboard behind Cloudflare Access; `chainsaw ship` publishes, the release controller remaps channels; end-to-end test (staging build → publish → receive → roll back)
 - [ ] Desktop builds in `chainsaw ship` (Mac local or Mac build host over SSH): App Store `.pkg` + Developer ID notarized `.dmg`; Windows cross-compile (Store + direct `.exe`, signed with `jsign`); upload to R2 `candidates/`
 - [ ] Release controller service on the public server (`tools/chainsaw`, `ops` database, private registry): candidates, staging deploy + smoke, immediate production release, monitoring, approvals, rollbacks
 - [ ] VPS provisioning + hardening script (deploy user, SSH keys only, ufw, unattended upgrades, Docker)
-- [ ] Kamal config ([ADR 0022](adr/0022-kamal-deploys.md)): staging + production destinations, kamal-proxy with Cloudflare origin certs, accessories (Postgres, registry, release controller, xprem) named per environment, pre-deploy migration hook, Infisical secrets; Cloudflare Access on staging web
+- [ ] Kamal config ([ADR 0022](adr/0022-kamal-deploys.md)): staging + production destinations, kamal-proxy with Cloudflare origin certs, accessories (Postgres, registry, release controller, xprem) named per environment, pre-deploy migration hook, secrets from the app's keys file; Cloudflare Access on staging web
 - [ ] Local development: Compose services, optional Cloudflare Tunnel, Mailpit; dev client pointed at the local API
 - [ ] nginx images for the web app and admin, deployed by Kamal
 - [ ] R2 buckets (`downloads` public on `downloads.<domain>` with bucket locks on version folders; `media` public on `media.<domain>`; `backups` private with 30-day lifecycle) + scoped API tokens
@@ -86,8 +86,8 @@ How the template gets built, in order. Each phase ends with something that runs.
 
 ## Phase 7: Agent-driven provisioning ([PROVISIONING.md](PROVISIONING.md), [ADR 0012](adr/0012-agent-driven-provisioning.md))
 _Build alongside phases 2–6: each phase's infrastructure becomes a provisioning step as soon as it exists._
-- [x] Choose the secrets manager; define the bootstrap key list and the names they're stored under (Infisical, `prod` `/bootstrap`, [ADR 0039](adr/0039-accounts-and-keys-in-the-assistant.md))
-- [ ] Keys and Servers against real accounts: manual checks 14 and 15 in PLATFORMS.md (needs the owner's Infisical and service accounts)
+- [x] Choose the secrets manager; define the bootstrap key list and the names they're stored under ([ADR 0039](adr/0039-accounts-and-keys-in-the-assistant.md); kept in each app's age-encrypted file, [ADR 0042](adr/0042-keys-in-age-encrypted-file-per-app.md))
+- [ ] Keys and Servers against real accounts: manual checks 14 and 15 in PLATFORMS.md (needs the owner's service accounts)
 - [ ] `tools/chainsaw` CLI skeleton: step model (needs / produces / kind / gate), plan vs apply, resume, audit log
 - [ ] Pulumi project (state in R2) for Cloudflare, VPS, AWS SES/SNS/IAM, GitHub
 - [ ] Ensure-steps: PostHog projects, iOS certificates/profiles + Android upload keystore, App Store Connect (bundle IDs, certs, profiles, metadata, TestFlight), Play (listing, tracks, data safety), Partner Center (submission updates)
@@ -106,9 +106,9 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [x] `chainsaw platform-check` + [PLATFORMS.md](PLATFORMS.md): the whole local setup in one ordered sequence (install, checks, bootstrap, API, web sign-in e2e, Metro, Assistant e2e, cleanup) in a throwaway worktree, recording each platform's result
 - [ ] Run `pnpm chainsaw platform-check` and the manual checks on macOS and on Windows. Windows x64: automated check passes (2026-12-08), manual checks still to do. macOS: not run yet
 - [x] Run on this computer ([ADR 0037](adr/0037-owner-runs-everything-from-the-assistant.md)): a button for everything the owner runs (database and test mailbox with first-time setup and reset, app + server + admin, marketing site, desktop app and its installer, checks, chainsaw updates), progress in words, errors explained, output on request; done when the app's server answers
-- [x] Accounts and Keys steps ([ADR 0039](adr/0039-accounts-and-keys-in-the-assistant.md)): accounts by destination with sign-up links, costs and lead times (D-U-N-S first); Infisical connected as a machine identity kept in the OS keychain, one project per app; each bootstrap key saved there from the page and checked with one read-only call; `chainsaw keys check`
+- [x] Accounts and Keys steps ([ADR 0039](adr/0039-accounts-and-keys-in-the-assistant.md)): accounts by destination with sign-up links, costs and lead times (D-U-N-S first); each bootstrap key saved from the page and checked with one read-only call; `chainsaw keys check`
 - [x] Servers step ([ADR 0040](adr/0040-servers-step-live-catalogue.md)): Hetzner or DigitalOcean, a place near the users and a size from the provider's live price list (read with the saved key), one shared server or a separate staging server; saved as hosting and servers in chainsaw.config.ts; nothing bought until Provision
-- [x] Shared keys ([ADR 0041](adr/0041-shared-keys-across-apps.md)): account-wide keys (all but GitHub's) kept once in a shared Infisical project; a second app connects with **Connect this app** and finds them working
+- [x] Keys in each app's own age-encrypted file ([ADR 0042](adr/0042-keys-in-age-encrypted-file-per-app.md), replacing Infisical and the shared keys of 0041): one age key per computer in the keychain, a recovery key the owner confirms saving before any key is saved, **Restore** on another computer
 - [ ] Steps 4, 9–10: Look, Provision, Ship, each with its check and its buttons on the same runner
 - [ ] Fill in the template owner's affiliate links (`apps/assistant/assistant.config.ts`) and the disclosure wording
 - [ ] `create-chainsaw` npm package (`npm create chainsaw@latest my-app`: `git clone` the template with its history, rename `origin` to `upstream`, install, open the Assistant; not giget, whose history-less copy can't merge template updates, [ADR 0030](adr/0030-each-app-its-own-github-repo.md)); publishing needs the owner's go-ahead and npm account
@@ -153,5 +153,5 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 | --- | --- | --- |
 | 1 | Is the Tauri desktop experience good enough, or does an app need truly native desktop? ([ADR 0002](adr/0002-app-client-expo-plus-tauri.md)) | Tauri; decide per app |
 | 2 | Windows signing route: Azure Artifact Signing (needs an organization, or an individual in USA/Canada) or an OV certificate | Artifact Signing if eligible |
-| 3 | Secrets manager for bootstrap keys ([ADR 0012](adr/0012-agent-driven-provisioning.md)) | Infisical Cloud (open source, MIT); SOPS + age if you want no service at all |
+| 3 | Secrets manager for bootstrap keys ([ADR 0012](adr/0012-agent-driven-provisioning.md)) | Each app's own age-encrypted file ([0042](adr/0042-keys-in-age-encrypted-file-per-app.md)) |
 | 4 | Pulumi (TypeScript) vs OpenTofu for infrastructure | Pulumi, to keep one language |

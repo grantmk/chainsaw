@@ -16,11 +16,9 @@ test("Servers: pick a place and size from Hetzner's live price list and save it"
       expect(r.status(), path).toBe(200);
       return r;
     });
-  await put("/api/keys/infisical", {
-    region: "us",
-    clientId: "e2e-client",
-    clientSecret: "good-e2e-secret",
-  });
+  // This computer's key: made here, or already made by the Keys test (the specs share a server).
+  await page.request.post("/api/keys/lock", { headers: { origin } });
+  await put("/api/keys/lock/recovery-saved", {});
   await put("/api/keys/hetzner", { values: { HCLOUD_TOKEN: HETZNER_TOKEN } });
   const config = (await (await page.request.get("/api/config")).json()) as {
     config: Record<string, unknown> & { domains: Record<string, string> };

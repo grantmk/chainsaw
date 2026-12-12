@@ -277,7 +277,7 @@ export interface SearchConsoleStatus {
   report: SearchTermsReport | null;
 }
 
-// Accounts and Keys (docs/adr/0039). Key values go to the server only: nothing here carries one.
+// Accounts and Keys (docs/adr/0039, 0042). Key values go to the server only: nothing here carries one.
 export interface AccountRow {
   id: string;
   name: string;
@@ -287,7 +287,7 @@ export interface AccountRow {
   why: string;
   /** The owner ticked "I have this account". */
   have: boolean;
-  /** A key for it passed its check (or Infisical is connected). */
+  /** A key for it passed its check. */
   proven: boolean;
 }
 export interface AccountsStatus {
@@ -301,7 +301,7 @@ export interface KeyFieldView {
   secret: boolean;
   multiline: boolean;
   file: string | null;
-  /** Saved in Infisical (the value never leaves the server). */
+  /** Saved in the app's keys file (the value never leaves the server). */
   stored: boolean;
 }
 export interface KeyRow {
@@ -315,33 +315,27 @@ export interface KeyRow {
   fields: KeyFieldView[];
   result: { ok: boolean; detail: string; checkedAt: string } | null;
 }
+/** This computer's age key, which locks every app's keys file (docs/adr/0042). No secret here. */
+export interface LockStatus {
+  /** The key's public half, or null before this computer has one. */
+  recipient: string | null;
+  /** The owner said the recovery key is saved somewhere safe. Keys can be saved only after. */
+  recoveryConfirmed: boolean;
+  /** Where the key is kept on this computer. */
+  storedIn: "keychain" | "file" | "memory";
+}
 export interface KeysStatus {
-  connection: {
-    domain: string;
-    projectId: string;
-    storedIn: "keychain" | "file" | "memory";
-  } | null;
+  lock: LockStatus;
   keys: KeyRow[];
   /** Needed keys (or groups) that haven't passed yet. */
   missing: string[];
-  /** Why Infisical couldn't be read just now, in plain words. */
+  /** Why the keys file couldn't be opened just now, in plain words. */
   problem: string | null;
-  /** An Infisical sign-in already on this computer (from any app), so this one connects in a click. */
-  savedSignIn: { domain: string } | null;
 }
-export const INFISICAL_REGION_URLS = {
-  us: "https://app.infisical.com",
-  eu: "https://eu.infisical.com",
-} as const;
-export const saveIdentitySchema = z.union([
-  /** Use the sign-in already on this computer (docs/adr/0041). */
-  z.object({ reuse: z.literal(true) }),
-  z.object({
-    region: z.enum(["us", "eu"]),
-    clientId: z.string().trim().min(1).max(200),
-    clientSecret: z.string().trim().min(1).max(500),
-  }),
-]);
+export const restoreLockSchema = z.object({ recoveryKey: z.string().trim().min(1).max(200) });
+/** The new key, shown once as the recovery key for the owner to keep. */
+export type CreateLockResponse =
+  { ok: true; recoveryKey: string; keys: KeysStatus } | { ok: false; error: string };
 export const saveKeySchema = z.object({
   values: z.record(z.string().max(100), z.string().max(20_000)),
 });

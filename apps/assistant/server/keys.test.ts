@@ -1,21 +1,18 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  fakeFetch,
-  fakeInfisical,
-  fakeInfisicalState,
-  fakeKeyServices,
-  KEYS_CHECK,
-  memoryStore,
-  on,
-} from "@chainsaw/cli/keys";
-import type { AccountsStatus, KeyActionResponse, KeysStatus, StepStatus } from "../shared/api.ts";
+import { fakeFetch, fakeKeyServices, KEYS_CHECK, KEYS_FILE, memoryStore } from "@chainsaw/cli/keys";
+import type {
+  AccountsStatus,
+  CreateLockResponse,
+  KeyActionResponse,
+  KeysStatus,
+  StepStatus,
+} from "../shared/api.ts";
 import { startHarness, type Harness } from "./test-helpers.ts";
 
-const state = fakeInfisicalState("good-secret");
 const store = memoryStore();
-const { fetch, calls } = fakeFetch(...fakeInfisical(state), ...fakeKeyServices());
+const { fetch, calls } = fakeFetch(...fakeKeyServices());
 /** Every response body this file sees, to prove no key value ever comes back. */
 const seen: string[] = [];
 
@@ -65,52 +62,60 @@ describe("Accounts step", () => {
 });
 
 describe("Keys step", () => {
-  it("is to do until Infisical is connected", async () => {
-    expect((await step("keys"))?.reasons).toEqual(["Connect Infisical, where the keys are kept."]);
+  let recoveryKey = "";
+
+  it("is to do until this computer has a key", async () => {
+    expect((await step("keys"))?.reasons).toEqual([
+      "Make this computer's key: it locks the app's keys.",
+    ]);
     const status = await keys();
-    expect(status.connection).toBeNull();
-    expect(status.savedSignIn).toBeNull();
+    expect(status.lock).toEqual({ recipient: null, recoveryConfirmed: false, storedIn: "memory" });
     expect(status.keys.map((k) => k.id)).toContain("cloudflare");
   });
 
-  it("refuses to save a key before Infisical is connected", async () => {
+  it("refuses to save a key before there's a key to lock it with", async () => {
     const r = await api("PUT", "/api/keys/posthog", {
       values: { POSTHOG_PERSONAL_API_KEY: "good-early" },
     });
     expect(r.status).toBe(422);
-    expect((r.json as { error: string }).error).toMatch(/Connect Infisical first/);
   });
 
-  it("explains a wrong client secret and keeps nothing", async () => {
-    const r = await api("PUT", "/api/keys/infisical", {
-      region: "us",
-      clientId: "id",
-      clientSecret: "wrong-secret-value",
-    });
-    expect(r.status).toBe(422);
-    expect((r.json as { error: string }).error).toMatch(/didn't accept the client ID and secret/);
-    expect(await store.get()).toBeNull();
-  });
-
-  it("connects: project made, identity kept, .infisical.yaml written; the Infisical account counts as proven", async () => {
-    const r = await api("PUT", "/api/keys/infisical", {
-      region: "us",
-      clientId: "id",
-      clientSecret: "good-secret",
-    });
+  it("makes the key once, shows its recovery copy once, and keeps it in the keychain", async () => {
+    const r = await h.api("POST", "/api/keys/lock");
     expect(r.status).toBe(200);
-    const status = (r.json as Extract<KeyActionResponse, { ok: true }>).keys;
-    expect(status.connection).toMatchObject({
-      domain: "https://app.infisical.com",
-      storedIn: "memory",
-    });
-    expect(await readFile(join(h.root, ".infisical.yaml"), "utf8")).toContain("project-id: proj-1");
-    const { accounts } = (await api("GET", "/api/accounts")).json as AccountsStatus;
-    expect(accounts.find((a) => a.id === "infisical")?.proven).toBe(true);
-    expect((await step("keys"))?.reasons).toContain("Cloudflare: no working key yet.");
+    const body = r.json as Extract<CreateLockResponse, { ok: true }>;
+    recoveryKey = body.recoveryKey;
+    expect(recoveryKey).toMatch(/^AGE-SECRET-KEY-1/);
+    expect(await store.get()).toBe(recoveryKey);
+    expect(body.keys.lock.recipient).toMatch(/^age1/);
+    expect((await keys()).lock.recipient).toBe(body.keys.lock.recipient);
+    expect(JSON.stringify(await keys())).not.toContain(recoveryKey);
+    const again = await api("POST", "/api/keys/lock");
+    expect(again.status).toBe(422);
   });
 
-  it("saves a working key: stored, passed, and its account proven", async () => {
+  it("shows the recovery key again only until it's saved", async () => {
+    const r = await h.api("POST", "/api/keys/lock/reveal");
+    expect((r.json as Extract<CreateLockResponse, { ok: true }>).recoveryKey).toBe(recoveryKey);
+  });
+
+  it("asks for the recovery key to be saved before any key is", async () => {
+    expect((await step("keys"))?.reasons).toEqual(["Save your recovery key somewhere safe."]);
+    const early = await api("PUT", "/api/keys/posthog", {
+      values: { POSTHOG_PERSONAL_API_KEY: "good-early" },
+    });
+    expect(early.status).toBe(422);
+    expect((early.json as { error: string }).error).toMatch(/Save your recovery key first/);
+    const r = await api("PUT", "/api/keys/lock/recovery-saved");
+    expect(r.status).toBe(200);
+    expect((r.json as Extract<KeyActionResponse, { ok: true }>).keys.lock.recoveryConfirmed).toBe(
+      true,
+    );
+    expect((await step("keys"))?.reasons).toContain("Cloudflare: no working key yet.");
+    expect((await api("POST", "/api/keys/lock/reveal")).status).toBe(422);
+  });
+
+  it("saves a working key: encrypted in the app's file, passed, and its account proven", async () => {
     const r = await api("PUT", "/api/keys/cloudflare", {
       values: { CLOUDFLARE_ACCOUNT_ID: "acc-123", CLOUDFLARE_API_TOKEN: "good-cloudflare-SECRET" },
     });
@@ -120,7 +125,7 @@ describe("Keys step", () => {
     const cloudflare = body.keys.keys.find((k) => k.id === "cloudflare");
     expect(cloudflare?.fields.every((f) => f.stored)).toBe(true);
     expect(cloudflare?.result?.ok).toBe(true);
-    expect(state.secrets.get("proj-2")?.get("CLOUDFLARE_API_TOKEN")).toBe("good-cloudflare-SECRET");
+    expect(await readFile(join(h.root, KEYS_FILE), "utf8")).not.toContain("SECRET");
     const { accounts } = (await api("GET", "/api/accounts")).json as AccountsStatus;
     expect(accounts.find((a) => a.id === "cloudflare")?.proven).toBe(true);
     expect((await step("keys"))?.reasons).not.toContain("Cloudflare: no working key yet.");
@@ -146,92 +151,43 @@ describe("Keys step", () => {
   });
 
   it("Check all keys re-checks what's saved", async () => {
-    state.secrets.get("proj-2")?.set("POSTHOG_PERSONAL_API_KEY", "good-now");
     const r = await api("POST", "/api/keys/check");
     const body = r.json as Extract<KeyActionResponse, { ok: true }>;
-    expect(body.keys.keys.find((k) => k.id === "posthog")?.result?.ok).toBe(true);
+    expect(body.keys.keys.find((k) => k.id === "cloudflare")?.result?.ok).toBe(true);
   });
 
-  it("shows Infisical being unreachable as a problem, not an error page", async () => {
-    const offline = await startHarness({
-      keys: { fetch: () => Promise.reject(new TypeError("fetch failed")), store },
-    });
+  it("another computer restores the recovery key and opens the same file", async () => {
+    const elsewhere = memoryStore();
+    const other = await startHarness({ keys: { fetch, store: elsewhere } });
     try {
-      const { writeFile } = await import("node:fs/promises");
-      await writeFile(
-        join(offline.root, ".infisical.yaml"),
-        "version: 1\nsecrets-management:\n  project-id: p\n",
+      const { cp } = await import("node:fs/promises");
+      await cp(join(h.root, KEYS_FILE), join(other.root, KEYS_FILE));
+      // A fresh computer's own key can't open it, and says how to fix that.
+      expect((await other.api("POST", "/api/keys/lock")).status).toBe(200);
+      expect(((await other.api("GET", "/api/keys")).json as KeysStatus).problem).toMatch(
+        /restore the recovery key/,
       );
-      const r = await offline.api("GET", "/api/keys");
-      expect(r.status).toBe(200);
-      expect((r.json as KeysStatus).problem).toMatch(/Couldn't reach Infisical/);
-    } finally {
-      await offline.stop();
-    }
-  });
-
-  it("a second app on this computer connects with the saved sign-in and finds the shared keys working", async () => {
-    const second = await startHarness({ keys: { fetch, store } });
-    try {
-      const before = (await second.api("GET", "/api/keys")).json as KeysStatus;
-      expect(before.connection).toBeNull();
-      expect(before.savedSignIn).toEqual({ domain: "https://app.infisical.com" });
-      const r = await second.api("PUT", "/api/keys/infisical", { reuse: true });
-      expect(r.status).toBe(200);
-      seen.push(JSON.stringify(r.json));
-      const status = (r.json as Extract<KeyActionResponse, { ok: true }>).keys;
-      expect(status.connection).not.toBeNull();
-      // Checked on connecting: the shared Cloudflare key works here too; GitHub is per app.
-      expect(status.keys.find((k) => k.id === "cloudflare")?.result?.ok).toBe(true);
-      expect(status.keys.find((k) => k.id === "github")?.result).toBeNull();
-    } finally {
-      await second.stop();
-    }
-  });
-
-  it("a connect that worked still says so when checking the keys afterwards fails", async () => {
-    const flaky = fakeFetch(
-      on("GET app.infisical.com/api/v4/secrets", { status: 500, json: { message: "boom" } }),
-      ...fakeInfisical(fakeInfisicalState("good-secret")),
-    );
-    const other = await startHarness({ keys: { fetch: flaky.fetch, store: memoryStore() } });
-    try {
-      const r = await other.api("PUT", "/api/keys/infisical", {
-        region: "us",
-        clientId: "id",
-        clientSecret: "good-secret",
-      });
+      const bad = await other.api("PUT", "/api/keys/lock", { recoveryKey: "age1public" });
+      expect(bad.status).toBe(422);
+      const r = await other.api("PUT", "/api/keys/lock", { recoveryKey: ` ${recoveryKey} ` });
       expect(r.status).toBe(200);
       const status = (r.json as Extract<KeyActionResponse, { ok: true }>).keys;
-      expect(status.connection).not.toBeNull();
-      expect(status.problem).toMatch(/Infisical/);
+      expect(status.problem).toBeNull();
+      expect(status.lock.recoveryConfirmed).toBe(true);
+      expect(status.keys.find((k) => k.id === "cloudflare")?.fields[0]?.stored).toBe(true);
     } finally {
       await other.stop();
     }
   });
 
-  it("Forget removes the identity from this computer only", async () => {
-    expect((await api("DELETE", "/api/keys/infisical")).status).toBe(204);
-    expect(await store.get()).toBeNull();
-    expect((await keys()).connection).toBeNull();
-    expect(state.secrets.get("proj-2")?.size).toBeGreaterThan(0);
-  });
-
   it("never sends a key value back, nor writes one to the check file", async () => {
     const everything = seen.join("\n");
-    for (const secret of [
-      "good-cloudflare-SECRET",
-      "revoked-posthog-SECRET",
-      "good-secret",
-      "wrong-secret-value",
-    ]) {
+    for (const secret of ["good-cloudflare-SECRET", "revoked-posthog-SECRET", recoveryKey]) {
       expect(everything).not.toContain(secret);
     }
     const file = await readFile(join(h.root, KEYS_CHECK), "utf8");
     expect(file).not.toContain("SECRET");
-    // Only Infisical and the services saw the values.
-    expect(calls.every((c) => /infisical\.com|cloudflare\.com|posthog\.com/.test(c.url.host))).toBe(
-      true,
-    );
+    // Only the services saw the values.
+    expect(calls.every((c) => /cloudflare\.com|posthog\.com/.test(c.url.host))).toBe(true);
   });
 });

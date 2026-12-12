@@ -1,10 +1,11 @@
-// The Keys step (docs/adr/0039): connect Infisical once, then paste each service's key. It goes
-// straight to Infisical and is checked with one read-only call; this page never sees it again.
+// The Keys step (docs/adr/0039, 0042): make this computer's key once, then paste each service's key.
+// It's saved encrypted in the app's own keys file and checked with one read-only call; this page
+// never sees it again.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { useState } from "react";
 import {
-  INFISICAL_REGION_URLS,
+  type CreateLockResponse,
   type KeyActionResponse,
   type KeyRow,
   type KeysStatus,
@@ -18,10 +19,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, ApiError } from "@/lib/api";
 
-type Region = keyof typeof INFISICAL_REGION_URLS;
-
-const errorOf = (m: { error: unknown; data?: KeyActionResponse | undefined }) =>
-  m.data && !m.data.ok ? m.data.error : m.error instanceof ApiError ? m.error.message : null;
+const errorOf = (m: {
+  error: unknown;
+  data?: { ok: true } | { ok: false; error: string } | undefined;
+}) => (m.data && !m.data.ok ? m.data.error : m.error instanceof ApiError ? m.error.message : null);
 
 export function KeysStep() {
   const queryClient = useQueryClient();
@@ -53,8 +54,8 @@ export function KeysStep() {
 
   return (
     <div className="space-y-4">
-      <InfisicalCard status={s} onChange={after} />
-      {s.connection && (
+      <LockCard status={s} onChange={after} />
+      {s.lock.recipient !== null && s.lock.recoveryConfirmed && !s.problem && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">
@@ -83,7 +84,7 @@ export function KeysStep() {
   );
 }
 
-function InfisicalCard({
+function LockCard({
   status,
   onChange,
 }: {
@@ -91,175 +92,160 @@ function InfisicalCard({
   onChange: (data: KeyActionResponse) => Promise<void>;
 }) {
   const queryClient = useQueryClient();
-  const [region, setRegion] = useState<Region>("us");
-  const [clientId, setClientId] = useState("");
-  const [clientSecret, setClientSecret] = useState("");
-  const connect = useMutation({
-    mutationFn: () =>
-      api<KeyActionResponse>("PUT", "/api/keys/infisical", { region, clientId, clientSecret }),
+  const [recovery, setRecovery] = useState<string | null>(null);
+  const [restoreWith, setRestoreWith] = useState("");
+  const shown = async (data: CreateLockResponse) => {
+    if (data.ok) {
+      setRecovery(data.recoveryKey);
+      queryClient.setQueryData(["keys"], data.keys);
+    }
+    await queryClient.invalidateQueries({ queryKey: ["steps"] });
+  };
+  const create = useMutation({
+    mutationFn: () => api<CreateLockResponse>("POST", "/api/keys/lock"),
+    onSuccess: shown,
+  });
+  const reveal = useMutation({
+    mutationFn: () => api<CreateLockResponse>("POST", "/api/keys/lock/reveal"),
+    onSuccess: shown,
+  });
+  const confirm = useMutation({
+    mutationFn: () => api<KeyActionResponse>("PUT", "/api/keys/lock/recovery-saved"),
     onSuccess: async (data) => {
-      if (data.ok) setClientSecret("");
+      if (data.ok) setRecovery(null);
       await onChange(data);
     },
   });
-  const reuse = useMutation({
-    mutationFn: () => api<KeyActionResponse>("PUT", "/api/keys/infisical", { reuse: true }),
-    onSuccess: onChange,
+  const restore = useMutation({
+    mutationFn: () => api<KeyActionResponse>("PUT", "/api/keys/lock", { recoveryKey: restoreWith }),
+    onSuccess: async (data) => {
+      if (data.ok) setRestoreWith("");
+      await onChange(data);
+    },
   });
-  const forget = useMutation({
-    mutationFn: () => api("DELETE", "/api/keys/infisical"),
-    onSuccess: () => queryClient.invalidateQueries(),
-  });
-  const { connection } = status;
-  const home = connection?.domain ?? INFISICAL_REGION_URLS[region];
+  const { lock } = status;
+  const ready = lock.recipient !== null && lock.recoveryConfirmed;
+
+  const restoreForm = (
+    <section className="space-y-2" data-testid="lock-restore">
+      <h3 className="text-sm font-medium">Already have a recovery key?</h3>
+      <p className="text-sm text-muted-foreground">
+        On a new computer, or after a reinstall: paste the recovery key you saved, and this computer
+        can open your apps' keys again. Copy the app's folder here first.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Input
+          aria-label="Recovery key"
+          type="password"
+          autoComplete="off"
+          className="max-w-md"
+          placeholder="AGE-SECRET-KEY-1…"
+          value={restoreWith}
+          onChange={(e) => {
+            setRestoreWith(e.target.value);
+          }}
+        />
+        <Button
+          variant="outline"
+          onClick={() => {
+            restore.mutate();
+          }}
+          disabled={restore.isPending || !restoreWith.trim()}
+        >
+          {restore.isPending && <Loader2 className="size-4 animate-spin" />}
+          Restore
+        </Button>
+      </div>
+      {errorOf(restore) && <p className="text-sm text-destructive">{errorOf(restore)}</p>}
+    </section>
+  );
 
   return (
-    <Card data-testid="infisical">
+    <Card data-testid="lock">
       <CardHeader>
         <div className="flex items-center gap-3">
-          <CardTitle>Infisical</CardTitle>
-          {connection && <Badge className="bg-success text-white">Connected</Badge>}
+          <CardTitle>This computer's key</CardTitle>
+          {ready && <Badge className="bg-success text-white">Ready</Badge>}
         </div>
         <CardDescription>
-          {connection
-            ? `Keys are saved in Infisical at ${connection.domain}: the GitHub key in this app's own project, the rest once in "chainsaw shared keys", which every app on this computer uses. ${
-                connection.storedIn === "file"
-                  ? "This computer has no keychain, so the sign-in is kept in a file only you can read."
-                  : "The sign-in is kept in this computer's keychain, for all your apps."
+          {ready
+            ? `This app's keys are saved in one encrypted file in its own folder, which only this computer's key opens. ${
+                lock.storedIn === "file"
+                  ? "This computer has no keychain, so the key is kept in a file only you can read."
+                  : "The key is kept in this computer's keychain, and opens every app you make here; each app's keys stay in that app's own file."
               }`
-            : "Infisical keeps your keys safe, so the agent can use them without ever showing them. chainsaw signs in to it with an identity you make once."}
+            : "Your keys are saved encrypted, in a file in this app's folder. One key on this computer opens them, and nobody else, no company included, can read them."}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-5">
+      <CardContent className={ready && !status.problem ? "hidden" : "space-y-5"}>
         {status.problem && (
           <Alert variant="destructive">
-            <AlertTitle>Can't read Infisical right now</AlertTitle>
+            <AlertTitle>Can't open this app's keys</AlertTitle>
             <AlertDescription>{status.problem}</AlertDescription>
           </Alert>
         )}
-        {connection ? (
-          <div className="flex flex-wrap gap-2">
-            <LinkButton href={home}>Open Infisical</LinkButton>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                forget.mutate();
-              }}
-            >
-              Forget on this computer
-            </Button>
-            <p className="basis-full text-xs text-muted-foreground">
-              Forgetting signs out every app on this computer. The keys stay in Infisical.
-            </p>
-          </div>
-        ) : (
+        {lock.recipient === null && (
           <>
-            {status.savedSignIn && (
-              <section className="space-y-2 rounded-md border p-4" data-testid="infisical-reuse">
-                <h3 className="text-sm font-medium">This computer is already signed in</h3>
-                <p className="text-sm text-muted-foreground">
-                  {`Another app on this computer connected to Infisical at ${status.savedSignIn.domain}. Connect this one with the same sign-in: the keys you saved there come with it, and only this app's GitHub key is asked for again.`}
-                </p>
-                <Button
-                  onClick={() => {
-                    reuse.mutate();
-                  }}
-                  disabled={reuse.isPending}
-                >
-                  {reuse.isPending && <Loader2 className="size-4 animate-spin" />}
-                  Connect this app
-                </Button>
-                {errorOf(reuse) && <p className="text-sm text-destructive">{errorOf(reuse)}</p>}
-                <p className="pt-2 text-sm text-muted-foreground">
-                  Or use a different Infisical identity:
-                </p>
-              </section>
-            )}
             <section className="space-y-2">
-              <h3 className="text-sm font-medium">1. Sign up, or sign in</h3>
-              <p className="text-sm text-muted-foreground">
-                Choose where Infisical keeps your data. Pick EU if your company is in Europe.
-              </p>
-              <div className="flex flex-wrap items-center gap-2" role="radiogroup">
-                {(["us", "eu"] as const).map((r) => (
-                  <Button
-                    key={r}
-                    role="radio"
-                    aria-checked={region === r}
-                    variant={region === r ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => {
-                      setRegion(r);
-                    }}
-                  >
-                    {r === "us" ? "United States" : "Europe"}
-                  </Button>
-                ))}
-                <LinkButton href={INFISICAL_REGION_URLS[region]}>Open Infisical</LinkButton>
-              </div>
-            </section>
-            <section className="space-y-2">
-              <h3 className="text-sm font-medium">2. Make an identity for chainsaw</h3>
-              <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-                <li>
-                  Open Organization → Access Control → Identities, press Create Identity, name it
-                  chainsaw, and give it the Admin role.
-                </li>
-                <li>
-                  Open it, find Universal Auth, and press Add Client Secret. Copy the Client ID and
-                  the Client Secret: the secret is shown only once.
-                </li>
-              </ol>
-            </section>
-            <section className="space-y-3">
-              <h3 className="text-sm font-medium">3. Paste them here</h3>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <Label htmlFor="infisical-client-id">Client ID</Label>
-                  <Input
-                    id="infisical-client-id"
-                    autoComplete="off"
-                    value={clientId}
-                    onChange={(e) => {
-                      setClientId(e.target.value);
-                    }}
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="infisical-client-secret">Client Secret</Label>
-                  <Input
-                    id="infisical-client-secret"
-                    type="password"
-                    autoComplete="off"
-                    value={clientSecret}
-                    onChange={(e) => {
-                      setClientSecret(e.target.value);
-                    }}
-                  />
-                </div>
-              </div>
               <Button
                 onClick={() => {
-                  connect.mutate();
+                  create.mutate();
                 }}
-                disabled={connect.isPending || !clientId.trim() || !clientSecret.trim()}
+                disabled={create.isPending}
               >
-                {connect.isPending && <Loader2 className="size-4 animate-spin" />}
-                Connect
+                {create.isPending && <Loader2 className="size-4 animate-spin" />}
+                Make this computer's key
               </Button>
-              {errorOf(connect) && (
-                <p className="text-sm text-destructive" data-testid="infisical-error">
-                  {errorOf(connect)}
-                </p>
-              )}
+              {errorOf(create) && <p className="text-sm text-destructive">{errorOf(create)}</p>}
             </section>
+            {restoreForm}
           </>
         )}
+        {lock.recipient !== null && !lock.recoveryConfirmed && (
+          <section className="space-y-3" data-testid="lock-recovery">
+            <h3 className="text-sm font-medium">Save your recovery key</h3>
+            <p className="text-sm text-muted-foreground">
+              It's the only way to open your keys if this computer is lost, and to open them on
+              another computer. Put it in your password manager, or print it. Anyone who has it can
+              read your keys, so don't paste it anywhere else.
+            </p>
+            {recovery ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <code
+                  className="rounded-md border bg-muted px-3 py-2 font-mono text-xs break-all"
+                  data-testid="recovery-key"
+                >
+                  {recovery}
+                </code>
+                <CopyButton text={recovery} label="Copy" />
+              </div>
+            ) : (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  reveal.mutate();
+                }}
+                disabled={reveal.isPending}
+              >
+                Show the recovery key
+              </Button>
+            )}
+            <Button
+              onClick={() => {
+                confirm.mutate();
+              }}
+              disabled={confirm.isPending || !recovery}
+            >
+              I've saved it somewhere safe
+            </Button>
+            {errorOf(confirm) && <p className="text-sm text-destructive">{errorOf(confirm)}</p>}
+          </section>
+        )}
+        {(status.problem ?? null) !== null && lock.recipient !== null && restoreForm}
       </CardContent>
     </Card>
   );
 }
-
 function KeyCard({
   spec,
   onSaved,

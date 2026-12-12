@@ -14,7 +14,7 @@ import {
   type ServerCatalog,
   type Zone,
 } from "@chainsaw/cli/servers/catalog";
-import { InfisicalError, type FetchLike } from "@chainsaw/cli/keys";
+import { KeysError, type FetchLike } from "@chainsaw/cli/keys";
 import type { AppConfig } from "@chainsaw/config/app";
 import { assistantConfig } from "../assistant.config.ts";
 import type { SaveServers, ServersActionResponse, ServersStatus } from "../shared/api.ts";
@@ -89,7 +89,7 @@ export class ServersStep {
     const values = await this.keys
       .readKey(PROVIDER_KEYS[provider].keyId)
       .catch((error: unknown) => {
-        if (error instanceof InfisicalError) throw new ServersError(error.message);
+        if (error instanceof KeysError) throw new ServersError(error.message);
         throw error;
       });
     const token = values?.[PROVIDER_KEYS[provider].field];

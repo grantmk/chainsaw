@@ -67,7 +67,9 @@ program
 
 const keys = program
   .command("keys")
-  .description("The bootstrap keys provisioning runs on, kept in Infisical (ADR 0039)");
+  .description(
+    "The bootstrap keys provisioning runs on, kept in the app's age-encrypted keys file (ADR 0042)",
+  );
 keys
   .command("check")
   .description(

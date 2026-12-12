@@ -121,7 +121,7 @@ The production admin dashboard (`admin.<domain>`) has a **Releases** console sho
 | Email | **Mailpit** on your machine (nothing is sent) | SES with a **recipient allowlist enforced in code** (only your domain + test addresses) | SES, everyone |
 | Auth (Apple/Google sign-in) | Redirect URIs on `localhost` / the dev tunnel | Own redirect URIs / Services IDs | Own redirect URIs / Services IDs |
 | R2 downloads | Not used (`tauri dev`) | `staging/` feeds | Production paths + `candidates/` |
-| Secrets | Infisical environment `development`, read on your machine | `staging`, read by the release controller | `production`, read only by the release controller |
+| Secrets | The app's keys file, on your machine | Pushed to the staging server over SSH | Pushed to the production server over SSH |
 | OTA updates | Dev client (live reload; no OTA) | Channel `staging` on xprem | Channel `production` on xprem |
 | App stores | Not used | TestFlight internal, Play internal track | Store releases |
 

@@ -1,4 +1,4 @@
-// Where the Infisical machine identity lives on this computer (docs/adr/0039): the OS keychain,
+// Where this computer's age key lives (docs/adr/0042): the OS keychain,
 // or a file only the owner can read when there's no keychain (headless Linux).
 import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -16,8 +16,8 @@ export interface CredentialStore {
 }
 
 export const KEYCHAIN_SERVICE = "chainsaw";
-export const KEYCHAIN_ACCOUNT = "infisical";
-export const FALLBACK_FILE = join(homedir(), ".chainsaw", "infisical.json");
+export const KEYCHAIN_ACCOUNT = "age-key";
+export const FALLBACK_FILE = join(homedir(), ".chainsaw", "age-key.txt");
 
 export interface KeyringEntry {
   getPassword(): string | null | undefined;

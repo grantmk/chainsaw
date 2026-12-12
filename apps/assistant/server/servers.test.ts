@@ -1,13 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  fakeFetch,
-  fakeInfisical,
-  fakeInfisicalState,
-  fakeKeyServices,
-  memoryStore,
-} from "@chainsaw/cli/keys";
+import { fakeFetch, fakeKeyServices, memoryStore } from "@chainsaw/cli/keys";
 import { fakeDigitalOcean, fakeHetzner } from "@chainsaw/cli/servers";
 import type {
   ConfigResponse,
@@ -19,7 +13,6 @@ import { startHarness, type Harness } from "./test-helpers.ts";
 
 const TOKEN = "good-hz-secret-token";
 const { fetch, calls } = fakeFetch(
-  ...fakeInfisical(fakeInfisicalState("good-secret")),
   // Before the key checks' simpler stand-ins, which answer the same Hetzner path.
   ...fakeHetzner(),
   ...fakeDigitalOcean(),
@@ -89,15 +82,8 @@ describe("Servers step", () => {
   });
 
   it("with a working Hetzner key, shows its catalogue and a suggestion near the app's users", async () => {
-    expect(
-      (
-        await api("PUT", "/api/keys/infisical", {
-          region: "us",
-          clientId: "id",
-          clientSecret: "good-secret",
-        })
-      ).status,
-    ).toBe(200);
+    expect((await api("POST", "/api/keys/lock")).status).toBe(200);
+    expect((await api("PUT", "/api/keys/lock/recovery-saved")).status).toBe(200);
     expect(
       (await api("PUT", "/api/keys/hetzner", { values: { HCLOUD_TOKEN: TOKEN } })).status,
     ).toBe(200);

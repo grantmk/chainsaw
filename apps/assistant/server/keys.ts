@@ -1,30 +1,34 @@
-// The Accounts and Keys steps' server side (docs/adr/0039). A key's value arrives here from the
-// page, goes straight to Infisical, and is never written to disk, logged or sent back.
+// The Accounts and Keys steps' server side (docs/adr/0039, 0042). A key's value arrives here from the
+// page, goes straight into the app's encrypted keys file, and is never logged or sent back.
 import {
   accountsFor,
   createKeys,
   defaultStore,
-  InfisicalError,
   keyLink,
   keysFor,
   KeysError,
   missingKeys,
-  NotConnectedError,
   type CredentialStore,
   type FetchLike,
-  type InfisicalIdentity,
   type KeysCheck,
   type KeysService,
 } from "@chainsaw/cli/keys";
 import type { AppConfig } from "@chainsaw/config/app";
-import { type AccountsStatus, type KeyActionResponse, type KeysStatus } from "../shared/api.ts";
+import {
+  type AccountsStatus,
+  type CreateLockResponse,
+  type KeyActionResponse,
+  type KeysStatus,
+} from "../shared/api.ts";
 import { readConfig } from "./config-file.ts";
 import { readState, updateState } from "./state.ts";
 
 export interface KeysOptions {
   fetch?: FetchLike;
-  /** Where the Infisical identity is kept (tests pass a memory store). */
+  /** Where this computer's age key is kept (tests pass a memory store). */
   store?: CredentialStore;
+  /** Where the key's public facts are kept (tests pass a temporary folder). */
+  home?: string;
 }
 
 /** A problem the owner can fix, as one plain sentence. */
@@ -50,6 +54,7 @@ export class KeysStep {
         root: this.root,
         store: this.options.store ?? (await defaultStore()),
         ...(this.options.fetch ? { fetch: this.options.fetch } : {}),
+        ...(this.options.home ? { home: this.options.home } : {}),
       }))();
     return this.service;
   }
@@ -63,11 +68,7 @@ export class KeysStep {
   async accounts(): Promise<AccountsStatus> {
     const config = await readConfig(this.root);
     const keys = await this.keys();
-    const [state, check, connection] = await Promise.all([
-      readState(this.root),
-      keys.readCheck(),
-      keys.connection(),
-    ]);
+    const [state, check] = await Promise.all([readState(this.root), keys.readCheck()]);
     const passed = passedOf(check);
     const list = config.ok ? accountsFor(config.config) : [];
     return {
@@ -79,9 +80,7 @@ export class KeysStep {
         lead: a.lead,
         why: a.why,
         have: state.accounts.includes(a.id),
-        proven: a.keyIds.some((id) =>
-          id === "infisical" ? connection !== null : passed[id] === true,
-        ),
+        proven: a.keyIds.some((id) => passed[id] === true),
       })),
     };
   }
@@ -107,7 +106,9 @@ export class KeysStep {
     const config = await readConfig(this.root);
     if (!config.ok) return ["Save the Details step first."];
     const keys = await this.keys();
-    if (!(await keys.connection())) return ["Connect Infisical, where the keys are kept."];
+    const lock = await keys.age.status();
+    if (!lock.recipient) return ["Make this computer's key: it locks the app's keys."];
+    if (!lock.recoveryConfirmed) return ["Save your recovery key somewhere safe."];
     return missingKeys(config.config, passedOf(await keys.readCheck())).map(
       (m) => `${m}: no working key yet.`,
     );
@@ -116,21 +117,21 @@ export class KeysStep {
   async status(): Promise<KeysStatus> {
     const config = await this.config();
     const keys = await this.keys();
-    const connection = await keys.connection();
+    const lock = await keys.age.status();
     let stored: string[] = [];
     let problem: string | null = null;
-    if (connection) {
+    if (lock.recipient) {
       try {
         stored = await keys.stored();
       } catch (error) {
-        problem = error instanceof InfisicalError ? error.message : "Couldn't read Infisical.";
+        if (!(error instanceof KeysError)) throw error;
+        problem = error.message;
       }
     }
     const check = await keys.readCheck();
     const saved = new Set(stored);
     return {
-      connection,
-      savedSignIn: await keys.savedSignIn(),
+      lock: { ...lock, storedIn: await keys.storedIn() },
       problem,
       missing: missingKeys(config, passedOf(check)),
       keys: keysFor(config).map((spec) => ({
@@ -161,12 +162,7 @@ export class KeysStep {
       const result = await work(await this.keys(), config);
       return { ok: true, result, keys: await this.status() };
     } catch (error) {
-      if (
-        error instanceof KeyStepError ||
-        error instanceof KeysError ||
-        error instanceof InfisicalError ||
-        error instanceof NotConnectedError
-      ) {
+      if (error instanceof KeyStepError || error instanceof KeysError) {
         return { ok: false, error: error.message };
       }
       // cleanValues' messages name a field, never a value.
@@ -177,21 +173,45 @@ export class KeysStep {
     }
   }
 
-  /**
-   * Connects this app: with a pasted identity, or `null` for the sign-in already on this computer.
-   * Then checks every saved key, so shared keys show as working here at once (docs/adr/0041).
-   */
-  connect(identity: InfisicalIdentity | null) {
-    return this.act(async (keys, config) => {
-      await keys.connect(identity, config);
-      // Connected either way: a check that can't read Infisical shows as the status's problem.
-      await keys.checkAll(config).catch((error: unknown) => {
-        if (!(error instanceof InfisicalError)) throw error;
-      });
+  /** Makes this computer's key and hands back its recovery copy, once. */
+  async createLock(): Promise<CreateLockResponse> {
+    try {
+      const recoveryKey = await (await this.keys()).age.create();
+      return { ok: true, recoveryKey, keys: await this.status() };
+    } catch (error) {
+      if (error instanceof KeysError || error instanceof KeyStepError) {
+        return { ok: false, error: error.message };
+      }
+      throw error;
+    }
+  }
+
+  /** Shows the recovery key again, only until the owner says it's saved. */
+  async revealRecovery(): Promise<CreateLockResponse> {
+    const keys = await this.keys();
+    const [secret, lock] = await Promise.all([keys.age.secret(), keys.age.status()]);
+    if (!secret) return { ok: false, error: "Make this computer's key first." };
+    if (lock.recoveryConfirmed) {
+      return { ok: false, error: "The recovery key is saved already, so it isn't shown again." };
+    }
+    return { ok: true, recoveryKey: secret, keys: await this.status() };
+  }
+
+  /** The owner has kept the recovery key somewhere safe. */
+  confirmRecovery() {
+    return this.act(async (keys) => {
+      await keys.age.confirmRecovery();
       return null;
     });
   }
 
+  /** Puts a saved recovery key on this computer (a new computer, or one reinstalled). */
+  restoreLock(recoveryKey: string) {
+    return this.act(async (keys) => {
+      await keys.age.restore(recoveryKey);
+      return null;
+    });
+  }
   /** Which keys passed their last check, by key id. No network. */
   async passed(): Promise<Record<string, boolean>> {
     return passedOf(await (await this.keys()).readCheck());
@@ -202,14 +222,15 @@ export class KeysStep {
     return (await this.keys()).read(id);
   }
 
-  async forget(): Promise<void> {
-    await (await this.keys()).forget();
-  }
-
   save(id: string, values: Record<string, string>) {
     return this.act(async (keys, config) => {
       if (!keysFor(config).some((k) => k.id === id)) {
         throw new KeyStepError("This app doesn't need that key.");
+      }
+      if (!(await keys.age.status()).recoveryConfirmed) {
+        throw new KeyStepError(
+          "Save your recovery key first: without it, losing this computer loses these keys.",
+        );
       }
       return keys.save(id, values, config);
     });

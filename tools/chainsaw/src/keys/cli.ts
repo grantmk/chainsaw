@@ -1,4 +1,4 @@
-// `chainsaw keys check` and `chainsaw keys keychain-test` (docs/adr/0039). Never prints a value.
+// `chainsaw keys check` and `chainsaw keys keychain-test` (docs/adr/0042). Never prints a value.
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { AppConfig } from "@chainsaw/config/app";
@@ -36,7 +36,7 @@ export async function keychainTest(): Promise<number> {
     return 0;
   }
   console.log(
-    "✖ No working keychain here. The Assistant keeps the Infisical identity in ~/.chainsaw/infisical.json (owner-only) instead.",
+    "✖ No working keychain here. The Assistant keeps this computer's age key in ~/.chainsaw/age-key.txt (owner-only) instead.",
   );
   return 1;
 }

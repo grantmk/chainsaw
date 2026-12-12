@@ -6,7 +6,7 @@ This doc is the analysis behind that: what can be automated per service, which k
 
 ## The reality in one paragraph
 
-**Infrastructure** (Cloudflare, the server, AWS SES, GitHub, PostHog, Infisical) can be **fully automated** once the accounts exist. **App stores** can be automated for **all recurring work**: certificates, builds, uploads, metadata, screenshots, testers, submission, rollout. Each store still has a **one-time set of human steps per account and per app**, because the API doesn't exist for those steps (creating the app record) or because you are legally attesting to something (privacy labels, content ratings, tax and banking). The agent's job on those steps is to **prepare everything, tell you exactly what to click or paste, wait, check through the API that it's done, and carry on.**
+**Infrastructure** (Cloudflare, the server, AWS SES, GitHub, PostHog) can be **fully automated** once the accounts exist. **App stores** can be automated for **all recurring work**: certificates, builds, uploads, metadata, screenshots, testers, submission, rollout. Each store still has a **one-time set of human steps per account and per app**, because the API doesn't exist for those steps (creating the app record) or because you are legally attesting to something (privacy labels, content ratings, tax and banking). The agent's job on those steps is to **prepare everything, tell you exactly what to click or paste, wait, check through the API that it's done, and carry on.**
 
 ## Three kinds of work
 
@@ -80,7 +80,7 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | Task | Kind |
 | --- | --- |
 | Install toolchain versions (Node via `.nvmrc`, Rust via `rust-toolchain.toml`, Docker, Xcode command-line tools, Android SDK, Maestro) | 🤖 (Xcode itself from the App Store: 🧍) |
-| Local Docker services (Postgres, Mailpit); dev secrets from Infisical | 🤖 |
+| Local Docker services (Postgres, Mailpit); dev secrets from the app's keys file | 🤖 |
 | Optional Cloudflare Tunnel (`api.dev.<domain>` → your machine) | 🤖 |
 | Signing material for local builds (Apple certificates, installed into a temporary keychain per build; Windows signing credentials; Tauri updater key) | 🤖 from the secrets manager; the updater key backup is confirmed by you |
 
@@ -88,14 +88,14 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | Task | Kind |
 | --- | --- |
 | Deploy the release controller, its `ops` database, the private Docker registry and xprem (OTA, with R2 storage + code-signing key) as Kamal accessories | 🤖 |
-| Infisical machine identity for the controller (reads staging/production secrets) | 🤖 |
+| Each environment's secrets pushed from the app's keys file to its server over SSH | 🤖 |
 | A ship token for your machine (uploads candidates to the controller and registry) | 🤖 |
 
 ### Mobile build credentials (no Expo services): 🤖
 | Task | Kind |
 | --- | --- |
-| iOS distribution certificates + provisioning profiles via the App Store Connect API, stored in Infisical | 🤖 |
-| Android upload keystore, stored in Infisical | 🤖 (you confirm the offline backup) |
+| iOS distribution certificates + provisioning profiles via the App Store Connect API, kept in the app's keys file | 🤖 |
+| Android upload keystore, kept in the app's keys file | 🤖 (you confirm the offline backup) |
 | fastlane configuration (API-key auth for App Store Connect and Play) | 🤖 |
 
 ### Apple (App Store + Mac App Store + Developer ID): the most human steps
@@ -152,7 +152,6 @@ Once per **you** (shared across all apps):
    - Cloudflare
    - VPS provider
    - PostHog
-   - Infisical
    - GitHub
 3. Turn on hardware-key 2FA everywhere it's supported.
 4. Windows signing identity validation.
@@ -188,9 +187,9 @@ The server key also reads the provider's price list for the Assistant's Servers 
 
 ### Where they're kept
 
-The Assistant's **Keys** step saves each one into Infisical (environment `prod`, folder `/bootstrap`) under these names: the GitHub key in the app's own project, every other key once in the **chainsaw shared keys** project that all your apps use ([ADR 0041](adr/0041-shared-keys-across-apps.md)). Each is checked with one read-only call ([ADR 0039](adr/0039-accounts-and-keys-in-the-assistant.md)). `pnpm chainsaw keys check` runs the same checks. Keys whose destinations the app doesn't have aren't asked for.
+The Assistant's **Keys** step saves each one under these names into the app's own encrypted keys file, `.chainsaw/keys.age`, which only this computer's age key opens ([ADR 0042](adr/0042-keys-in-age-encrypted-file-per-app.md)). Every app has its own file; the age key is the only thing apps share. Each is checked with one read-only call ([ADR 0039](adr/0039-accounts-and-keys-in-the-assistant.md)). `pnpm chainsaw keys check` runs the same checks. Keys whose destinations the app doesn't have aren't asked for.
 
-| Key | Names in Infisical | Checked with |
+| Key | Names in the keys file | Checked with |
 | --- | --- | --- |
 | Cloudflare | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | token verify (account tokens, `cfat_…`, on the account's own endpoint) |
 | AWS | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | STS `GetCallerIdentity`; root keys are refused |
@@ -201,9 +200,9 @@ The Assistant's **Keys** step saves each one into Infisical (environment `prod`,
 | Microsoft | `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET` | client-credentials token, then `GET /v1.0/my/applications?top=1` (404 means no apps yet, and counts as working) |
 | PostHog | `POSTHOG_PERSONAL_API_KEY` | `GET /api/users/@me/` in the app's region |
 
-**Infisical's free plan** (checked 2026-12-12, infisical.com/pricing): unlimited projects, 3 environments, 10 secret syncs, and **5 identities, people and machines together**. You and the chainsaw identity use 2. So provisioning must not give every server or build its own Infisical identity: it pushes each environment's secrets to where they run (over SSH or a secret sync) instead, unless the owner moves to a paid plan. External KMS is Enterprise-only.
+**This computer's age key** is made on the Keys step and kept in the OS keychain (or owner-only `~/.chainsaw/age-key.txt` without one). The page shows it once as the **recovery key** and saves no key until you say you've kept it somewhere safe (a password manager, or paper). On a new computer, copy the app's folder across and press **Restore** with the recovery key. Lose both the computer and the recovery key, and every key has to be made again.
 
-The Assistant signs in to Infisical as a **machine identity** you make once (Universal Auth, organisation role Admin). Its client ID and secret stay in this computer's keychain, never in the repo. The project's id is in `.infisical.yaml`, which is committed and holds no secret.
+We checked Infisical first and moved away from it: Infisical Cloud decrypts secrets on its own servers, bringing your own key is Enterprise-only, and the free plan allows 5 identities, people and machines together (checked 2026-12-12).
 
 ## Approval gates
 
@@ -227,13 +226,13 @@ Together, these keys amount to **total control of the business**. A leaked set m
 
 The design therefore assumes keys **will** be targeted.
 
-1. **Keys never enter the chat or the repo.** They live in a **secrets manager**. The provisioning tool reads them at runtime (`infisical run` injects them as environment variables; see [ADR 0012](adr/0012-agent-driven-provisioning.md)). Chat transcripts are stored and shouldn't be treated as a secret store. In Claude Code cloud sessions, simple bearer-token APIs can alternatively use the environment's network credentials, which the proxy injects so the agent never sees the value.
+1. **Keys never enter the chat or the repo.** They live in the app's **age-encrypted keys file**, and the provisioning tool reads them at runtime ([ADR 0042](adr/0042-keys-in-age-encrypted-file-per-app.md)). Chat transcripts are stored and shouldn't be treated as a secret store. In Claude Code cloud sessions, simple bearer-token APIs can alternatively use the environment's network credentials, which the proxy injects so the agent never sees the value.
 2. **Bootstrap, then step down.** The high-privilege keys mint narrowly scoped credentials. Your machine's build steps and the server only ever hold the scoped ones. Bootstrap keys stay in the secrets manager, used only during provisioning sessions, and are **rotated after initial setup**.
 3. **Declarative, previewed changes.** The agent doesn't improvise API calls. It runs the provisioning code in this repo. Infrastructure changes show a preview (diff) before applying, and gated steps wait for approval.
 4. **Prompt-injection hygiene.** A session holding bootstrap keys does **only provisioning**: no browsing arbitrary websites, no reading untrusted issues or emails. Untrusted text is the main way an agent gets tricked into misusing credentials.
 5. **Audit trail.** Every change the provisioning tool makes is appended to a log (no secret values). Cloudflare and AWS keep their own audit logs (CloudTrail) on top.
 6. **Human accounts stay locked down.** API keys bypass 2FA, so the accounts that create them need hardware-key 2FA. Revoke any key you're not using.
-7. **Per-app isolation where cheap:** separate Cloudflare zones, R2 buckets, PostHog projects and repos per app, so one app's generated credentials can't touch another's. The bootstrap keys themselves are shared by every app on the computer, and all apps' servers sit in one provider project, labelled by app ([ADR 0041](adr/0041-shared-keys-across-apps.md)).
+7. **Every app separate:** its own keys file, Cloudflare zone, R2 buckets, PostHog project, repository, server provider project and database, so one app's credentials can't touch another's. Only this computer's age key is shared ([ADR 0042](adr/0042-keys-in-age-encrypted-file-per-app.md)).
 
 ## How a provisioning run works (⏳ planned, Phase 7; today `chainsaw` has `ship` and `setup` (run via `pnpm bootstrap`))
 
@@ -247,7 +246,7 @@ pnpm chainsaw provision --env development --apply   # do it, stopping at gates a
 2. Check the current state of every service through its API.
 3. Show the plan: 🤖 steps it will run, 🤝/🧍 steps it needs from you, gated steps needing approval.
 4. Apply in dependency order:
-   Cloudflare zone → VPS → DNS → AWS SES (+ DNS records) → R2 → GitHub repo settings → PostHog → Infisical identities → Apple → Google → Microsoft.
+   Cloudflare zone → VPS → DNS → AWS SES (+ DNS records) → R2 → GitHub repo settings → PostHog → Apple → Google → Microsoft.
 5. At each human step: print exact instructions and values, wait, check through the API, continue. The run can be stopped and resumed safely at any point.
 6. Write non-secret outputs (IDs, URLs) to the repo; write secrets to the secrets manager and sync them to where they're used (the release controller, your machine's build steps).
 7. Finish with a report: what was done, what's waiting on you or a third party (e.g. SES review), and which bootstrap keys to rotate now.

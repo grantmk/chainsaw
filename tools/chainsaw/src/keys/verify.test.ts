@@ -46,7 +46,7 @@ describe("catalog", () => {
     const ids = accountsFor(web).map((a) => a.id);
     expect(ids).not.toContain("duns");
     expect(ids).not.toContain("apple");
-    expect(ids).toContain("infisical");
+    expect(ids).toContain("github");
   });
 
   it("trims pasted values but keeps a file's lines, with Windows line ends made plain", () => {

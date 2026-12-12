@@ -17,8 +17,7 @@ import {
   searchKeySchema,
   SEARCH_PART,
   accountHaveSchema,
-  INFISICAL_REGION_URLS,
-  saveIdentitySchema,
+  restoreLockSchema,
   saveKeySchema,
   saveServersSchema,
   type AgentsResponse,
@@ -187,30 +186,30 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
   );
   const keyAction = (res: Response, result: Awaited<ReturnType<KeysStep["checkAll"]>>) =>
     res.status(result.ok ? 200 : 422).json(result);
-  app.put(
-    "/api/keys/infisical",
-    route(async (req, res) => {
-      const body = saveIdentitySchema.parse(req.body);
-      keyAction(
-        res,
-        await keys.connect(
-          "reuse" in body
-            ? null
-            : {
-                domain: INFISICAL_REGION_URLS[body.region],
-                clientId: body.clientId,
-                clientSecret: body.clientSecret,
-              },
-        ),
-      );
+  app.post(
+    "/api/keys/lock",
+    route(async (_req, res) => {
+      const result = await keys.createLock();
+      res.status(result.ok ? 200 : 422).json(result);
     }),
   );
-  app.delete(
-    "/api/keys/infisical",
-    route(async (_req, res) => {
-      await keys.forget();
-      res.status(204).end();
+  app.put(
+    "/api/keys/lock",
+    route(async (req, res) => {
+      const { recoveryKey } = restoreLockSchema.parse(req.body);
+      keyAction(res, await keys.restoreLock(recoveryKey));
     }),
+  );
+  app.post(
+    "/api/keys/lock/reveal",
+    route(async (_req, res) => {
+      const result = await keys.revealRecovery();
+      res.status(result.ok ? 200 : 422).json(result);
+    }),
+  );
+  app.put(
+    "/api/keys/lock/recovery-saved",
+    route(async (_req, res) => keyAction(res, await keys.confirmRecovery())),
   );
   app.post(
     "/api/keys/check",

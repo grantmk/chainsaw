@@ -92,7 +92,7 @@ chainsaw/
 │   └── config/         # @chainsaw/config: chainsaw.config.ts schema, identity derivation + placeholder checks (browser-safe at @chainsaw/config/app), env schema (Zod); shared tsconfig/eslint live at the repo root
 ├── infra/
 │   ├── docker-compose.yml        # Development on your machine: Postgres + Mailpit (+ optional cloudflared tunnel)
-│   ├── kamal/                    # config/deploy.yml + deploy.staging.yml / deploy.production.yml, hooks (pre-deploy migrations), secrets via Infisical
+│   ├── kamal/                    # config/deploy.yml + deploy.staging.yml / deploy.production.yml, hooks (pre-deploy migrations), secrets from the app's keys file
 │   └── vps/                      # Provisioning/hardening, backup + restore scripts
 ├── tools/
 │   └── chainsaw/       # `chainsaw provision` (Pulumi + store/PostHog steps) `chainsaw ship` (local pipeline: test, build, upload candidate) and `chainsaw release` (release controller service on the server + CLI)

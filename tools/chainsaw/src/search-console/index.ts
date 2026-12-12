@@ -2,3 +2,5 @@
 export * from "./client.ts";
 export * from "./key.ts";
 export * from "./property.ts";
+export * from "./analyse.ts";
+export * from "./report.ts";

@@ -16,7 +16,10 @@ function fakeGoogle(answer: (call: Call, n: number) => { status?: number; json: 
   const calls: Call[] = [];
   const fetch = (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const raw = typeof init?.body === "string" ? init.body : "{}";
-    const call: Call = { url: input instanceof Request ? input.url : input.toString(), body: JSON.parse(raw) as Record<string, unknown> };
+    const call: Call = {
+      url: input instanceof Request ? input.url : input.toString(),
+      body: JSON.parse(raw) as Record<string, unknown>,
+    };
     calls.push(call);
     const { status = 200, json } = answer(call, calls.length);
     return Promise.resolve(

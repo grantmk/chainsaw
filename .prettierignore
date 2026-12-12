@@ -20,3 +20,6 @@ apps/admin/src/lib/i18nProvider.ts
 apps/desktop/src-tauri/target/
 apps/desktop/src-tauri/gen/
 apps/desktop/src-tauri/icons/
+
+# Written by Expo on each web export
+apps/app/expo-env.d.ts

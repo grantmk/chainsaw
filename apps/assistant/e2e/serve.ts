@@ -9,8 +9,15 @@ import { fileURLToPath } from "node:url";
 import { startAssistant } from "../server/app.ts";
 import { PlainMultiplexer } from "../server/terminals/plain.ts";
 import { FakeGitHub } from "../server/test-helpers.ts";
+import { fakeParts } from "../server/test-parts.ts";
 import { findTmux, TmuxMultiplexer } from "../server/terminals/tmux.ts";
-import { E2E_PORT, E2E_TEMPLATE_REPO, E2E_TMUX_SOCKET as socket, E2E_TOKEN } from "./constants.ts";
+import {
+  E2E_PART_PORT,
+  E2E_PORT,
+  E2E_TEMPLATE_REPO,
+  E2E_TMUX_SOCKET as socket,
+  E2E_TOKEN,
+} from "./constants.ts";
 
 const root = await mkdtemp(join(tmpdir(), "assistant-e2e-"));
 await copyFile(
@@ -46,6 +53,8 @@ const assistant = await startAssistant({
   ui: true,
   github: new FakeGitHub(),
   templateRepo: E2E_TEMPLATE_REPO,
+  // Stand-ins for Docker, WordPress and the rest: the Run page drives real processes, quickly.
+  parts: fakeParts(E2E_PART_PORT),
 });
 console.log(`e2e Assistant on ${assistant.url} (root ${root})`);
 

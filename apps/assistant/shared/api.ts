@@ -194,5 +194,48 @@ export const linkRepoSchema = z.object({
     .pipe(z.string().regex(/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/, "owner/name, e.g. acme/notes")),
 });
 
+/** The Run step: each part of the app, started and stopped with a button (server/run.ts). */
+export type PartState =
+  "stopped" | "starting" | "running" | "stopping" | "working" | "done" | "failed";
+
+export interface PartLink {
+  label: string;
+  url: string;
+  /** e.g. how to sign in there. */
+  note?: string;
+}
+
+export interface PartAction {
+  id: string;
+  label: string;
+  primary?: boolean;
+}
+
+export interface PartStatus {
+  id: string;
+  kind: "service" | "task";
+  title: string;
+  description: string;
+  state: PartState;
+  /** What it's doing right now, in words. */
+  activity: string | null;
+  /** Why the last action failed, in words. */
+  error: string | null;
+  /** What the last action found (e.g. things still to do), shown with its output. */
+  notice: string | null;
+  /** Shown while it's running. */
+  links: PartLink[];
+  /** The buttons available now. */
+  actions: PartAction[];
+  /** The output of what it ran, newest last. */
+  log: string[];
+  /** Why it can't run on this computer (e.g. Docker isn't installed), with what to do. */
+  unavailable: string | null;
+}
+
+export interface RunResponse {
+  parts: PartStatus[];
+}
+
 export type RepoActionResponse =
   { ok: true; github: GitHubResponse } | { ok: false; error: string };

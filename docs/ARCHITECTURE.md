@@ -112,7 +112,7 @@ Each environment has **one Postgres database** holding users, app data and any a
 - `apps/*` may import from `packages/*`. Never import one app from another.
   - Exception: `apps/desktop` consumes the *build output* of `apps/app`, not its source.
 - `packages/shared` depends on nothing internal. Everything else may depend on it.
-- `apps/assistant` runs only on the development machine. Its server is the one place outside `tools/chainsaw` that writes repo files (`chainsaw.config.ts`, `.chainsaw/assistant.json`) and starts shells. Its request/response shapes live in `apps/assistant/shared/api.ts`, not `packages/shared`, because they're internal to it ([ADR 0027](adr/0027-assistant-local-setup-gui.md)).
+- `apps/assistant` runs only on the development machine. Its server is the one place outside `tools/chainsaw` that writes repo files (`chainsaw.config.ts`, `.chainsaw/assistant.json`) and starts shells. Its request/response shapes live in `apps/assistant/shared/api.ts`, not `packages/shared`, because they're internal to it ([ADR 0027](adr/0027-assistant-local-setup-gui.md)). Everything the owner runs is a button there: `server/parts.ts` lists the parts and their buttons, `server/run.ts` runs the scripts behind them in the background ([ADR 0037](adr/0037-owner-runs-everything-from-the-assistant.md)). Something new the owner would run gets a button there, not a command in the docs.
 - Only `apps/api` (and its scripts) imports `packages/db`. Clients reach data through the API, never through the database directly. This includes the admin dashboard.
 
 ## App identity: one config file

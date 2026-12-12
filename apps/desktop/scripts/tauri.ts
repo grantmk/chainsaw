@@ -83,7 +83,7 @@ if (command === "dev") {
     overlays[0] ?? "",
     JSON.stringify({ ...generated, build: { devUrl: `http://localhost:${port}` } }, null, 2),
   );
-  console.log(`Desktop window on Expo at http://localhost:${port} (start it with \`pnpm dev\`).`);
+  console.log(`The desktop window shows the app from http://localhost:${port}, with live reload.`);
 } else {
   writeFileSync(overlays[0] ?? "", JSON.stringify(generated, null, 2));
   const overlay = channelOverlay(channel);
@@ -109,4 +109,58 @@ if (command === "build") {
   if (values["no-bundle"]) args.push("--no-bundle");
   if (channel.startsWith("mac-")) args.push("--target", "universal-apple-darwin");
 }
-await execa("pnpm", ["exec", "tauri", ...args], { cwd: desktop, stdio: "inherit" });
+await execa("pnpm", ["exec", "tauri", ...args], {
+  cwd: desktop,
+  stdio: "inherit",
+  env: await msvcEnv(),
+});
+
+/**
+ * Windows: Rust links with the newest Visual Studio it finds, even one without the C++ tools
+ * (LNK1104 msvcrt.lib). Ask vswhere for an install that has them and build in its environment.
+ */
+async function msvcEnv(): Promise<Record<string, string>> {
+  if (process.platform !== "win32" || process.env.VCINSTALLDIR) return {};
+  const vswhere = join(
+    process.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)",
+    "Microsoft Visual Studio",
+    "Installer",
+    "vswhere.exe",
+  );
+  const found = existsSync(vswhere)
+    ? (
+        await execa(
+          vswhere,
+          [
+            "-products",
+            "*",
+            "-latest",
+            "-requires",
+            "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+            "-property",
+            "installationPath",
+          ],
+          { reject: false },
+        )
+      ).stdout
+        .split(/\r?\n/)[0]
+        ?.trim()
+    : undefined;
+  if (!found) {
+    throw new Error(
+      'Building the Windows app needs Visual Studio\'s C++ build tools: install Visual Studio Build Tools with "Desktop development with C++" (visualstudio.microsoft.com/downloads), then try again.',
+    );
+  }
+  const devCmd = join(found, "Common7", "Tools", "VsDevCmd.bat");
+  const { stdout } = await execa(
+    "cmd.exe",
+    ["/d", "/s", "/c", `""${devCmd}" -arch=x64 -host_arch=x64 >nul && set"`],
+    { windowsVerbatimArguments: true },
+  );
+  const env: Record<string, string> = {};
+  for (const line of stdout.split(/\r?\n/)) {
+    const at = line.indexOf("=");
+    if (at > 0) env[line.slice(0, at)] = line.slice(at + 1);
+  }
+  return env;
+}

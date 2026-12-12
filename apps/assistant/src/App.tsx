@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { DetailsStep } from "./steps/Details.tsx";
 import { GitHubStep } from "./steps/GitHub.tsx";
 import { IdeaStep } from "./steps/Idea.tsx";
+import { RunStep } from "./steps/Run.tsx";
 import { TerminalPanel } from "./terminal/TerminalPanel.tsx";
 import { TerminalsProvider } from "./terminal/terminals.tsx";
 
@@ -22,7 +23,7 @@ const SUMMARIES: Record<StepId, string> = {
     "Apple, Google, Microsoft and the other accounts you need. Some take weeks to verify, so start early.",
   keys: "Your service keys, stored in Infisical for the agent to provision with.",
   servers: "Pick a server provider and size for staging and production.",
-  run: "Start everything on this machine and sign in once.",
+  run: "Start, stop and open every part of the app on this computer. chainsaw does the work in the background; each card says what it's doing.",
   provision: "Your agent sets up staging, then production, from your keys.",
   ship: "Build, test and release with chainsaw ship.",
 };
@@ -119,6 +120,7 @@ export function App() {
                 />
               )}
               {step === "idea" && <IdeaStep />}
+              {step === "run" && <RunStep />}
               {current?.status === "coming" && (
                 <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">
                   This step is coming next. Until then, <code>/chainsaw-kickoff</code> in your

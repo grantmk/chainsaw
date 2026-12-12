@@ -62,8 +62,9 @@ What a script can't judge: run these on each platform after the automated check 
 7. **GitHub step:** in a fresh copy of the template, the GitHub step signs in through a terminal (`gh auth login`), creates a private repo (use a throwaway name), pushes, and shows the template as `upstream` (`git remote -v`). Delete the throwaway repo afterwards (`gh repo delete <owner>/<name>`).
 8. **Template update:** clone chainsaw into two folders, `template` and `app`. In `app`: `git remote rename origin upstream`, then `git remote set-url upstream <path to template>`. Commit a one-line change to `docs/STACK.md` in `template`, then run `pnpm chainsaw update` in `app`: it merges, installs, passes `pnpm check` and commits. Repeat with a different change to the same line committed in `app` first: it stops on the conflict and names `docs/STACK.md` as template-owned.
 9. **On a device:** `pnpm dev`, then open the app on a phone (Expo dev client) and in the iOS Simulator (macOS only) or an Android emulator; sign in.
-10. **Desktop app by hand:** `pnpm --filter @chainsaw/desktop build --channel mac-direct` on a Mac (`windows-direct` on Windows) makes an installer under `apps/desktop/src-tauri/target`; install it, open it, sign in with a code from Mailpit, quit and reopen (still signed in, same window size and place), sign out. Its menus are the platform's usual ones.
-11. **Marketing site by hand:** `pnpm site:up`, open the printed address, and look at the home and download pages on a phone-sized window; sign in to `/wp-admin` (admin / admin) and edit the home page.
+10. **Desktop app by hand:** in the Assistant's Run on this computer step, press **Build the installer**, then **Show the installer**; install it, open it, sign in with a code from Mailpit, quit and reopen (still signed in, same window size and place), sign out. Its menus are the platform's usual ones.
+11. **Marketing site by hand:** in the Run on this computer step, press **Start** on the marketing website, then **Open the website**, and look at the home and download pages on a phone-sized window; **Edit the website** (admin / admin) and change the home page.
+12. **Run on this computer:** every card's buttons work: Start shows what it's doing and ends Running, the Open links open the right page, Stop ends Stopped, and stopping the Assistant (Ctrl+C) stops what it started.
 
 ## Results
 

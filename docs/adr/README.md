@@ -40,6 +40,7 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0034](0034-desktop-tauri-shell.md) | Desktop shell as built: Tauri around the web export, bearer-token sign-in | Accepted |
 | [0035](0035-marketing-site-built.md) | Marketing site as built: a block theme and one small plugin, links from chainsaw.config.ts | Accepted (local), Proposed (deploy) |
 | [0036](0036-search-console-keywords.md) | Google Search Console: the search terms that bring people to the site, as an article list | Accepted (connection, report), Proposed (drafting) |
+| [0037](0037-owner-runs-everything-from-the-assistant.md) | The owner runs everything from the Assistant: buttons, not commands | Accepted |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

@@ -16,6 +16,7 @@ import {
   type AgentsResponse,
   type IdeaResponse,
   type RepoActionResponse,
+  type RunResponse,
   type TerminalsResponse,
 } from "../shared/api.ts";
 import { agentCommand, chosenAgent, installedAgents } from "./agents.ts";
@@ -23,6 +24,8 @@ import { readConfig, saveDetails } from "./config-file.ts";
 import { TEMPLATE_REPO } from "@chainsaw/config/app";
 import { checkDomain, type Fetch } from "./domain.ts";
 import { createRepo, ghCli, githubStatus, linkRepo, RepoError, type GitHubCli } from "./github.ts";
+import { DEFAULT_PORTS, parts } from "./parts.ts";
+import { Runner, type PartSpec } from "./run.ts";
 import { checkRequest, guard } from "./security.ts";
 import { readState, updateState } from "./state.ts";
 import { ideaPrompt, STEPS, stepStatuses } from "./steps.ts";
@@ -42,6 +45,8 @@ export interface AssistantOptions {
   github?: GitHubCli;
   /** The chainsaw template's `owner/name` (tests override it). */
   templateRepo?: string;
+  /** The Run step's parts (tests pass stand-ins). */
+  parts?: PartSpec[];
 }
 
 export interface RunningAssistant {
@@ -79,6 +84,7 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
     cli: options.github ?? ghCli(),
     templateRepo: options.templateRepo ?? TEMPLATE_REPO,
   };
+  const runner = new Runner(root, options.parts ?? parts(root), DEFAULT_PORTS);
   const app = express();
   const server = createServer(app);
 
@@ -171,6 +177,22 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
   app.get(
     "/api/domains/:domain",
     route(async (req, res) => res.json(await checkDomain(param(req, "domain"), options.fetch))),
+  );
+
+  // Run: each part of the app started, stopped and opened with a button (docs/adr/0037)
+  app.get(
+    "/api/run",
+    route(async (_req, res) => {
+      const body: RunResponse = { parts: await runner.statuses() };
+      res.json(body);
+    }),
+  );
+  app.post(
+    "/api/run/:part/:action",
+    route(async (req, res) => {
+      const result = await runner.act(param(req, "part"), param(req, "action"));
+      res.status(result.ok ? 202 : 409).json(result);
+    }),
   );
 
   // Agents
@@ -310,6 +332,7 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
     url: `http://127.0.0.1:${options.port}/`,
     close: async () => {
       for (const client of wss.clients) client.terminate();
+      await runner.close();
       await closeVite?.();
       await multiplexer.close();
       await new Promise<void>((resolve) =>

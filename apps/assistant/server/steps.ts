@@ -1,11 +1,14 @@
 // The Assistant's steps and the checks that decide when each is done (docs/adr/0027).
 // A step is never done because someone clicked a button; skipping is a separate, explicit choice.
-import { access } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
+import { parseEnv } from "node:util";
 import { join } from "node:path";
 import type { AppConfig } from "@chainsaw/config/app";
 import type { ConfigResponse, StepId, StepStatus } from "../shared/api.ts";
 import { DETAILS_FIELDS } from "../shared/api.ts";
 import { githubReasons } from "./github.ts";
+import { DEFAULT_PORTS } from "./parts.ts";
+import { answers } from "./run.ts";
 
 export const STEPS: { id: StepId; title: string; built: boolean }[] = [
   { id: "details", title: "Details", built: true },
@@ -15,7 +18,7 @@ export const STEPS: { id: StepId; title: string; built: boolean }[] = [
   { id: "accounts", title: "Accounts", built: false },
   { id: "keys", title: "Keys", built: false },
   { id: "servers", title: "Servers", built: false },
-  { id: "run", title: "Run locally", built: false },
+  { id: "run", title: "Run on this computer", built: true },
   { id: "provision", title: "Provision", built: false },
   { id: "ship", title: "Ship", built: false },
 ];
@@ -44,6 +47,18 @@ async function ideaReasons(root: string): Promise<string[]> {
     : [`${SPEC_FILE} doesn't exist yet: your agent writes it with you.`];
 }
 
+/** Done once the app's server answers on this computer. */
+async function runReasons(root: string): Promise<string[]> {
+  const env: NodeJS.Dict<string> = await readFile(join(root, ".env"), "utf8").then(
+    (text) => parseEnv(text),
+    () => ({}),
+  );
+  const port = env.PORT ?? DEFAULT_PORTS.PORT ?? "3000";
+  return (await answers(`http://localhost:${port}/health`))
+    ? []
+    : ["The app isn't running yet: press Start on the app, server and admin."];
+}
+
 export async function stepStatuses(
   root: string,
   config: ConfigResponse,
@@ -54,6 +69,7 @@ export async function stepStatuses(
     details: detailsReasons(config),
     github: await githubReasons(root, templateRepo),
     idea: await ideaReasons(root),
+    run: await runReasons(root),
   };
   return STEPS.map(({ id, title, built }) => {
     if (!built) return { id, title, status: "coming", reasons: ["Coming next."] };

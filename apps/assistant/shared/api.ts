@@ -324,14 +324,33 @@ export interface LockStatus {
   /** Where the key is kept on this computer. */
   storedIn: "keychain" | "file" | "memory";
 }
+/** The central key store (docs/adr/0043): where it is and what needs the owner. */
+export interface KeyStoreStatus {
+  /** The folder holding every app's keys file. */
+  dir: string;
+  /** It's somewhere other than this computer's own ~/.chainsaw/keys (a synced folder). */
+  synced: boolean;
+  /** A sync service's conflicted copies of this app's file, beside it. */
+  conflicts: string[];
+  /** Synced folders found on this computer. */
+  syncFolders: { name: string; path: string }[];
+}
 export interface KeysStatus {
   lock: LockStatus;
+  store: KeyStoreStatus;
   keys: KeyRow[];
   /** Needed keys (or groups) that haven't passed yet. */
   missing: string[];
   /** Why the keys file couldn't be opened just now, in plain words. */
   problem: string | null;
 }
+export const moveStoreSchema = z.object({ target: z.string().trim().min(1).max(1000).nullable() });
+export const resolveConflictSchema = z.object({
+  name: z.string().min(1).max(300),
+  keep: z.enum(["this", "other"]),
+});
+export type MoveStoreResponse =
+  { ok: true; setAside: string[]; keys: KeysStatus } | { ok: false; error: string };
 export const restoreLockSchema = z.object({ recoveryKey: z.string().trim().min(1).max(200) });
 /** The new key, shown once as the recovery key for the owner to keep. */
 export type CreateLockResponse =

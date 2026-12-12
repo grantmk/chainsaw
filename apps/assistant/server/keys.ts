@@ -17,6 +17,7 @@ import type { AppConfig } from "@chainsaw/config/app";
 import {
   type AccountsStatus,
   type CreateLockResponse,
+  type MoveStoreResponse,
   type KeyActionResponse,
   type KeysStatus,
 } from "../shared/api.ts";
@@ -68,7 +69,10 @@ export class KeysStep {
   async accounts(): Promise<AccountsStatus> {
     const config = await readConfig(this.root);
     const keys = await this.keys();
-    const [state, check] = await Promise.all([readState(this.root), keys.readCheck()]);
+    const [state, check] = await Promise.all([
+      readState(this.root),
+      config.ok ? keys.readCheck(config.config.slug) : Promise.resolve({ results: {} }),
+    ]);
     const passed = passedOf(check);
     const list = config.ok ? accountsFor(config.config) : [];
     return {
@@ -109,7 +113,7 @@ export class KeysStep {
     const lock = await keys.age.status();
     if (!lock.recipient) return ["Make this computer's key: it locks the app's keys."];
     if (!lock.recoveryConfirmed) return ["Save your recovery key somewhere safe."];
-    return missingKeys(config.config, passedOf(await keys.readCheck())).map(
+    return missingKeys(config.config, passedOf(await keys.readCheck(config.config.slug))).map(
       (m) => `${m}: no working key yet.`,
     );
   }
@@ -122,16 +126,20 @@ export class KeysStep {
     let problem: string | null = null;
     if (lock.recipient) {
       try {
-        stored = await keys.stored();
+        stored = await keys.stored(config.slug);
       } catch (error) {
         if (!(error instanceof KeysError)) throw error;
         problem = error.message;
       }
     }
-    const check = await keys.readCheck();
+    const check = await keys.readCheck(config.slug);
     const saved = new Set(stored);
     return {
       lock: { ...lock, storedIn: await keys.storedIn() },
+      store: {
+        ...(await keys.location(config.slug)),
+        syncFolders: await keys.syncFolders(),
+      },
       problem,
       missing: missingKeys(config, passedOf(check)),
       keys: keysFor(config).map((spec) => ({
@@ -186,6 +194,37 @@ export class KeysStep {
     }
   }
 
+  /** Moves the key store into a synced folder (null: back to this computer's ~/.chainsaw/keys). */
+  async moveStore(target: string | null): Promise<MoveStoreResponse> {
+    try {
+      const { setAside } = await (await this.keys()).moveStore(target);
+      return { ok: true, setAside, keys: await this.status() };
+    } catch (error) {
+      if (error instanceof KeysError || error instanceof KeyStepError) {
+        return { ok: false, error: error.message };
+      }
+      throw error;
+    }
+  }
+
+  /** Settles a sync service's conflicted copy of this app's keys file. */
+  resolveConflict(name: string, keep: "this" | "other") {
+    return this.act(async (keys, config) => {
+      await keys.resolveConflict(config.slug, name, keep);
+      return null;
+    });
+  }
+
+  /** Another app on this computer that uses this slug, or null. */
+  async slugTaken(slug: string): Promise<string | null> {
+    return (await this.keys()).takenBy(slug);
+  }
+
+  /** The app's slug changed on the Details step: its keys follow. */
+  async renameApp(from: string, to: string): Promise<void> {
+    await (await this.keys()).renameApp(from, to);
+  }
+
   /** Shows the recovery key again, only until the owner says it's saved. */
   async revealRecovery(): Promise<CreateLockResponse> {
     const keys = await this.keys();
@@ -214,12 +253,14 @@ export class KeysStep {
   }
   /** Which keys passed their last check, by key id. No network. */
   async passed(): Promise<Record<string, boolean>> {
-    return passedOf(await (await this.keys()).readCheck());
+    const config = await readConfig(this.root);
+    if (!config.ok) return {};
+    return passedOf(await (await this.keys()).readCheck(config.config.slug));
   }
 
   /** One saved key's values, for this server's own calls (docs/adr/0040). Never sent to the page. */
   async readKey(id: string): Promise<Record<string, string> | null> {
-    return (await this.keys()).read(id);
+    return (await this.keys()).read((await this.config()).slug, id);
   }
 
   save(id: string, values: Record<string, string>) {

@@ -187,7 +187,7 @@ The server key also reads the provider's price list for the Assistant's Servers 
 
 ### Where they're kept
 
-The Assistant's **Keys** step saves each one under these names into the app's own encrypted keys file, `.chainsaw/keys.age`, which only this computer's age key opens ([ADR 0042](adr/0042-keys-in-age-encrypted-file-per-app.md)). Every app has its own file; the age key is the only thing apps share. Each is checked with one read-only call ([ADR 0039](adr/0039-accounts-and-keys-in-the-assistant.md)). `pnpm chainsaw keys check` runs the same checks. Keys whose destinations the app doesn't have aren't asked for.
+The Assistant's **Keys** step saves each one under these names into the app's own encrypted file in this computer's key store, `~/.chainsaw/keys/<slug>.age`, which only this computer's age key opens ([ADR 0042](adr/0042-keys-in-age-encrypted-file-per-app.md), [ADR 0043](adr/0043-central-key-store-per-computer.md)). Every copy of chainsaw on the computer reads that one folder, and each app has its own file; the age key is the only thing apps share. The Keys step can move the folder into Dropbox, OneDrive, iCloud Drive or Google Drive, which then backs up files it can't read, and it shows a sync service's conflicted copies for you to settle. Each is checked with one read-only call ([ADR 0039](adr/0039-accounts-and-keys-in-the-assistant.md)). `pnpm chainsaw keys check` runs the same checks. Keys whose destinations the app doesn't have aren't asked for.
 
 | Key | Names in the keys file | Checked with |
 | --- | --- | --- |
@@ -200,7 +200,7 @@ The Assistant's **Keys** step saves each one under these names into the app's ow
 | Microsoft | `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET` | client-credentials token, then `GET /v1.0/my/applications?top=1` (404 means no apps yet, and counts as working) |
 | PostHog | `POSTHOG_PERSONAL_API_KEY` | `GET /api/users/@me/` in the app's region |
 
-**This computer's age key** is made on the Keys step and kept in the OS keychain (or owner-only `~/.chainsaw/age-key.txt` without one). The page shows it once as the **recovery key** and saves no key until you say you've kept it somewhere safe (a password manager, or paper). On a new computer, copy the app's folder across and press **Restore** with the recovery key. Lose both the computer and the recovery key, and every key has to be made again.
+**This computer's age key** is made on the Keys step and kept in the OS keychain (or owner-only `~/.chainsaw/age-key.txt` without one). The page shows it once as the **recovery key** and saves no key until you say you've kept it somewhere safe (a password manager, or paper). On a new computer, press **Restore** with the recovery key, then choose the same synced folder. Lose the computer with the store not synced, or lose the recovery key, and every key has to be made again.
 
 We checked Infisical first and moved away from it: Infisical Cloud decrypts secrets on its own servers, bringing your own key is Enterprise-only, and the free plan allows 5 identities, people and machines together (checked 2026-12-12).
 

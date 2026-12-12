@@ -1,10 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { fakeFetch, fakeKeyServices, KEYS_CHECK, KEYS_FILE, memoryStore } from "@chainsaw/cli/keys";
+import { cp, mkdir, readdir, writeFile } from "node:fs/promises";
+import { fakeFetch, fakeKeyServices, memoryStore } from "@chainsaw/cli/keys";
 import type {
   AccountsStatus,
+  ConfigResponse,
   CreateLockResponse,
+  MoveStoreResponse,
   KeyActionResponse,
   KeysStatus,
   StepStatus,
@@ -28,6 +31,12 @@ async function api(method: string, path: string, body?: unknown) {
   return response;
 }
 const keys = async () => (await api("GET", "/api/keys")).json as KeysStatus;
+/** The harness's key store: test-helpers puts ~/.chainsaw in the temp root. */
+const storeDir = (root: string) => join(root, ".chainsaw-home", "keys");
+async function slugOf(harness: Harness) {
+  const r = (await harness.api("GET", "/api/config")).json as Extract<ConfigResponse, { ok: true }>;
+  return r.config.slug;
+}
 const step = async (id: string) =>
   ((await api("GET", "/api/steps")).json as StepStatus[]).find((s) => s.id === id);
 
@@ -125,7 +134,9 @@ describe("Keys step", () => {
     const cloudflare = body.keys.keys.find((k) => k.id === "cloudflare");
     expect(cloudflare?.fields.every((f) => f.stored)).toBe(true);
     expect(cloudflare?.result?.ok).toBe(true);
-    expect(await readFile(join(h.root, KEYS_FILE), "utf8")).not.toContain("SECRET");
+    expect(await readFile(join(storeDir(h.root), `${await slugOf(h)}.age`), "utf8")).not.toContain(
+      "SECRET",
+    );
     const { accounts } = (await api("GET", "/api/accounts")).json as AccountsStatus;
     expect(accounts.find((a) => a.id === "cloudflare")?.proven).toBe(true);
     expect((await step("keys"))?.reasons).not.toContain("Cloudflare: no working key yet.");
@@ -160,8 +171,9 @@ describe("Keys step", () => {
     const elsewhere = memoryStore();
     const other = await startHarness({ keys: { fetch, store: elsewhere } });
     try {
-      const { cp } = await import("node:fs/promises");
-      await cp(join(h.root, KEYS_FILE), join(other.root, KEYS_FILE));
+      const slug = await slugOf(h);
+      await mkdir(storeDir(other.root), { recursive: true });
+      await cp(join(storeDir(h.root), `${slug}.age`), join(storeDir(other.root), `${slug}.age`));
       // A fresh computer's own key can't open it, and says how to fix that.
       expect((await other.api("POST", "/api/keys/lock")).status).toBe(200);
       expect(((await other.api("GET", "/api/keys")).json as KeysStatus).problem).toMatch(
@@ -180,12 +192,75 @@ describe("Keys step", () => {
     }
   });
 
+  it("keeps the store in ~/.chainsaw/keys, unsynced, until moved to a synced folder and back", async () => {
+    let status = await keys();
+    expect(status.store.dir).toBe(storeDir(h.root));
+    expect(status.store.synced).toBe(false);
+    expect(status.store.conflicts).toEqual([]);
+    const synced = join(h.root, "Dropbox");
+    await mkdir(synced);
+    const missing = await api("PUT", "/api/keys/store", { target: join(h.root, "nope") });
+    expect(missing.status).toBe(422);
+    const r = await api("PUT", "/api/keys/store", { target: synced });
+    expect(r.status).toBe(200);
+    status = (r.json as Extract<MoveStoreResponse, { ok: true }>).keys;
+    expect(status.store).toMatchObject({ dir: join(synced, "chainsaw"), synced: true });
+    expect(status.keys.find((k) => k.id === "cloudflare")?.result?.ok).toBe(true);
+    expect((await readdir(storeDir(h.root))).filter((f) => f.endsWith(".age"))).toEqual([]);
+    const back = await api("PUT", "/api/keys/store", { target: null });
+    expect((back.json as Extract<MoveStoreResponse, { ok: true }>).keys.store.synced).toBe(false);
+  });
+
+  it("shows a sync service's conflicted copy and keeps the one chosen", async () => {
+    const slug = await slugOf(h);
+    const conflicted = `${slug} (Laptop's conflicted copy).age`;
+    await cp(join(storeDir(h.root), `${slug}.age`), join(storeDir(h.root), conflicted));
+    expect((await keys()).store.conflicts).toEqual([conflicted]);
+    const r = await api("PUT", "/api/keys/conflict", { name: conflicted, keep: "this" });
+    expect(r.status).toBe(200);
+    expect((r.json as Extract<KeyActionResponse, { ok: true }>).keys.store.conflicts).toEqual([]);
+    const wrong = await api("PUT", "/api/keys/conflict", { name: "other.age", keep: "other" });
+    expect(wrong.status).toBe(422);
+  });
+
+  it("the Details step renames the app's keys with its slug, and refuses another app's slug", async () => {
+    const config = ((await api("GET", "/api/config")).json as Extract<ConfigResponse, { ok: true }>)
+      .config;
+    const details = Object.fromEntries(
+      [
+        "name",
+        "description",
+        "destinations",
+        "slug",
+        "scheme",
+        "bundleId",
+        "androidPackage",
+        "windowsIdentity",
+        "domains",
+        "emailFrom",
+      ].map((k) => [k, (config as unknown as Record<string, unknown>)[k]]),
+    );
+    const renamed = await api("PUT", "/api/config/details", { ...details, slug: "pennywise" });
+    expect(renamed.status).toBe(200);
+    expect(await readdir(storeDir(h.root))).toContain("pennywise.age");
+    expect((await keys()).keys.find((k) => k.id === "cloudflare")?.result?.ok).toBe(true);
+
+    // Another app on this computer already owns "notes".
+    const apps = join(storeDir(h.root), "apps.json");
+    const owners = JSON.parse(await readFile(apps, "utf8")) as Record<string, unknown>;
+    await writeFile(apps, JSON.stringify({ ...owners, notes: { repo: "octo/notes", root: "/x" } }));
+    const refused = await api("PUT", "/api/config/details", { ...details, slug: "notes" });
+    expect(refused.status).toBe(422);
+    expect(JSON.stringify(refused.json)).toContain("Another app on this computer (octo/notes)");
+    await api("PUT", "/api/config/details", details);
+  });
+
   it("never sends a key value back, nor writes one to the check file", async () => {
     const everything = seen.join("\n");
     for (const secret of ["good-cloudflare-SECRET", "revoked-posthog-SECRET", recoveryKey]) {
       expect(everything).not.toContain(secret);
     }
-    const file = await readFile(join(h.root, KEYS_CHECK), "utf8");
+    const file = await readFile(join(storeDir(h.root), `${await slugOf(h)}.check.json`), "utf8");
     expect(file).not.toContain("SECRET");
     // Only the services saw the values.
     expect(calls.every((c) => /cloudflare\.com|posthog\.com/.test(c.url.host))).toBe(true);

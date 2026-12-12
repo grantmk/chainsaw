@@ -1,3 +1,5 @@
+import { mkdir } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { E2E_TOKEN } from "./constants.ts";
 
@@ -69,6 +71,24 @@ test("Keys: make this computer's key, save its recovery copy, save a working key
   await expect(page.getByTestId("key-posthog-detail")).toContainText("PostHog doesn't accept");
   await expect(page.getByTestId("not-done")).toContainText("PostHog: no working key yet.");
   await expect(page.getByTestId("not-done")).not.toContainText("Cloudflare");
+
+  // The store: only on this computer until a synced folder is chosen, then moved and back.
+  const store = page.getByTestId("key-store");
+  await expect(store.getByTestId("key-store-unsynced")).toBeVisible();
+  const { store: where } = (await (await page.request.get("/api/keys")).json()) as {
+    store: { dir: string };
+  };
+  const synced = join(dirname(dirname(where.dir)), "Synced");
+  await mkdir(synced, { recursive: true });
+  await store.getByLabel("Another synced folder").fill(synced);
+  await store.getByRole("button", { name: "Use this folder" }).click();
+  await expect(store.getByText("Backed up", { exact: true })).toBeVisible();
+  await expect(store).toContainText(join(synced, "chainsaw"));
+  await expect(store.getByTestId("key-store-unsynced")).toHaveCount(0);
+  await expect(cloudflare.getByText("Works")).toBeVisible();
+  await store.getByRole("button", { name: "Move them back to this computer" }).click();
+  await expect(store.getByTestId("key-store-unsynced")).toBeVisible();
+  await expect(cloudflare.getByText("Works")).toBeVisible();
 
   // AWS shows the policy to copy.
   await expect(

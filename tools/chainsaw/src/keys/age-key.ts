@@ -1,6 +1,5 @@
-// Where an app's bootstrap keys live (docs/adr/0042): one age-encrypted file in the app's own folder,
-// opened with this computer's age key. The age key is the only thing apps share; it lives in the OS
-// keychain, and its recovery copy is the owner's to keep.
+// This computer's age key (docs/adr/0042, 0043), which opens every app's keys file in the central
+// store; the only thing apps share. It lives in the OS keychain, and its recovery copy is the owner's.
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
@@ -8,8 +7,8 @@ import { Decrypter, Encrypter, generateIdentity, identityToRecipient } from "age
 import { z } from "zod";
 import type { CredentialStore } from "./store.ts";
 
-/** The app's keys, encrypted. Git-ignored with the rest of `.chainsaw/`. */
-export const KEYS_FILE = ".chainsaw/keys.age";
+/** Where 0042 kept an app's keys, in its own folder; moved into the central store when found. */
+export const LEGACY_KEYS_FILE = ".chainsaw/keys.age";
 /** Public facts about this computer's key (no secret): which key, and whether its copy is saved. */
 const AGE_STATE = "age.json";
 
@@ -32,7 +31,7 @@ export interface AgeKeyStatus {
   recoveryConfirmed: boolean;
 }
 
-async function writeAtomic(path: string, data: string | Uint8Array): Promise<void> {
+export async function writeAtomic(path: string, data: string | Uint8Array): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
   await writeFile(`${path}.tmp`, data, { mode: 0o600 });
   await rename(`${path}.tmp`, path);
@@ -120,11 +119,11 @@ export type AgeKey = ReturnType<typeof createAgeKey>;
 
 const valuesSchema = z.object({ version: z.literal(1), values: z.record(z.string(), z.string()) });
 
-/** The app's saved keys. Empty before the first save. */
-export async function readKeysFile(root: string, secret: string): Promise<Record<string, string>> {
+/** An app's saved keys, from its encrypted file. Empty before the first save. */
+export async function readKeysFile(path: string, secret: string): Promise<Record<string, string>> {
   let data: Uint8Array;
   try {
-    data = await readFile(join(root, KEYS_FILE));
+    data = await readFile(path);
   } catch {
     return {};
   }
@@ -141,14 +140,14 @@ export async function readKeysFile(root: string, secret: string): Promise<Record
   return valuesSchema.parse(JSON.parse(text)).values;
 }
 
-/** Replaces the app's keys file with these values, encrypted to this computer's key. */
+/** Replaces an app's keys file with these values, encrypted to this computer's key. */
 export async function writeKeysFile(
-  root: string,
+  path: string,
   secret: string,
   values: Record<string, string>,
 ): Promise<void> {
   const encrypter = new Encrypter();
   encrypter.addRecipient(await recipientOf(secret));
   const data = await encrypter.encrypt(JSON.stringify({ version: 1, values }));
-  await writeAtomic(join(root, KEYS_FILE), data);
+  await writeAtomic(path, data);
 }

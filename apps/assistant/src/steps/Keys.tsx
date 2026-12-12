@@ -1,5 +1,5 @@
 // The Keys step (docs/adr/0039, 0042): make this computer's key once, then paste each service's key.
-// It's saved encrypted in the app's own keys file and checked with one read-only call; this page
+// It's saved encrypted in the app's file in the computer's key store (0043) and checked with one read-only call; this page
 // never sees it again.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
@@ -9,6 +9,7 @@ import {
   type KeyActionResponse,
   type KeyRow,
   type KeysStatus,
+  type MoveStoreResponse,
 } from "../../shared/api.ts";
 import { CopyButton, FilePicker, LinkButton } from "@/components/actions";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -55,6 +56,9 @@ export function KeysStep() {
   return (
     <div className="space-y-4">
       <LockCard status={s} onChange={after} />
+      {s.lock.recipient !== null && s.lock.recoveryConfirmed && (
+        <StoreCard status={s} onChange={after} />
+      )}
       {s.lock.recipient !== null && s.lock.recoveryConfirmed && !s.problem && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -131,7 +135,8 @@ function LockCard({
       <h3 className="text-sm font-medium">Already have a recovery key?</h3>
       <p className="text-sm text-muted-foreground">
         On a new computer, or after a reinstall: paste the recovery key you saved, and this computer
-        can open your apps' keys again. Copy the app's folder here first.
+        can open your apps' keys again. If they're in a synced folder, choose that folder below
+        afterwards.
       </p>
       <div className="flex flex-wrap gap-2">
         <Input
@@ -169,12 +174,12 @@ function LockCard({
         </div>
         <CardDescription>
           {ready
-            ? `This app's keys are saved in one encrypted file in its own folder, which only this computer's key opens. ${
+            ? `This app's keys are saved in one encrypted file, which only this computer's key opens. ${
                 lock.storedIn === "file"
                   ? "This computer has no keychain, so the key is kept in a file only you can read."
-                  : "The key is kept in this computer's keychain, and opens every app you make here; each app's keys stay in that app's own file."
+                  : "The key is kept in this computer's keychain and opens every app's file here; each app's keys stay in their own file."
               }`
-            : "Your keys are saved encrypted, in a file in this app's folder. One key on this computer opens them, and nobody else, no company included, can read them."}
+            : "Your keys are saved encrypted, in one place on this computer with a file for each app. One key on this computer opens them, and nobody else, no company included, can read them."}
         </CardDescription>
       </CardHeader>
       <CardContent className={ready && !status.problem ? "hidden" : "space-y-5"}>
@@ -242,6 +247,149 @@ function LockCard({
           </section>
         )}
         {(status.problem ?? null) !== null && lock.recipient !== null && restoreForm}
+      </CardContent>
+    </Card>
+  );
+}
+function StoreCard({
+  status,
+  onChange,
+}: {
+  status: KeysStatus;
+  onChange: (data: KeyActionResponse) => Promise<void>;
+}) {
+  const queryClient = useQueryClient();
+  const [path, setPath] = useState("");
+  const [setAside, setSetAside] = useState<string[]>([]);
+  const move = useMutation({
+    mutationFn: (target: string | null) =>
+      api<MoveStoreResponse>("PUT", "/api/keys/store", { target }),
+    onSuccess: (data) => {
+      if (data.ok) {
+        setPath("");
+        setSetAside(data.setAside);
+        queryClient.setQueryData(["keys"], data.keys);
+      }
+    },
+  });
+  const resolve = useMutation({
+    mutationFn: (choice: { name: string; keep: "this" | "other" }) =>
+      api<KeyActionResponse>("PUT", "/api/keys/conflict", choice),
+    onSuccess: onChange,
+  });
+  const { store } = status;
+
+  return (
+    <Card data-testid="key-store">
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <CardTitle className="text-base">Where your keys are kept</CardTitle>
+          {store.synced && <Badge className="bg-success text-white">Backed up</Badge>}
+        </div>
+        <CardDescription>
+          {`Every app on this computer keeps its keys in its own file in one folder: ${store.dir}`}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {store.conflicts.map((name) => (
+          <Alert key={name} variant="destructive" data-testid="key-conflict">
+            <AlertTitle>Two versions of this app's keys</AlertTitle>
+            <AlertDescription className="space-y-2">
+              <p>{`Your sync service saved another computer's version beside this one: ${name}. Pick which to keep; the other is deleted.`}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    resolve.mutate({ name, keep: "this" });
+                  }}
+                >
+                  Keep this one
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    resolve.mutate({ name, keep: "other" });
+                  }}
+                >
+                  Keep the other
+                </Button>
+              </div>
+            </AlertDescription>
+          </Alert>
+        ))}
+        {errorOf(resolve) && <p className="text-sm text-destructive">{errorOf(resolve)}</p>}
+        {setAside.length > 0 && (
+          <Alert>
+            <AlertTitle>Some keys were already there</AlertTitle>
+            <AlertDescription>
+              {`The synced folder already had keys for ${setAside.join(", ")}, saved by another computer, so those are used now. This computer's copies are still in its own ~/.chainsaw/keys folder.`}
+            </AlertDescription>
+          </Alert>
+        )}
+        {!store.synced && (
+          <Alert data-testid="key-store-unsynced">
+            <AlertTitle>Only on this computer</AlertTitle>
+            <AlertDescription>
+              If this computer is lost, these keys go with it: the recovery key opens them but
+              doesn't bring them back. Keep them in a folder your sync service backs up. It only
+              ever sees them encrypted.
+            </AlertDescription>
+          </Alert>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {store.syncFolders.map((folder) => (
+            <Button
+              key={folder.path}
+              variant="outline"
+              title={folder.path}
+              disabled={move.isPending || store.dir.startsWith(folder.path)}
+              onClick={() => {
+                move.mutate(folder.path);
+              }}
+            >
+              {`Keep them in ${folder.name}`}
+            </Button>
+          ))}
+          {store.synced && (
+            <Button
+              variant="ghost"
+              disabled={move.isPending}
+              onClick={() => {
+                move.mutate(null);
+              }}
+            >
+              Move them back to this computer
+            </Button>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Input
+            aria-label="Another synced folder"
+            className="max-w-md"
+            placeholder={
+              store.syncFolders.length
+                ? "Or paste another folder's path"
+                : "Paste the path of a folder your sync service backs up"
+            }
+            value={path}
+            onChange={(e) => {
+              setPath(e.target.value);
+            }}
+          />
+          <Button
+            variant="outline"
+            disabled={move.isPending || !path.trim()}
+            onClick={() => {
+              move.mutate(path.trim());
+            }}
+          >
+            {move.isPending && <Loader2 className="size-4 animate-spin" />}
+            Use this folder
+          </Button>
+        </div>
+        {errorOf(move) && <p className="text-sm text-destructive">{errorOf(move)}</p>}
       </CardContent>
     </Card>
   );

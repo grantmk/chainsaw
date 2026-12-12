@@ -1,6 +1,6 @@
 # 0042. Each app's keys in its own age-encrypted file; one age key per computer is all apps share
 
-- **Status:** Accepted
+- **Status:** Accepted; where the files are kept is superseded by [0043](0043-central-key-store-per-computer.md) (one central store per computer)
 - **Date:** 2026-12-12
 - **Supersedes:** [0041](0041-shared-keys-across-apps.md) entirely, and the parts of [0039](0039-accounts-and-keys-in-the-assistant.md) and [0012](0012-agent-driven-provisioning.md) that make Infisical the secrets manager. 0039's Accounts step, key list, field names, one-call checks and keychain use stand.
 

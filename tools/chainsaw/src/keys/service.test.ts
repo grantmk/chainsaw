@@ -3,10 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AppConfig } from "@chainsaw/config/app";
-import { KEYS_FILE, KeysError, writeKeysFile } from "./age-key.ts";
+import { KeysError, writeKeysFile } from "./age-key.ts";
 import { fakeFetch } from "./fake-fetch.ts";
 import { fakeKeyServices } from "./fake-services.ts";
-import { createKeys, KEYS_CHECK } from "./service.ts";
+import { createKeys } from "./service.ts";
 import { layeredStore, memoryStore, type CredentialStore } from "./store.ts";
 
 const config = {
@@ -15,6 +15,7 @@ const config = {
   posthogRegion: "us",
   destinations: ["web"],
 } as unknown as AppConfig;
+const SLUG = config.slug;
 
 let root = "";
 let home = "";
@@ -27,9 +28,9 @@ afterEach(async () => {
   await rm(home, { recursive: true, force: true });
 });
 
-function setup(store = memoryStore()) {
+function setup(store = memoryStore(), at = root) {
   const { fetch, calls } = fakeFetch(...fakeKeyServices());
-  return { calls, store, fetch, keys: createKeys({ root, store, home, fetch }) };
+  return { calls, store, fetch, keys: createKeys({ root: at, store, home, fetch }) };
 }
 
 async function ready() {
@@ -38,17 +39,19 @@ async function ready() {
   return s;
 }
 
+const keysPath = () => join(home, "keys", `${SLUG}.age`);
+
 describe("keys service", () => {
   it("saving needs this computer's key first", async () => {
     const { keys } = setup();
     await expect(
       keys.save("posthog", { POSTHOG_PERSONAL_API_KEY: "good" }, config),
     ).rejects.toThrow("Make this computer's key first: it locks the app's keys.");
-    await expect(keys.stored()).rejects.toBeInstanceOf(KeysError);
-    expect((await keys.readCheck()).results).toEqual({});
+    await expect(keys.stored(SLUG)).rejects.toBeInstanceOf(KeysError);
+    expect((await keys.readCheck(SLUG)).results).toEqual({});
   });
 
-  it("saves every key, GitHub's too, in the app's one encrypted file, and records results without values", async () => {
+  it("saves every key, GitHub's too, in the app's file in the central store, results without values", async () => {
     const { keys } = await ready();
     const result = await keys.save(
       "posthog",
@@ -57,38 +60,40 @@ describe("keys service", () => {
     );
     expect(result.ok).toBe(true);
     await keys.save("github", { GITHUB_TOKEN: "good-g" }, config);
-    expect((await keys.stored()).sort()).toEqual(["GITHUB_TOKEN", "POSTHOG_PERSONAL_API_KEY"]);
-    expect(await keys.read("posthog")).toEqual({ POSTHOG_PERSONAL_API_KEY: "good-phx-123" });
-    const sealed = await readFile(join(root, KEYS_FILE), "utf8");
-    expect(sealed).not.toContain("good-phx-123");
-    const check = await readFile(join(root, KEYS_CHECK), "utf8");
+    expect((await keys.stored(SLUG)).sort()).toEqual(["GITHUB_TOKEN", "POSTHOG_PERSONAL_API_KEY"]);
+    expect(await keys.read(SLUG, "posthog")).toEqual({ POSTHOG_PERSONAL_API_KEY: "good-phx-123" });
+    expect(await readFile(keysPath(), "utf8")).not.toContain("good-phx-123");
+    const check = await readFile(join(home, "keys", `${SLUG}.check.json`), "utf8");
     expect(check).not.toContain("good-phx-123");
-    expect((await keys.readCheck()).results.posthog?.ok).toBe(true);
+    expect((await keys.readCheck(SLUG)).results.posthog?.ok).toBe(true);
 
     const bad = await keys.save("hetzner", { HCLOUD_TOKEN: "revoked" }, config);
     expect(bad.ok).toBe(false);
-    expect(await keys.read("hetzner")).toEqual({ HCLOUD_TOKEN: "revoked" });
+    expect(await keys.read(SLUG, "hetzner")).toEqual({ HCLOUD_TOKEN: "revoked" });
   });
 
   it("reads one saved key back for the server's own use, or null when it isn't all there", async () => {
     const { keys } = await ready();
-    expect(await keys.read("hetzner")).toBeNull();
+    expect(await keys.read(SLUG, "hetzner")).toBeNull();
     await keys.save("hetzner", { HCLOUD_TOKEN: "good-hz" }, config);
-    expect(await keys.read("hetzner")).toEqual({ HCLOUD_TOKEN: "good-hz" });
-    expect(await keys.read("nonsense")).toBeNull();
+    expect(await keys.read(SLUG, "hetzner")).toEqual({ HCLOUD_TOKEN: "good-hz" });
+    expect(await keys.read(SLUG, "nonsense")).toBeNull();
   });
 
-  it("each app has its own keys: a second app with the same computer key starts with none", async () => {
+  it("another app on this computer has its own file, and can't open this one's", async () => {
     const { store, fetch, keys } = await ready();
     await keys.save("hetzner", { HCLOUD_TOKEN: "good-h" }, config);
     const second = await mkdtemp(join(tmpdir(), "keys-second-"));
     try {
       const other = createKeys({ root: second, store, home, fetch });
-      expect(await other.stored()).toEqual([]);
-      expect((await other.age.status()).recipient).not.toBeNull();
-      await other.save("github", { GITHUB_TOKEN: "good-other" }, config);
-      expect(await other.stored()).toEqual(["GITHUB_TOKEN"]);
-      expect(await keys.stored()).toEqual(["HCLOUD_TOKEN"]);
+      const notes = { ...config, slug: "notes" };
+      expect(await other.stored("notes")).toEqual([]);
+      await other.save("github", { GITHUB_TOKEN: "good-other" }, notes);
+      expect(await other.stored("notes")).toEqual(["GITHUB_TOKEN"]);
+      expect(await keys.stored(SLUG)).toEqual(["HCLOUD_TOKEN"]);
+      // The same slug from another app is refused, not read.
+      await expect(other.stored(SLUG)).rejects.toThrow(/is called budgetly/);
+      expect(await other.takenBy(SLUG)).toBe(root);
     } finally {
       await rm(second, { recursive: true, force: true });
     }
@@ -96,7 +101,7 @@ describe("keys service", () => {
 
   it("checks every saved key the app needs and skips the rest", async () => {
     const { store, keys } = await ready();
-    await writeKeysFile(root, (await store.get()) ?? "", {
+    await writeKeysFile(keysPath(), (await store.get()) ?? "", {
       CLOUDFLARE_ACCOUNT_ID: "acc",
       CLOUDFLARE_API_TOKEN: "good-cf",
       ASC_KEY_ID: "apple-isn't-needed-for-web",
@@ -111,8 +116,8 @@ describe("keys service", () => {
   it("a key no longer saved loses its result", async () => {
     const { store, keys } = await ready();
     await keys.save("posthog", { POSTHOG_PERSONAL_API_KEY: "good-phx" }, config);
-    await writeKeysFile(root, (await store.get()) ?? "", {});
-    expect((await keys.readCheck()).results).toEqual({});
+    await writeKeysFile(keysPath(), (await store.get()) ?? "", {});
+    expect((await keys.readCheck(SLUG)).results).toEqual({});
     expect((await keys.checkAll(config)).results.posthog).toBeUndefined();
   });
 
@@ -121,8 +126,16 @@ describe("keys service", () => {
     await keys.save("posthog", { POSTHOG_PERSONAL_API_KEY: "good-phx" }, config);
     const elsewhere = setup(memoryStore());
     await elsewhere.keys.age.create();
-    await expect(elsewhere.keys.stored()).rejects.toThrow(/restore the recovery key/);
-    expect((await elsewhere.keys.readCheck()).results).toEqual({});
+    await expect(elsewhere.keys.stored(SLUG)).rejects.toThrow(/restore the recovery key/);
+    expect((await elsewhere.keys.readCheck(SLUG)).results).toEqual({});
+  });
+
+  it("renaming the app takes its keys along", async () => {
+    const { keys } = await ready();
+    await keys.save("hetzner", { HCLOUD_TOKEN: "good-h" }, config);
+    await keys.renameApp(SLUG, "pennywise");
+    expect(await keys.stored("pennywise")).toEqual(["HCLOUD_TOKEN"]);
+    expect((await keys.readCheck("pennywise")).results.hetzner?.ok).toBe(true);
   });
 
   it("two keys saved at once are both kept, with their results", async () => {
@@ -135,8 +148,8 @@ describe("keys service", () => {
       keys.save("digitalocean", { DIGITALOCEAN_TOKEN: "good-d" }, config),
       keys.checkAll(config),
     ]);
-    expect((await keys.stored()).length).toBe(4);
-    const results = (await keys.readCheck()).results;
+    expect((await keys.stored(SLUG)).length).toBe(4);
+    const results = (await keys.readCheck(SLUG)).results;
     expect(Object.keys(results).sort()).toEqual(["digitalocean", "github", "hetzner", "posthog"]);
     expect(Object.values(results).every((r) => r.ok)).toBe(true);
   });

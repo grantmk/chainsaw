@@ -1,18 +1,23 @@
-// The Keys step's logic, shared by the Assistant and `chainsaw keys` (docs/adr/0042): this
-// computer's age key, saving a key into the app's encrypted keys file, and checking keys.
+// The Keys step's logic, shared by the Assistant and `chainsaw keys` (docs/adr/0042, 0043): this
+// computer's age key, saving a key into the app's file in the central store, and checking keys.
 // No key value is returned to a caller outside this process, logged, or written unencrypted.
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { readFile } from "node:fs/promises";
 import { execa } from "execa";
 import { z } from "zod";
 import { gitHubRepoOf, TEMPLATE_REPO, type AppConfig } from "@chainsaw/config/app";
-import { createAgeKey, KeysError, readKeysFile, writeKeysFile, type AgeKey } from "./age-key.ts";
+import {
+  createAgeKey,
+  KeysError,
+  readKeysFile,
+  writeAtomic,
+  writeKeysFile,
+  type AgeKey,
+} from "./age-key.ts";
 import { cleanValues, keysFor, keySpec, type KeySpec } from "./catalog.ts";
 import type { FetchLike } from "./fake-fetch.ts";
+import { createKeyStore, findSyncFolders, type AppOwner, type KeyStore } from "./key-store.ts";
 import type { CredentialStore } from "./store.ts";
 import { verifyKey, type KeyResult, type VerifyContext } from "./verify.ts";
-
-export const KEYS_CHECK = ".chainsaw/keys-check.json";
 
 const resultSchema = z.object({ ok: z.boolean(), detail: z.string(), checkedAt: z.string() });
 export const keysCheckSchema = z.object({ results: z.record(z.string(), resultSchema) });
@@ -25,7 +30,7 @@ export interface KeysOptions {
   root: string;
   /** Where this computer's age key is kept (the OS keychain; tests pass a memory store). */
   store: CredentialStore;
-  /** Where the key's public facts are kept (`~/.chainsaw` unless CHAINSAW_HOME says otherwise). */
+  /** `~/.chainsaw` unless CHAINSAW_HOME says otherwise: the key's public facts and the key store. */
   home?: string;
   fetch?: FetchLike;
 }
@@ -55,23 +60,48 @@ function valuesFor(spec: KeySpec, all: Record<string, string>): Record<string, s
 
 export function createKeys({ root, store, home, fetch = globalThis.fetch }: KeysOptions) {
   const age: AgeKey = createAgeKey({ store, ...(home === undefined ? {} : { home }) });
+  const keyStore: KeyStore = createKeyStore(home === undefined ? {} : { home });
+  const owner = async (): Promise<AppOwner> => {
+    const repo = await appRepo(root);
+    return { repo: repo ? `${repo.owner}/${repo.name}` : null, root };
+  };
 
-  async function values(): Promise<Record<string, string>> {
+  /** The app's file, once its slug is known to be its own. Brings in a 0042 file first. */
+  async function own(slug: string) {
+    await keyStore.adopt(root, slug);
+    const who = await owner();
+    const taken = await keyStore.takenBy(slug, who);
+    if (taken) {
+      throw new KeysError(
+        `Another app on this computer (${taken}) is called ${slug}: give this one a different short name on the Details step.`,
+      );
+    }
+    return { ...(await keyStore.paths(slug)), who };
+  }
+
+  async function secretOrThrow(): Promise<string> {
     const secret = await age.secret();
     if (!secret) throw new KeysError(NO_KEY);
-    return readKeysFile(root, secret);
+    return secret;
+  }
+
+  async function values(slug: string): Promise<Record<string, string>> {
+    const secret = await secretOrThrow();
+    return readKeysFile((await own(slug)).keys, secret);
   }
 
   /** The last results, for keys still saved. No results while the keys can't be opened. */
-  async function readCheck(): Promise<KeysCheck> {
+  async function readCheck(slug: string): Promise<KeysCheck> {
+    const saved = await values(slug).catch(() => null);
+    if (!saved) return { results: {} };
     let check: KeysCheck;
     try {
-      check = keysCheckSchema.parse(JSON.parse(await readFile(join(root, KEYS_CHECK), "utf8")));
+      check = keysCheckSchema.parse(
+        JSON.parse(await readFile((await keyStore.paths(slug)).check, "utf8")),
+      );
     } catch {
       return { results: {} };
     }
-    const saved = await values().catch(() => null);
-    if (!saved) return { results: {} };
     return {
       results: Object.fromEntries(
         Object.entries(check.results).filter(([id]) => {
@@ -90,16 +120,13 @@ export function createKeys({ root, store, home, fetch = globalThis.fetch }: Keys
     return next;
   }
 
-  async function record(results: Record<string, KeyResult>): Promise<KeysCheck> {
-    const check = await readCheck();
+  async function record(slug: string, results: Record<string, KeyResult>): Promise<KeysCheck> {
+    const check = await readCheck(slug);
     const checkedAt = new Date().toISOString();
     for (const [id, result] of Object.entries(results)) {
       check.results[id] = { ...result, checkedAt };
     }
-    const path = join(root, KEYS_CHECK);
-    await mkdir(dirname(path), { recursive: true });
-    await writeFile(`${path}.tmp`, `${JSON.stringify(check, null, 2)}\n`);
-    await rename(`${path}.tmp`, path);
+    await writeAtomic((await keyStore.paths(slug)).check, `${JSON.stringify(check, null, 2)}\n`);
     return check;
   }
 
@@ -117,18 +144,43 @@ export function createKeys({ root, store, home, fetch = globalThis.fetch }: Keys
     /** Where this computer's key is kept. */
     storedIn: async (): Promise<CredentialStore["kind"]> => (await store.where()) ?? store.kind,
 
+    /** Where the store is, whether it's synced, and any conflicted copies of this app's file. */
+    async location(slug: string) {
+      return {
+        dir: await keyStore.dir(),
+        synced: await keyStore.synced(),
+        conflicts: await keyStore.conflicts(slug),
+      };
+    },
+
+    syncFolders: () => findSyncFolders(),
+
+    /** Moves the whole store (every app's file) into a synced folder, or back with null. */
+    moveStore: (target: string | null) =>
+      serial(async () => keyStore.move(target, await secretOrThrow())),
+
+    resolveConflict: (slug: string, name: string, keep: "this" | "other") =>
+      serial(async () => keyStore.resolve(slug, name, keep, await secretOrThrow())),
+
+    /** Another app on this computer already uses this slug (its repository or folder), or null. */
+    takenBy: async (slug: string) => keyStore.takenBy(slug, await owner()),
+
+    /** The app's slug changed: its files follow. */
+    renameApp: (from: string, to: string) =>
+      serial(async () => keyStore.rename(from, to, await owner())),
+
     /** Names of the app's saved keys (no values). */
-    async stored(): Promise<string[]> {
-      return Object.keys(await values());
+    async stored(slug: string): Promise<string[]> {
+      return Object.keys(await values(slug));
     },
 
     /**
      * One saved key's values, for this process's own calls (never sent to the page or logged).
      * Null when any of the key's fields is missing.
      */
-    async read(id: string): Promise<Record<string, string> | null> {
+    async read(slug: string, id: string): Promise<Record<string, string> | null> {
       const spec = keySpec(id);
-      return spec ? valuesFor(spec, await values()) : null;
+      return spec ? valuesFor(spec, await values(slug)) : null;
     },
 
     /** Saves one key's values into the app's keys file, then checks it. */
@@ -137,11 +189,15 @@ export function createKeys({ root, store, home, fetch = globalThis.fetch }: Keys
       if (!spec) throw new Error(`There's no key called ${id}.`);
       const clean = cleanValues(spec, input);
       return serial(async () => {
-        const secret = await age.secret();
-        if (!secret) throw new KeysError(NO_KEY);
-        await writeKeysFile(root, secret, { ...(await readKeysFile(root, secret)), ...clean });
+        const secret = await secretOrThrow();
+        const file = await own(config.slug);
+        await keyStore.claim(config.slug, file.who);
+        await writeKeysFile(file.keys, secret, {
+          ...(await readKeysFile(file.keys, secret)),
+          ...clean,
+        });
         const result = await verifyKey(id, clean, await context(config));
-        await record({ [id]: result });
+        await record(config.slug, { [id]: result });
         return result;
       });
     },
@@ -149,14 +205,14 @@ export function createKeys({ root, store, home, fetch = globalThis.fetch }: Keys
     /** Checks every key the app needs that's saved. */
     checkAll: (config: AppConfig): Promise<KeysCheck> =>
       serial(async () => {
-        const saved = await values();
+        const saved = await values(config.slug);
         const ctx = await context(config);
         const results: Record<string, KeyResult> = {};
         for (const spec of keysFor(config)) {
           const own = valuesFor(spec, saved);
           if (own) results[spec.id] = await verifyKey(spec.id, own, ctx);
         }
-        return record(results);
+        return record(config.slug, results);
       }),
   };
 }

@@ -17,6 +17,8 @@ import {
   searchKeySchema,
   SEARCH_PART,
   accountHaveSchema,
+  moveStoreSchema,
+  resolveConflictSchema,
   restoreLockSchema,
   saveKeySchema,
   saveServersSchema,
@@ -200,6 +202,21 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
       keyAction(res, await keys.restoreLock(recoveryKey));
     }),
   );
+  app.put(
+    "/api/keys/store",
+    route(async (req, res) => {
+      const { target } = moveStoreSchema.parse(req.body);
+      const result = await keys.moveStore(target);
+      res.status(result.ok ? 200 : 422).json(result);
+    }),
+  );
+  app.put(
+    "/api/keys/conflict",
+    route(async (req, res) => {
+      const { name, keep } = resolveConflictSchema.parse(req.body);
+      keyAction(res, await keys.resolveConflict(name, keep));
+    }),
+  );
   app.post(
     "/api/keys/lock/reveal",
     route(async (_req, res) => {
@@ -252,7 +269,28 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
   app.put(
     "/api/config/details",
     route(async (req, res) => {
-      const result = await saveDetails(root, detailsUpdateSchema.parse(req.body));
+      const details = detailsUpdateSchema.parse(req.body);
+      const before = await readConfig(root);
+      const from = before.ok ? before.config.slug : null;
+      // Slugs name each app's keys file in the computer's key store (docs/adr/0043).
+      if (details.slug !== from) {
+        const taken = await keys.slugTaken(details.slug);
+        if (taken) {
+          res.status(422).json({
+            ok: false,
+            error: "Fix the highlighted fields.",
+            issues: [
+              {
+                path: "slug",
+                message: `Another app on this computer (${taken}) uses this short name: pick another.`,
+              },
+            ],
+          });
+          return;
+        }
+      }
+      const result = await saveDetails(root, details);
+      if (result.ok && from && from !== details.slug) await keys.renameApp(from, details.slug);
       res.status(result.ok ? 200 : 422).json(result);
     }),
   );

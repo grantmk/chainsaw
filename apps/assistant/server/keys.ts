@@ -184,7 +184,10 @@ export class KeysStep {
   connect(identity: InfisicalIdentity | null) {
     return this.act(async (keys, config) => {
       await keys.connect(identity, config);
-      await keys.checkAll(config);
+      // Connected either way: a check that can't read Infisical shows as the status's problem.
+      await keys.checkAll(config).catch((error: unknown) => {
+        if (!(error instanceof InfisicalError)) throw error;
+      });
       return null;
     });
   }

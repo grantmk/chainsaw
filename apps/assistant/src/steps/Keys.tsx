@@ -148,6 +148,9 @@ function InfisicalCard({
             >
               Forget on this computer
             </Button>
+            <p className="basis-full text-xs text-muted-foreground">
+              Forgetting signs out every app on this computer. The keys stay in Infisical.
+            </p>
           </div>
         ) : (
           <>

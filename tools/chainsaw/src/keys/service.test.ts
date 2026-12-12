@@ -115,6 +115,52 @@ describe("keys service", () => {
     );
   });
 
+  it("after Forget, a different identity looks the shared project up again", async () => {
+    const { calls, keys } = setup();
+    const lookups = () =>
+      calls.filter((c) => c.method === "GET" && c.url.pathname === "/api/v1/projects").length;
+    await keys.connect(identity, config);
+    await keys.stored();
+    const before = lookups();
+    await keys.forget();
+    await keys.connect({ ...identity, clientId: "another-identity" }, config);
+    expect(lookups()).toBeGreaterThan(before + 1);
+  });
+
+  it("a sign-in changed by another app's window is noticed without reconnecting", async () => {
+    const { calls, store, keys } = setup();
+    const lookups = () =>
+      calls.filter((c) => c.method === "GET" && c.url.pathname === "/api/v1/projects").length;
+    await keys.connect(identity, config);
+    await keys.stored();
+    const before = lookups();
+    await keys.stored();
+    expect(lookups()).toBe(before);
+    await store.set(JSON.stringify({ ...identity, clientId: "set-by-another-app" }));
+    await keys.stored();
+    expect(lookups()).toBe(before + 1);
+  });
+
+  it("counts a key as saved only where it's kept", async () => {
+    const { state, keys } = setup();
+    await keys.connect(identity, config);
+    // A copy left in the app's own project (from before keys were shared) isn't read.
+    state.secrets.set("proj-1", new Map([["HCLOUD_TOKEN", "good-old"]]));
+    expect(await keys.stored()).toEqual([]);
+    expect(await keys.read("hetzner")).toBeNull();
+  });
+
+  it("an app connected in another region than this computer's sign-in counts as not connected", async () => {
+    const { keys } = setup();
+    await keys.connect(identity, config);
+    await writeFile(
+      join(root, PROJECT_FILE),
+      `version: 1\ngeneral:\n  domain: ${INFISICAL_REGIONS.eu}\nsecrets-management:\n  project-id: proj-1\n`,
+    );
+    expect(await keys.connection()).toBeNull();
+    expect(await keys.stored()).toEqual([]);
+  });
+
   it("saving needs a connection", async () => {
     const { keys } = setup();
     await expect(

@@ -201,6 +201,8 @@ The Assistant's **Keys** step saves each one into Infisical (environment `prod`,
 | Microsoft | `MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET` | client-credentials token, then `GET /v1.0/my/applications?top=1` (404 means no apps yet, and counts as working) |
 | PostHog | `POSTHOG_PERSONAL_API_KEY` | `GET /api/users/@me/` in the app's region |
 
+**Infisical's free plan** (checked 2026-12-12, infisical.com/pricing): unlimited projects, 3 environments, 10 secret syncs, and **5 identities, people and machines together**. You and the chainsaw identity use 2. So provisioning must not give every server or build its own Infisical identity: it pushes each environment's secrets to where they run (over SSH or a secret sync) instead, unless the owner moves to a paid plan. External KMS is Enterprise-only.
+
 The Assistant signs in to Infisical as a **machine identity** you make once (Universal Auth, organisation role Admin). Its client ID and secret stay in this computer's keychain, never in the repo. The project's id is in `.infisical.yaml`, which is committed and holds no secret.
 
 ## Approval gates

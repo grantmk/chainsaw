@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { execa } from "execa";
 import { z } from "zod";
 import { gitHubRepoOf, TEMPLATE_REPO, type AppConfig } from "@chainsaw/config/app";
-import { cleanValues, keysFor, keySpec, type KeySpec } from "./catalog.ts";
+import { cleanValues, KEYS, keysFor, keySpec, type KeySpec } from "./catalog.ts";
 import type { FetchLike } from "./fake-fetch.ts";
 import {
   createInfisical,
@@ -94,15 +94,17 @@ export function createKeys({ root, store, fetch = globalThis.fetch }: KeysOption
     sharedId: string;
   }
 
-  let shared: { domain: string; id: Promise<string> } | null = null;
-  function sharedProject(client: InfisicalClient, domain: string): Promise<string> {
-    if (shared?.domain !== domain) {
+  /** The shared project's id, per sign-in (a different identity may be another organisation). */
+  let shared: { who: string; id: Promise<string> } | null = null;
+  function sharedProject(client: InfisicalClient, signIn: InfisicalIdentity): Promise<string> {
+    const who = `${signIn.domain} ${signIn.clientId}`;
+    if (shared?.who !== who) {
       const id = (async () => {
         const project = await client.findOrCreateProject(SHARED_PROJECT.slug, SHARED_PROJECT.name);
         await client.ensureFolder(project.id);
         return project.id;
       })();
-      shared = { domain, id };
+      shared = { who, id };
       // A failed lookup is asked again next time.
       id.catch(() => {
         if (shared?.id === id) shared = null;
@@ -114,12 +116,13 @@ export function createKeys({ root, store, fetch = globalThis.fetch }: KeysOption
   async function connected(): Promise<Connected | null> {
     const id = await identity();
     const project = await readProjectFile(root);
-    if (!id || !project) return null;
+    // An app connected in another region than this computer's sign-in can't be read with it.
+    if (!id || !project || project.domain !== id.domain) return null;
     const client = createInfisical(id, { fetch });
     return {
       client,
       projectId: project.projectId,
-      sharedId: await sharedProject(client, id.domain),
+      sharedId: await sharedProject(client, id),
     };
   }
 
@@ -193,7 +196,7 @@ export function createKeys({ root, store, fetch = globalThis.fetch }: KeysOption
     async connection(): Promise<Connection | null> {
       const id = await identity();
       const project = await readProjectFile(root);
-      return id && project
+      return id && project && project.domain === id.domain
         ? {
             domain: id.domain,
             projectId: project.projectId,
@@ -223,7 +226,9 @@ export function createKeys({ root, store, fetch = globalThis.fetch }: KeysOption
       await client.login();
       const project = await client.findOrCreateProject(app.slug, app.name);
       await client.ensureFolder(project.id);
-      await sharedProject(client, id.domain);
+      // Looked up afresh: the identity may be new, or the project gone since.
+      shared = null;
+      await sharedProject(client, id);
       if (input) await store.set(JSON.stringify(id));
       await writeProjectFile(root, { domain: id.domain, projectId: project.id });
       return project;
@@ -231,6 +236,7 @@ export function createKeys({ root, store, fetch = globalThis.fetch }: KeysOption
 
     /** Forgets the identity on this computer (for every app). The projects and keys stay. */
     async forget() {
+      shared = null;
       await store.delete();
     },
 
@@ -238,11 +244,20 @@ export function createKeys({ root, store, fetch = globalThis.fetch }: KeysOption
     async stored(): Promise<string[]> {
       const c = await connected();
       if (!c) return [];
+      // Each name only from the project its key is kept in: a stray copy elsewhere isn't read.
+      const fieldsOf = (scope: "app" | "shared") =>
+        new Set(
+          KEYS.filter((s) => (s.scope === "app" ? "app" : "shared") === scope).flatMap((s) =>
+            s.fields.map((f) => f.name),
+          ),
+        );
       const [own, common] = await Promise.all([
         c.client.names(c.projectId),
         c.client.names(c.sharedId),
       ]);
-      return [...new Set([...own, ...common])];
+      const app = fieldsOf("app");
+      const everyone = fieldsOf("shared");
+      return [...own.filter((n) => app.has(n)), ...common.filter((n) => everyone.has(n))];
     },
 
     /**

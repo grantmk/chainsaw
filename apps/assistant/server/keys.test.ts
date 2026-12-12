@@ -8,6 +8,7 @@ import {
   fakeKeyServices,
   KEYS_CHECK,
   memoryStore,
+  on,
 } from "@chainsaw/cli/keys";
 import type { AccountsStatus, KeyActionResponse, KeysStatus, StepStatus } from "../shared/api.ts";
 import { startHarness, type Harness } from "./test-helpers.ts";
@@ -185,6 +186,27 @@ describe("Keys step", () => {
       expect(status.keys.find((k) => k.id === "github")?.result).toBeNull();
     } finally {
       await second.stop();
+    }
+  });
+
+  it("a connect that worked still says so when checking the keys afterwards fails", async () => {
+    const flaky = fakeFetch(
+      on("GET app.infisical.com/api/v4/secrets", { status: 500, json: { message: "boom" } }),
+      ...fakeInfisical(fakeInfisicalState("good-secret")),
+    );
+    const other = await startHarness({ keys: { fetch: flaky.fetch, store: memoryStore() } });
+    try {
+      const r = await other.api("PUT", "/api/keys/infisical", {
+        region: "us",
+        clientId: "id",
+        clientSecret: "good-secret",
+      });
+      expect(r.status).toBe(200);
+      const status = (r.json as Extract<KeyActionResponse, { ok: true }>).keys;
+      expect(status.connection).not.toBeNull();
+      expect(status.problem).toMatch(/Infisical/);
+    } finally {
+      await other.stop();
     }
   });
 

@@ -52,7 +52,9 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] Admin **Releases** console ([ADR 0015](adr/0015-release-console-in-admin.md)): cross-environment status, pause / rollback / approve / advance rollout through the release controller; release-manager role, 2FA + re-auth, audit log (after Phase 6b)
 - [x] `apps/site` locally ([0035](adr/0035-marketing-site-built.md)): WordPress + MariaDB in Docker (`pnpm site:up`), block theme, one must-use plugin, pages (home, download, support, privacy policy, terms), links to every destination from `chainsaw.config.ts` ("coming soon" until `storeIds` are set), Playwright e2e in `platform-check`
 - [ ] `apps/site` in production: deployed with Kamal, Cloudflare Access on `wp-admin`, 2FA, auto-updates, backups to R2, `CHAINSAW_POSTHOG_KEY`, R2 CORS for the update feeds; official store badges once the listings exist
-- [ ] Search Console ([ADR 0036](adr/0036-search-console-keywords.md)): provisioning step (enable APIs, verify `sc-domain:` by DNS TXT, service-account owner, submit `wp-sitemap.xml`), `pnpm chainsaw search-terms` report into `docs/app/search-terms.md` with the "write about these" list, CSV fallback
+- [x] Search terms ([ADR 0036](adr/0036-search-console-keywords.md), [0038](adr/0038-search-console-in-the-assistant.md)): the Assistant's Search terms step connects a read-only key (or takes a Search Console export) and runs `chainsaw search-terms`: the "write about these" list (almost there, shown not chosen, no page of its own, rising), every term, brand searches apart, AI-feature figures; report in `docs/app/search-terms.md`
+- [ ] Search Console provisioning (Phase 7): enable the APIs, verify `sc-domain:` by DNS TXT, service-account owner, submit `wp-sitemap.xml`, the key into the secrets manager
+- [ ] Search Console against a real property: manual check 13 in PLATFORMS.md (needs the owner's key)
 - [ ] Draft WordPress articles from the search-terms list through the REST API (drafts only; a person publishes)
 
 ## Phase 6: Release pipelines
@@ -103,7 +105,7 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [x] `chainsaw platform-check` + [PLATFORMS.md](PLATFORMS.md): the whole local setup in one ordered sequence (install, checks, bootstrap, API, web sign-in e2e, Metro, Assistant e2e, cleanup) in a throwaway worktree, recording each platform's result
 - [ ] Run `pnpm chainsaw platform-check` and the manual checks on macOS and on Windows. Windows x64: automated check passes (2026-12-08), manual checks still to do. macOS: not run yet
 - [x] Run on this computer ([ADR 0037](adr/0037-owner-runs-everything-from-the-assistant.md)): a button for everything the owner runs (database and test mailbox with first-time setup and reset, app + server + admin, marketing site, desktop app and its installer, checks, chainsaw updates), progress in words, errors explained, output on request; done when the app's server answers
-- [ ] Steps 4–7, 9–10: Look, Accounts, Keys, Servers, Provision, Ship (and the Search Console report), each with its check and its buttons on the same runner
+- [ ] Steps 4–7, 9–10: Look, Accounts, Keys, Servers, Provision, Ship, each with its check and its buttons on the same runner
 - [ ] Fill in the template owner's affiliate links (`apps/assistant/assistant.config.ts`) and the disclosure wording
 - [ ] `create-chainsaw` npm package (`npm create chainsaw@latest my-app`: `git clone` the template with its history, rename `origin` to `upstream`, install, open the Assistant; not giget, whose history-less copy can't merge template updates, [ADR 0030](adr/0030-each-app-its-own-github-repo.md)); publishing needs the owner's go-ahead and npm account
 - [ ] Tooling respects `destinations` (skip desktop/store fields and builds that aren't destinations)

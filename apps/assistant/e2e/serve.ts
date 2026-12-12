@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { startAssistant } from "../server/app.ts";
 import { PlainMultiplexer } from "../server/terminals/plain.ts";
 import { FakeGitHub } from "../server/test-helpers.ts";
-import { fakeParts } from "../server/test-parts.ts";
+import { fakeParts, fakeSearchPart } from "../server/test-parts.ts";
 import { findTmux, TmuxMultiplexer } from "../server/terminals/tmux.ts";
 import {
   E2E_PART_PORT,
@@ -54,7 +54,17 @@ const assistant = await startAssistant({
   github: new FakeGitHub(),
   templateRepo: E2E_TEMPLATE_REPO,
   // Stand-ins for Docker, WordPress and the rest: the Run page drives real processes, quickly.
-  parts: fakeParts(E2E_PART_PORT),
+  parts: [...fakeParts(E2E_PART_PORT), fakeSearchPart(root)],
+  // A stand-in Google: the service account can read the template's example.com.
+  searchConsole: {
+    token: () => Promise.resolve("e2e"),
+    fetch: () =>
+      Promise.resolve(
+        Response.json({
+          siteEntry: [{ siteUrl: "sc-domain:example.com", permissionLevel: "siteRestrictedUser" }],
+        }),
+      ),
+  },
 });
 console.log(`e2e Assistant on ${assistant.url} (root ${root})`);
 

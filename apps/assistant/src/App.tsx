@@ -10,6 +10,7 @@ import { DetailsStep } from "./steps/Details.tsx";
 import { GitHubStep } from "./steps/GitHub.tsx";
 import { IdeaStep } from "./steps/Idea.tsx";
 import { RunStep } from "./steps/Run.tsx";
+import { SearchTermsStep } from "./steps/SearchTerms.tsx";
 import { TerminalPanel } from "./terminal/TerminalPanel.tsx";
 import { TerminalsProvider } from "./terminal/terminals.tsx";
 
@@ -123,6 +124,7 @@ export function App() {
               )}
               {step === "idea" && <IdeaStep />}
               {step === "run" && <RunStep />}
+              {step === "search" && <SearchTermsStep />}
               {current?.status === "coming" && (
                 <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">
                   This step is coming next. Until then, <code>/chainsaw-kickoff</code> in your

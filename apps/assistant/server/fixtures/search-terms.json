@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T15:41:42.967Z",
+  "generatedAt": "2026-12-12T12:00:00.000Z",
   "source": "csv",
   "property": null,
   "window": {
@@ -39,16 +39,6 @@
   ],
   "terms": [
     {
-      "query": "budgetly login",
-      "clicks": 100,
-      "impressions": 500,
-      "ctr": 0.2,
-      "position": 1,
-      "topPage": null,
-      "pages": [],
-      "previousImpressions": null
-    },
-    {
       "query": "envelope budgeting",
       "clicks": 20,
       "impressions": 1000,
@@ -69,6 +59,16 @@
       "previousImpressions": null
     },
     {
+      "query": "budget app, for couples",
+      "clicks": 0,
+      "impressions": 100,
+      "ctr": 0,
+      "position": 30,
+      "topPage": null,
+      "pages": [],
+      "previousImpressions": null
+    },
+    {
       "query": "zero based budget",
       "clicks": 0,
       "impressions": 50,
@@ -81,11 +81,11 @@
   ],
   "branded": [
     {
-      "query": "budget app, for couples",
-      "clicks": 0,
-      "impressions": 100,
-      "ctr": 0,
-      "position": 30,
+      "query": "budgetly login",
+      "clicks": 100,
+      "impressions": 500,
+      "ctr": 0.2,
+      "position": 1,
       "topPage": null,
       "pages": [],
       "previousImpressions": null

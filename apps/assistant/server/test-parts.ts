@@ -1,5 +1,9 @@
 // Stand-in parts for the Run step's tests: real processes (server/fixtures/fake-part.ts), no Docker.
+import { copyFile, mkdir } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { SEARCH_PART } from "../shared/api.ts";
+import { hasKey } from "./search-console.ts";
 import { answers, type PartSpec, type Step } from "./run.ts";
 
 const fixture = fileURLToPath(new URL("fixtures/fake-part.ts", import.meta.url));
@@ -86,4 +90,37 @@ export function fakeParts(port: number): PartSpec[] {
       },
     },
   ];
+}
+
+const report = fileURLToPath(new URL("fixtures/search-terms.json", import.meta.url));
+
+/** The Search terms button without Google: writes the sample report after a moment. */
+export function fakeSearchPart(root: string): PartSpec {
+  const write: Step = {
+    label: "Reading Google's search data",
+    run: async () => {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      await mkdir(join(root, ".chainsaw"), { recursive: true });
+      await copyFile(report, join(root, ".chainsaw", "search-terms.json"));
+    },
+  };
+  const action = {
+    label: "Get search terms",
+    when: "any" as const,
+    available: () => hasKey(root),
+    done: "Your search terms are ready below.",
+    steps: () => [write],
+  };
+  return {
+    id: SEARCH_PART,
+    kind: "task",
+    title: "Search terms",
+    description: "Stand-in.",
+    actions: {
+      d28: action,
+      d90: action,
+      d180: action,
+      fromCsv: { ...action, available: () => true },
+    },
+  };
 }

@@ -120,7 +120,7 @@ function toError(status: number, body: unknown, key: ServiceAccountKey): SearchC
 function revoked(): SearchConsoleError {
   return new SearchConsoleError(
     "key-revoked",
-    "Google no longer accepts this key (it was deleted or disabled). Make a new key and choose it again.",
+    "Google doesn't accept this key: it may have been deleted or disabled. Make a new key and choose it again.",
   );
 }
 

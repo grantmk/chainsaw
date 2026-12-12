@@ -66,6 +66,7 @@ What a script can't judge: run these on each platform after the automated check 
 10. **Desktop app by hand:** in the Assistant's Run on this computer step, press **Build the installer**, then **Show the installer**; install it, open it, sign in with a code from Mailpit, quit and reopen (still signed in, same window size and place), sign out. Its menus are the platform's usual ones.
 11. **Marketing site by hand:** in the Run on this computer step, press **Start** on the marketing website, then **Open the website**, and look at the home and download pages on a phone-sized window; **Edit the website** (admin / admin) and change the home page.
 12. **Run on this computer:** every card's buttons work: Start shows what it's doing and ends Running, the Open links open the right page, Stop ends Stopped, and stopping the Assistant (Ctrl+C) stops what it started.
+13. **Search terms against a real site:** in the Search terms step, follow steps 1–3 with a real Google Cloud project and a Search Console property you own; **Check the connection** says Connected; **Get search terms** finishes, and its total clicks match Search Console's Performance report (Web, same dates). Then **Forget the key**.
 
 ## Results
 

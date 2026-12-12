@@ -9,6 +9,7 @@ Everything else under `docs/` belongs to the chainsaw template and is replaced w
 | [`STACK.md`](STACK.md) | Where the app departs from chainsaw's defaults in `docs/STACK.md`. |
 | [`DEBUGGING.md`](DEBUGGING.md) | The app's known gotchas (chainsaw's are in `docs/DEBUGGING.md`). |
 | [`adr/`](adr/README.md) | The app's decisions, numbered from 0001. chainsaw's are in `docs/adr/`. |
+| `search-terms.md` | Written by the Assistant's Search terms step: the Google searches that bring people to the website and what to write about. Agents read it to draft articles; don't edit it by hand. |
 
 The app's plan is `docs/SPEC.md` and its GitHub issues; `docs/ROADMAP.md` is chainsaw's.
 

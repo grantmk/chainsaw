@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, ApiError } from "@/lib/api";
 
-const BUSY: PartState[] = ["starting", "stopping", "working"];
+export const BUSY: PartState[] = ["starting", "stopping", "working"];
 
 export function RunStep() {
   const { data } = useQuery({
@@ -131,7 +131,7 @@ function PartCard({ part }: { part: PartStatus }) {
   );
 }
 
-function Log({ lines }: { lines: string[] }) {
+export function Log({ lines }: { lines: string[] }) {
   const ref = useRef<HTMLPreElement>(null);
   useEffect(() => {
     ref.current?.scrollTo({ top: ref.current.scrollHeight });

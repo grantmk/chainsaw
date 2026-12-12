@@ -75,6 +75,7 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | Verify the Domain property `sc-domain:<domain>` with a DNS TXT record in Cloudflare; the service account and the owner's Google account as owners | 🤖 |
 | Submit the site's sitemap (`https://<domain>/wp-sitemap.xml`) | 🤖 |
 | Without a Google Cloud key: add the Domain property in Search Console and the service account's email under Users and permissions (the agent writes the TXT record) | 🧍 |
+| Until Phase 7: you make the key in Google Cloud and choose it in the Assistant's **Search terms** step, which keeps it git-ignored in `.chainsaw/secrets/` and links to every Google page you need ([ADR 0038](adr/0038-search-console-in-the-assistant.md)). Organizations created on or after 2024-05-03 block service-account keys by default; there, use the step's **Use a Search Console export** button | 🧍 |
 ### Your local machine (development + builds): 🤖 (any OS; Apple builds need a Mac or a Mac build host)
 | Task | Kind |
 | --- | --- |

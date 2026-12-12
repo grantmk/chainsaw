@@ -2,6 +2,9 @@
   "name": "@chainsaw/cli",
   "private": true,
   "type": "module",
+  "exports": {
+    "./search-console": "./src/search-console/index.ts"
+  },
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p .",
@@ -11,6 +14,8 @@
     "@chainsaw/config": "workspace:*",
     "commander": "^15.1.0",
     "execa": "^10.2.1",
+    "fflate": "^0.8.4",
+    "google-auth-library": "^11.4.0",
     "proper-lockfile": "^4.1.2",
     "zod": "catalog:"
   },

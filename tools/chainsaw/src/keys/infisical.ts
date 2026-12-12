@@ -96,7 +96,7 @@ export function createInfisical(
     if (response.status === 401) {
       throw new InfisicalError(
         "bad-identity",
-        "Infisical didn't accept the client ID and secret. Make a new client secret for the identity and paste both again.",
+        "Infisical didn't accept the client ID and secret. Check you chose the region where you made the identity; otherwise make a new client secret and paste both again.",
       );
     }
     if (response.status === 403) {
@@ -120,7 +120,7 @@ export function createInfisical(
     if (response.status === 400 || response.status === 401 || response.status === 403) {
       throw new InfisicalError(
         "bad-identity",
-        "Infisical didn't accept the client ID and secret. Make a new client secret for the identity and paste both again.",
+        "Infisical didn't accept the client ID and secret. Check you chose the region where you made the identity; otherwise make a new client secret and paste both again.",
       );
     }
     if (!response.ok) await fail(response, "sign in");

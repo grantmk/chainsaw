@@ -12,7 +12,7 @@ import {
   writeProjectFile,
   type InfisicalIdentity,
 } from "./infisical.ts";
-import { fileStore, memoryStore } from "./store.ts";
+import { fileStore, keychainStore, memoryStore } from "./store.ts";
 
 const identity: InfisicalIdentity = {
   domain: "https://app.infisical.com",
@@ -55,7 +55,13 @@ describe("Infisical client", () => {
         }),
       ).fetch,
     });
-    await expect(bad.login()).rejects.toMatchObject({ code: "bad-identity" });
+    const refused = await bad.login().then(
+      () => new Error("signed in"),
+      (e: unknown) => e as Error,
+    );
+    expect(refused).toMatchObject({ code: "bad-identity" });
+    // An identity made in the other region is refused the same way: say so.
+    expect(refused.message).toMatch(/region/);
 
     const denied = createInfisical(identity, {
       fetch: fakeFetch(
@@ -219,6 +225,18 @@ describe(".infisical.yaml", () => {
 });
 
 describe("credential stores", () => {
+  it("the keychain requires Secret Service on Linux, never the kernel keyring lost at reboot", async () => {
+    const options: unknown[] = [];
+    const store = keychainStore("svc", "acct", (service, account, opts) => {
+      options.push({ service, account, opts });
+      return { getPassword: () => null, setPassword: () => undefined, deletePassword: () => true };
+    });
+    await store.get();
+    expect(options).toEqual([
+      { service: "svc", account: "acct", opts: { linux: { store: "secret-service" } } },
+    ]);
+  });
+
   let dir = "";
   afterEach(async () => {
     if (dir) await rm(dir, { recursive: true, force: true });

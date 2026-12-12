@@ -1,6 +1,6 @@
 // The Keys step's logic, shared by the Assistant and `chainsaw keys` (docs/adr/0039): the
 // Infisical connection, saving a key, and checking keys. No key value is returned or written to disk.
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { execa } from "execa";
 import { z } from "zod";
@@ -21,7 +21,11 @@ import { verifyKey, type KeyResult, type VerifyContext } from "./verify.ts";
 export const KEYS_CHECK = ".chainsaw/keys-check.json";
 
 const resultSchema = z.object({ ok: z.boolean(), detail: z.string(), checkedAt: z.string() });
-export const keysCheckSchema = z.object({ results: z.record(z.string(), resultSchema) });
+/** Results belong to one Infisical project: another project starts with none. */
+export const keysCheckSchema = z.object({
+  projectId: z.string().optional(),
+  results: z.record(z.string(), resultSchema),
+});
 export type KeysCheck = z.infer<typeof keysCheckSchema>;
 export type CheckedKey = z.infer<typeof resultSchema>;
 
@@ -76,22 +80,44 @@ export function createKeys({ root, store, fetch = globalThis.fetch }: KeysOption
   }
 
   async function readCheck(): Promise<KeysCheck> {
+    const project = await readProjectFile(root);
     try {
-      return keysCheckSchema.parse(JSON.parse(await readFile(join(root, KEYS_CHECK), "utf8")));
+      const check = keysCheckSchema.parse(
+        JSON.parse(await readFile(join(root, KEYS_CHECK), "utf8")),
+      );
+      if (project && check.projectId === project.projectId) return check;
     } catch {
-      return { results: {} };
+      // No results yet.
     }
+    return { ...(project ? { projectId: project.projectId } : {}), results: {} };
   }
 
-  async function record(results: Record<string, KeyResult>): Promise<KeysCheck> {
+  /** Saves and checks run one at a time, so no result overwrites a newer one. */
+  let queue: Promise<unknown> = Promise.resolve();
+  function serial<T>(work: () => Promise<T>): Promise<T> {
+    const next = queue.then(work, work);
+    queue = next.catch(() => undefined);
+    return next;
+  }
+
+  async function record(
+    projectId: string,
+    results: Record<string, KeyResult>,
+    gone: readonly string[] = [],
+  ): Promise<KeysCheck> {
     const check = await readCheck();
+    check.projectId = projectId;
     const checkedAt = new Date().toISOString();
     for (const [id, result] of Object.entries(results)) {
       check.results[id] = { ...result, checkedAt };
     }
+    check.results = Object.fromEntries(
+      Object.entries(check.results).filter(([id]) => !gone.includes(id)),
+    );
     const path = join(root, KEYS_CHECK);
     await mkdir(dirname(path), { recursive: true });
-    await writeFile(path, `${JSON.stringify(check, null, 2)}\n`);
+    await writeFile(`${path}.tmp`, `${JSON.stringify(check, null, 2)}\n`);
+    await rename(`${path}.tmp`, path);
     return check;
   }
 
@@ -108,7 +134,11 @@ export function createKeys({ root, store, fetch = globalThis.fetch }: KeysOption
       const id = await identity();
       const project = await readProjectFile(root);
       return id && project
-        ? { domain: id.domain, projectId: project.projectId, storedIn: store.kind }
+        ? {
+            domain: id.domain,
+            projectId: project.projectId,
+            storedIn: (await store.where()) ?? store.kind,
+          }
         : null;
     },
 
@@ -136,40 +166,47 @@ export function createKeys({ root, store, fetch = globalThis.fetch }: KeysOption
     },
 
     /** Saves one key's values to Infisical, then checks it. */
-    async save(id: string, values: Record<string, string>, config: AppConfig): Promise<KeyResult> {
+    save(id: string, values: Record<string, string>, config: AppConfig): Promise<KeyResult> {
       const spec = keySpec(id);
       if (!spec) throw new Error(`There's no key called ${id}.`);
       const clean = cleanValues(spec, values);
-      const c = await connected();
-      if (!c) throw new NotConnectedError();
-      await c.client.upsert(c.projectId, clean);
-      const result = await verifyKey(id, clean, await context(config));
-      await record({ [id]: result });
-      return result;
+      return serial(async () => {
+        const c = await connected();
+        if (!c) throw new NotConnectedError();
+        await c.client.upsert(c.projectId, clean);
+        const result = await verifyKey(id, clean, await context(config));
+        await record(c.projectId, { [id]: result });
+        return result;
+      });
     },
 
     /** Checks every key the app needs that's saved in Infisical. */
-    async checkAll(config: AppConfig): Promise<KeysCheck> {
-      const c = await connected();
-      if (!c) throw new NotConnectedError();
-      const specs = keysFor(config);
-      const values = await c.client.values(
-        c.projectId,
-        specs.flatMap((s) => s.fields.map((f) => f.name)),
-      );
-      const ctx = await context(config);
-      const results: Record<string, KeyResult> = {};
-      for (const spec of specs) {
-        const own = Object.fromEntries(
-          spec.fields.flatMap((f) =>
-            values[f.name] === undefined ? [] : [[f.name, values[f.name]]],
-          ),
-        ) as Record<string, string>;
-        if (Object.keys(own).length < spec.fields.length) continue;
-        results[spec.id] = await verifyKey(spec.id, own, ctx);
-      }
-      return record(results);
-    },
+    checkAll: (config: AppConfig): Promise<KeysCheck> =>
+      serial(async () => {
+        const c = await connected();
+        if (!c) throw new NotConnectedError();
+        const specs = keysFor(config);
+        const values = await c.client.values(
+          c.projectId,
+          specs.flatMap((s) => s.fields.map((f) => f.name)),
+        );
+        const ctx = await context(config);
+        const results: Record<string, KeyResult> = {};
+        const gone: string[] = [];
+        for (const spec of specs) {
+          const own = Object.fromEntries(
+            spec.fields.flatMap((f) =>
+              values[f.name] === undefined ? [] : [[f.name, values[f.name]]],
+            ),
+          ) as Record<string, string>;
+          if (Object.keys(own).length < spec.fields.length) {
+            gone.push(spec.id);
+            continue;
+          }
+          results[spec.id] = await verifyKey(spec.id, own, ctx);
+        }
+        return record(c.projectId, results, gone);
+      }),
   };
 }
 

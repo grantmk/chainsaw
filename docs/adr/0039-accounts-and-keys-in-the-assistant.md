@@ -25,6 +25,9 @@ These facts were checked on 2026-12-12 against Infisical's live OpenAPI document
 - **It signs in as a machine identity.** The owner makes one in Infisical's web app (Universal Auth, with an organisation role allowed to create projects). They paste its client ID and client secret into the Keys step, and choose the region (US `app.infisical.com` or EU `eu.infisical.com`).
 - **Those two values live in the OS keychain**, through `@napi-rs/keyring`: Keychain on macOS, Credential Manager on Windows, Secret Service on Linux. That package has prebuilt binaries per platform and no install scripts. The values are stored under service `chainsaw`, account `infisical`, and are shared by every app on this computer.
   - When no keychain is available (a headless Linux machine), they go in `~/.chainsaw/infisical.json` with mode 0600, and the page says so.
+  - On Linux the entry **requires Secret Service**: `{ linux: { store: "secret-service" } }`. Without that option, the library quietly falls back to the kernel keyring, which forgets everything at reboot. With it, a missing Secret Service is an error, so the file is used instead.
+  - The keychain is asked again on every read and write, never once at start-up. A keychain that's locked for a moment never hides a value kept in either place.
+- **Check results belong to one project.** `.chainsaw/keys-check.json` records the project id. Results from another project, or for keys no longer saved, are dropped. Saves and checks run one at a time.
   - They never go in the repo or reach the page.
 - **One Infisical project per app**, named after the app and found or created by its slug. Its id is written to `.infisical.yaml` (committed; no secret in it), in the CLI's format, so `infisical run` works later.
 - **The bootstrap keys** go in environment `prod`, folder `/bootstrap`, under fixed names (the table in PROVISIONING.md).

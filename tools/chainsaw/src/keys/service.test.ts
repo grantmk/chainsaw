@@ -7,7 +7,8 @@ import { fakeFetch } from "./fake-fetch.ts";
 import { fakeInfisical, fakeInfisicalState, fakeKeyServices } from "./fake-services.ts";
 import { INFISICAL_REGIONS, PROJECT_FILE } from "./infisical.ts";
 import { createKeys, KEYS_CHECK, NotConnectedError } from "./service.ts";
-import { memoryStore } from "./store.ts";
+import { layeredStore, memoryStore, type CredentialStore } from "./store.ts";
+import { writeFile } from "node:fs/promises";
 
 const config = {
   name: "Budgetly",
@@ -109,5 +110,98 @@ describe("keys service", () => {
     const store = memoryStore("{not json");
     const keys = createKeys({ root, store, fetch: fakeFetch().fetch });
     expect(await keys.connection()).toBeNull();
+  });
+
+  it("results belong to one project: another project starts with none", async () => {
+    const { keys } = setup();
+    await keys.connect(identity, config);
+    await keys.save("posthog", { POSTHOG_PERSONAL_API_KEY: "good-phx" }, config);
+    expect((await keys.readCheck()).results.posthog?.ok).toBe(true);
+    // The owner connects a different identity, whose project is another one.
+    await writeFile(
+      join(root, PROJECT_FILE),
+      "version: 1\nsecrets-management:\n  project-id: other\n",
+    );
+    expect((await keys.readCheck()).results).toEqual({});
+  });
+
+  it("Check all keys forgets the result of a key no longer saved", async () => {
+    const { state, keys } = setup();
+    await keys.connect(identity, config);
+    await keys.save("posthog", { POSTHOG_PERSONAL_API_KEY: "good-phx" }, config);
+    state.secrets.get("proj-1")?.delete("POSTHOG_PERSONAL_API_KEY");
+    const check = await keys.checkAll(config);
+    expect(check.results.posthog).toBeUndefined();
+  });
+
+  it("two keys saved at once both keep their results", async () => {
+    const { keys } = setup();
+    await keys.connect(identity, config);
+    // A save racing Check all keys, and saves racing each other.
+    await Promise.all([
+      keys.checkAll(config),
+      keys.save("posthog", { POSTHOG_PERSONAL_API_KEY: "good-phx" }, config),
+      keys.save("hetzner", { HCLOUD_TOKEN: "good-h" }, config),
+      keys.save("github", { GITHUB_TOKEN: "good-g" }, config),
+      keys.save("digitalocean", { DIGITALOCEAN_TOKEN: "good-d" }, config),
+      keys.checkAll(config),
+    ]);
+    const results = (await keys.readCheck()).results;
+    expect(Object.keys(results).sort()).toEqual(["digitalocean", "github", "hetzner", "posthog"]);
+    expect(Object.values(results).every((r) => r.ok)).toBe(true);
+  });
+});
+
+describe("layered store (keychain, then an owner-only file)", () => {
+  function flaky(): CredentialStore & { broken: boolean } {
+    const inner = memoryStore();
+    const s = {
+      kind: "keychain" as const,
+      broken: false,
+      get: () => (s.broken ? Promise.reject(new Error("locked")) : inner.get()),
+      set: (v: string) => (s.broken ? Promise.reject(new Error("locked")) : inner.set(v)),
+      delete: () => (s.broken ? Promise.reject(new Error("locked")) : inner.delete()),
+      where: () => inner.where(),
+    };
+    return s;
+  }
+
+  it("uses the keychain when it works, and says so", async () => {
+    const keychain = flaky();
+    const fallback = memoryStore();
+    const store = layeredStore(keychain, { ...fallback, kind: "file" });
+    await store.set("v");
+    expect(await keychain.get()).toBe("v");
+    expect(await fallback.get()).toBeNull();
+    expect(await store.where()).toBe("keychain");
+  });
+
+  it("falls back to the file when the keychain fails, and finds it again later", async () => {
+    const keychain = flaky();
+    keychain.broken = true;
+    const fallbackInner = memoryStore();
+    const fallback: CredentialStore = {
+      kind: "file",
+      get: () => fallbackInner.get(),
+      set: (v) => fallbackInner.set(v),
+      delete: () => fallbackInner.delete(),
+      where: async () => ((await fallbackInner.get()) === null ? null : "file"),
+    };
+    const store = layeredStore(keychain, fallback);
+    await store.set("v");
+    expect(await store.where()).toBe("file");
+    // A keychain that answers again later doesn't hide the file copy.
+    keychain.broken = false;
+    expect(await store.get()).toBe("v");
+    // And a keychain that's locked at start-up doesn't hide a keychain copy for ever.
+    await store.set("w");
+    expect(await keychain.get()).toBe("w");
+    expect(await fallbackInner.get()).toBeNull();
+    keychain.broken = true;
+    expect(await store.get()).toBeNull();
+    keychain.broken = false;
+    expect(await store.get()).toBe("w");
+    await store.delete();
+    expect(await store.where()).toBeNull();
   });
 });

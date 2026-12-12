@@ -46,18 +46,19 @@ function bucket(position: number): string {
   return "21+";
 }
 
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? (sorted[mid] ?? 0) : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
-}
-
-/** What CTR a term at this position usually gets: the site's own median, or a rough default. */
+/**
+ * What CTR a term at this position usually gets: the site's own (clicks over impressions, across
+ * its terms there), or a rough default. Pass only terms with real impressions: searches seen once
+ * and never clicked would drag it to zero.
+ */
 export function expectedCtr(position: number, own: Term[]): number {
   const b = bucket(position);
+  const fallback = DEFAULT_CTR[b] ?? 0.005;
   const same = own.filter((t) => bucket(t.position) === b);
-  if (same.length >= SELF_CALIBRATE_MIN) return median(same.map((t) => t.ctr));
-  return DEFAULT_CTR[b] ?? 0.005;
+  if (same.length < SELF_CALIBRATE_MIN) return fallback;
+  const impressions = same.reduce((n, t) => n + t.impressions, 0);
+  const clicks = same.reduce((n, t) => n + t.clicks, 0);
+  return impressions && clicks ? clicks / impressions : fallback;
 }
 
 const STOP_WORDS = new Set(
@@ -129,7 +130,9 @@ function why(kind: IdeaKind, t: Term, expected: number): string {
     case "no-page":
       return "No page of yours is about this: only the home page or an unrelated page shows up. Write an article about it.";
     case "rising":
-      return `Shown ${t.impressions} times, up from ${t.previousImpressions ?? 0} in the period before. Write about it while it grows.`;
+      return t.previousImpressions
+        ? `Shown ${String(t.impressions)} times, up from ${String(t.previousImpressions)} in the period before. Write about it while it grows.`
+        : `New: shown ${String(t.impressions)} times, and not at all in the period before. Write about it while it's fresh.`;
   }
 }
 
@@ -196,12 +199,15 @@ export function analyse(
 
   // Ideas.
   const min = minImpressions(meta.window.days);
+  const calibration = terms.filter((t) => t.impressions >= min);
+  // No earlier data at all means the site is new: every term would look like it was rising.
+  const hadEarlierData = (input.previous?.length ?? 0) > 0;
   const defaults = { used: false };
   const expect = (position: number) => {
     const b = bucket(position);
-    if (terms.filter((t) => bucket(t.position) === b).length < SELF_CALIBRATE_MIN)
+    if (calibration.filter((t) => bucket(t.position) === b).length < SELF_CALIBRATE_MIN)
       defaults.used = true;
-    return expectedCtr(position, terms);
+    return expectedCtr(position, calibration);
   };
   const candidates: Candidate[] = [];
   for (const t of terms) {
@@ -222,7 +228,11 @@ export function analyse(
     ) {
       kind = "no-page";
       score = t.impressions;
-    } else if (t.previousImpressions !== null && t.impressions >= 2 * t.previousImpressions) {
+    } else if (
+      hadEarlierData &&
+      t.previousImpressions !== null &&
+      t.impressions >= 2 * t.previousImpressions
+    ) {
       kind = "rising";
       score = t.impressions - t.previousImpressions;
     }

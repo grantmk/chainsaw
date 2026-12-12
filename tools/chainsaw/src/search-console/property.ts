@@ -17,9 +17,13 @@ export function chooseProperty(sites: Site[], domain: string): Site | undefined 
   return undefined;
 }
 
-/** Search Console's "Users and permissions" page for a property. */
-export function usersPageUrl(siteUrl: string): string {
-  return `https://search.google.com/search-console/users?resource_id=${encodeURIComponent(siteUrl)}`;
+/**
+ * Search Console's "Users and permissions" page: for a property when it's known, otherwise for the
+ * one Search Console last showed, with its site picker (top left) to choose another.
+ */
+export function usersPageUrl(siteUrl?: string): string {
+  const page = "https://search.google.com/search-console/users";
+  return siteUrl ? `${page}?resource_id=${encodeURIComponent(siteUrl)}` : page;
 }
 
 /** Where to add a property when there is none yet. */

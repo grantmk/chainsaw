@@ -64,7 +64,8 @@ export class SearchConsoleStep {
 
   async status(check = false): Promise<SearchConsoleStatus> {
     const domain = await this.domain();
-    const usersPage = usersPageUrl(`sc-domain:${domain}`);
+    // Which property the site uses isn't known until the key can see it: then link straight to it.
+    const anyUsersPage = usersPageUrl();
     let key;
     try {
       key = await readKey(this.root);
@@ -83,7 +84,7 @@ export class SearchConsoleStep {
           this.problem = {
             code: "no-access",
             message: `${key.client_email} can't see ${domain} in Search Console yet. Add it as a user of the site (Restricted is enough). If the site isn't in Search Console at all, add it there first.`,
-            link: usersPage,
+            link: anyUsersPage,
             linkLabel: "Open Search Console's users page",
           };
         }
@@ -97,7 +98,7 @@ export class SearchConsoleStep {
             ? { link: error.link, linkLabel: "Turn on the Search Console API" }
             : {}),
           ...(error.code === "no-access"
-            ? { link: usersPage, linkLabel: "Open Search Console's users page" }
+            ? { link: anyUsersPage, linkLabel: "Open Search Console's users page" }
             : {}),
           ...(error.code === "key-revoked"
             ? {
@@ -111,7 +112,7 @@ export class SearchConsoleStep {
     return {
       key: key ? { email: key.client_email, projectId: key.project_id } : null,
       property: this.property,
-      usersPage,
+      usersPage: this.property ? usersPageUrl(this.property) : anyUsersPage,
       problem: this.problem,
       report: await this.report(),
     };

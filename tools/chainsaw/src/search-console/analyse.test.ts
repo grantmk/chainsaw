@@ -196,10 +196,44 @@ describe("analyse", () => {
   });
 });
 
+describe("review fixes", () => {
+  it("isn't dragged to zero by searches seen once and never clicked (review: calibration)", () => {
+    const report = analyse(
+      input({
+        byQuery: [
+          ...Array.from({ length: 8 }, (_, i) => row([`rare ${String(i)}`], 1, 0, 2)),
+          row(["envelope budgeting"], 1000, 20, 2.1),
+        ],
+      }),
+      meta,
+    );
+    expect(report.ideas[0]).toMatchObject({ kind: "shown-not-chosen", lead: "envelope budgeting" });
+  });
+
+  it("calls a term new, not rising, when it wasn't there before", () => {
+    const report = analyse(
+      input({
+        byQuery: [row(["budget app for couples"], 100, 0, 30), row(["old term"], 5, 0, 30)],
+        previous: [row(["old term"], 5, 0, 30)],
+      }),
+      meta,
+    );
+    expect(report.ideas[0]?.why).toMatch(/^New:/);
+  });
+
+  it("doesn't call everything rising on a site with no earlier data", () => {
+    const report = analyse(
+      input({ byQuery: [row(["budget app for couples"], 100, 0, 30)], previous: [] }),
+      meta,
+    );
+    expect(report.ideas).toEqual([]);
+  });
+});
+
 describe("expectedCtr", () => {
   const term = (position: number, ctr: number): Term => ({
     query: `q${Math.random()}`,
-    clicks: 0,
+    clicks: Math.round(ctr * 100),
     impressions: 100,
     ctr,
     position,

@@ -33,7 +33,7 @@ test("Search terms: connect a key, get search terms, read the ideas", async ({ p
   await expect(page.getByRole("button", { name: "Copy" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open Search Console users" })).toHaveAttribute(
     "href",
-    /resource_id=sc-domain%3Aexample\.com/,
+    "https://search.google.com/search-console/users",
   );
   await expect(page.locator("body")).not.toContainText("PRIVATE KEY");
 

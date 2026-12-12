@@ -105,7 +105,9 @@ function isZip(bytes: Uint8Array): boolean {
 export function readExport(bytes: Uint8Array, fileName: string): Row[] {
   if (!isZip(bytes)) {
     const table = asTable(fileName, bytes);
-    if (!table?.rows.length) throw new ExportFileError("not-queries");
+    if (!table) throw new ExportFileError("not-queries");
+    // A new site's export: the header and no searches yet.
+    if (!table.rows.length) return [];
     if (isPages(table)) throw new ExportFileError("pages");
     return toRows(table);
   }
@@ -115,14 +117,19 @@ export function readExport(bytes: Uint8Array, fileName: string): Row[] {
   } catch {
     throw new ExportFileError("not-queries");
   }
-  const tables = Object.entries(files)
+  const all = Object.entries(files)
     .filter(([name]) => name.toLowerCase().endsWith(".csv"))
     .map(([name, data]) => asTable(name, data))
-    .filter((t): t is Table => t !== null && t.rows.length > 0 && !isPages(t) && !isDates(t));
+    .filter((t): t is Table => t !== null);
+  const tables = all.filter((t) => t.rows.length > 0 && !isPages(t) && !isDates(t));
   // English exports name it Queries.csv; translated ones don't, so then take the biggest table
   // that isn't pages or dates (queries far outnumber countries, devices and appearances).
   const named = tables.find((t) => /(^|\/)queries\.csv$/i.test(t.name));
   const chosen = named ?? tables.sort((a, b) => b.rows.length - a.rows.length)[0];
-  if (!chosen) throw new ExportFileError("not-queries");
+  if (!chosen) {
+    // A new site's export: its tables are there, with no searches yet.
+    if (all.length && all.every((t) => !t.rows.length)) return [];
+    throw new ExportFileError("not-queries");
+  }
   return toRows(chosen);
 }

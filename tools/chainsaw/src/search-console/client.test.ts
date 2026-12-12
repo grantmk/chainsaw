@@ -200,6 +200,10 @@ describe("chooseProperty", () => {
     ).toBeUndefined();
   });
 
+  it("links to the users page without picking a property when none is known", () => {
+    expect(usersPageUrl()).toBe("https://search.google.com/search-console/users");
+  });
+
   it("links to the property's users page", () => {
     expect(usersPageUrl("sc-domain:example.com")).toBe(
       "https://search.google.com/search-console/users?resource_id=sc-domain%3Aexample.com",

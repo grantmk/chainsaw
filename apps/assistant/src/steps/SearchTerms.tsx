@@ -244,8 +244,8 @@ function ConnectCard(props: {
               <section className="space-y-2">
                 <h3 className="text-sm font-medium">3. Let it read your site</h3>
                 <p className="text-sm text-muted-foreground">
-                  In Search Console's users page, press Add user, paste this email and choose
-                  Restricted.
+                  In Search Console's users page, check your website is the one picked at the top
+                  left, then press Add user, paste this email and choose Restricted.
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <code className="rounded bg-muted px-2 py-1 text-sm" data-testid="key-email">

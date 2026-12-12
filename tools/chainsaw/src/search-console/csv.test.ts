@@ -66,15 +66,27 @@ describe("readExport", () => {
     expect(rows[0]?.keys).toEqual(["haushaltsbuch app"]);
   });
 
+  it("reads a new site's export with no searches yet as no rows (review: empty export)", () => {
+    const header = strToU8("Top queries,Clicks,Impressions,CTR,Position\n");
+    expect(readExport(header, "Queries.csv")).toEqual([]);
+    expect(
+      readExport(
+        zipSync({
+          "Queries.csv": header,
+          "Pages.csv": strToU8("Top pages,Clicks,Impressions,CTR,Position\n"),
+        }),
+        "export.zip",
+      ),
+    ).toEqual([]);
+  });
+
   it("refuses Pages.csv alone", () => {
     expect(reason(fixture("Pages.csv"), "Pages.csv")).toBe("pages");
   });
 
   it("refuses files that aren't an export", () => {
     expect(reason(strToU8("hello"), "notes.csv")).toBe("not-queries");
-    expect(reason(strToU8("Top queries,Clicks,Impressions,CTR,Position\n"), "Queries.csv")).toBe(
-      "not-queries",
-    );
+
     expect(reason(zipSync({ "a.txt": strToU8("x") }), "x.zip")).toBe("not-queries");
     expect(reason(new Uint8Array([0x50, 0x4b, 3, 4, 9, 9]), "broken.zip")).toBe("not-queries");
   });

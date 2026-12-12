@@ -115,6 +115,7 @@ describe("Search terms step", () => {
     const now = await status(true);
     expect(now.problem).toBeNull();
     expect(now.property).toBe("sc-domain:example.com");
+    expect(now.usersPage).toContain("resource_id=sc-domain%3Aexample.com");
     // Remembered without asking Google again.
     expect((await status()).property).toBe("sc-domain:example.com");
   });

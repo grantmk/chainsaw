@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./search-console": "./src/search-console/index.ts"
+    "./search-console": "./src/search-console/index.ts",
+    "./search-console/report": "./src/search-console/report.ts"
   },
   "scripts": {
     "lint": "eslint .",

@@ -31,6 +31,10 @@ export const PLATFORM_STEPS = [
   { id: "skills", title: "Agent skills linked for Claude Code" },
   { id: "doctor", title: "chainsaw doctor runs" },
   { id: "search-terms", title: "chainsaw search-terms reads a Search Console export (no key)" },
+  {
+    id: "keychain",
+    title: "The OS keychain stores, reads and deletes an entry (Infisical identity)",
+  },
   { id: "api", title: "API and worker start; /health answers" },
   { id: "web-e2e", title: "Web build: sign in with an emailed code (Playwright)" },
   {
@@ -234,6 +238,17 @@ export async function platformCheck(cwd: string, options: PlatformCheckOptions):
       if (!existsSync(join(out, "docs", "app", "search-terms.md"))) {
         throw new Error("no docs/app/search-terms.md written");
       }
+      return "";
+    },
+    keychain: async () => {
+      const result = await execa("pnpm", ["chainsaw", "keys", "keychain-test"], {
+        cwd: worktree,
+        stdio: "inherit",
+        reject: false,
+      });
+      // 1 = no keychain (headless Linux): the identity falls back to an owner-only file.
+      if (result.exitCode === 1) return { warn: "no keychain: owner-only file fallback" };
+      if (result.exitCode !== 0) throw new Error(`exited ${String(result.exitCode)}`);
       return "";
     },
     api: async () => {

@@ -41,14 +41,15 @@ Automated by `chainsaw platform-check`, in this order. A failure skips the rest,
 | 8 | `skills` | `.claude/skills` holds the skills and every link resolves (symlinks on Windows) |
 | 9 | `doctor` | `chainsaw doctor` runs (template placeholders are expected) |
 | 10 | `search-terms` | `chainsaw search-terms` turns a sample Search Console export into the report (`docs/app/search-terms.md` and `.chainsaw/search-terms.json`) without a Google key |
-| 11 | `api` | The API and the worker start from `.env`; `/health` answers on the project's port |
-| 12 | `web-e2e` | The web export, served on the project's Metro port, signs in with a code emailed through Mailpit, opens the debug menu and signs out (Playwright against the real API) |
-| 13 | `admin-e2e` | The admin dashboard (Vite on the project's admin port) signs an admin in with an emailed code, turns a non-admin away, bans and unbans a user and finds it in the audit log, looks up an error code, and views the app as a user (Playwright against the real API) |
-| 14 | `site-e2e` | `pnpm site:up` starts WordPress + MariaDB (Compose profile `site`) on the project's site port, installs it with the theme and pages; the site shows a link or "Coming soon" for every destination, the download page works with and without a release, and the footer pages open (Playwright, desktop and phone sizes) |
-| 15 | `desktop` | A debug Tauri build of this machine's direct channel, against the project's API. On Windows, Playwright drives the app's own window (WebView2): sign in with an emailed code, stay signed in across a reload, sign out. On macOS it's built only, and checked by hand (manual check 10) |
-| 16 | `metro` | `pnpm dev`'s Expo launcher starts Metro on the project's port |
-| 17 | `assistant` | The Assistant's browser test: Details derive, validate and save; the Idea hand-off types into a real tmux/psmux terminal |
-| 18 | `cleanup` | Stops every process (process groups on macOS/Linux, `taskkill /T` on Windows), removes the Docker containers and volumes, the worktree and its port registration |
+| 11 | `keychain` | `chainsaw keys keychain-test` writes, reads and deletes a throwaway entry in the OS keychain (Keychain, Credential Manager, Secret Service) through `@napi-rs/keyring`, where the Assistant keeps the Infisical identity. On a computer with no keychain (headless Linux), this shows a warning rather than a failure, because the identity then goes in an owner-only file |
+| 12 | `api` | The API and the worker start from `.env`; `/health` answers on the project's port |
+| 13 | `web-e2e` | The web export, served on the project's Metro port, signs in with a code emailed through Mailpit, opens the debug menu and signs out (Playwright against the real API) |
+| 14 | `admin-e2e` | The admin dashboard (Vite on the project's admin port) signs an admin in with an emailed code, turns a non-admin away, bans and unbans a user and finds it in the audit log, looks up an error code, and views the app as a user (Playwright against the real API) |
+| 15 | `site-e2e` | `pnpm site:up` starts WordPress + MariaDB (Compose profile `site`) on the project's site port, installs it with the theme and pages; the site shows a link or "Coming soon" for every destination, the download page works with and without a release, and the footer pages open (Playwright, desktop and phone sizes) |
+| 16 | `desktop` | A debug Tauri build of this machine's direct channel, against the project's API. On Windows, Playwright drives the app's own window (WebView2): sign in with an emailed code, stay signed in across a reload, sign out. On macOS it's built only, and checked by hand (manual check 10) |
+| 17 | `metro` | `pnpm dev`'s Expo launcher starts Metro on the project's port |
+| 18 | `assistant` | The Assistant's browser test: Details derive, validate and save; the Idea hand-off types into a real tmux/psmux terminal |
+| 19 | `cleanup` | Stops every process (process groups on macOS/Linux, `taskkill /T` on Windows), removes the Docker containers and volumes, the worktree and its port registration |
 
 ## Manual checks
 

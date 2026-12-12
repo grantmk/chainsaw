@@ -4,7 +4,9 @@
   "type": "module",
   "exports": {
     "./search-console": "./src/search-console/index.ts",
-    "./search-console/report": "./src/search-console/report.ts"
+    "./search-console/report": "./src/search-console/report.ts",
+    "./keys": "./src/keys/index.ts",
+    "./keys/catalog": "./src/keys/catalog.ts"
   },
   "scripts": {
     "lint": "eslint .",
@@ -13,10 +15,14 @@
   },
   "dependencies": {
     "@chainsaw/config": "workspace:*",
+    "@napi-rs/keyring": "^2.1.2",
+    "@smithy/hash-node": "^4.5.2",
+    "@smithy/signature-v4": "^5.7.6",
     "commander": "^15.1.0",
     "execa": "^10.2.1",
     "fflate": "^0.8.4",
     "google-auth-library": "^11.4.0",
+    "jose": "^6.3.1",
     "proper-lockfile": "^4.1.2",
     "zod": "catalog:"
   },

@@ -4,6 +4,7 @@ import { doctor } from "./doctor.ts";
 import { platformCheck } from "./platform-check.ts";
 import { setup } from "./setup.ts";
 import { DAY_CHOICES, searchTerms } from "./search-console/run.ts";
+import { keysCheck, keychainTest } from "./keys/cli.ts";
 import { ship } from "./ship.ts";
 import { describeUpdate, update } from "./update.ts";
 
@@ -62,6 +63,24 @@ program
       ...(opts.csv ? { csv: opts.csv } : {}),
       ...(opts.out ? { outDir: opts.out } : {}),
     });
+  });
+
+const keys = program
+  .command("keys")
+  .description("The bootstrap keys provisioning runs on, kept in Infisical (ADR 0039)");
+keys
+  .command("check")
+  .description(
+    "Check every saved key with one read-only call to its service (values never printed)",
+  )
+  .action(async () => {
+    process.exitCode = await keysCheck(process.cwd());
+  });
+keys
+  .command("keychain-test")
+  .description("Write, read and delete a throwaway entry in this computer's keychain")
+  .action(async () => {
+    process.exitCode = await keychainTest();
   });
 
 program

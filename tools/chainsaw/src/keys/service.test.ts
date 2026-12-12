@@ -1,0 +1,113 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { AppConfig } from "@chainsaw/config/app";
+import { fakeFetch } from "./fake-fetch.ts";
+import { fakeInfisical, fakeInfisicalState, fakeKeyServices } from "./fake-services.ts";
+import { INFISICAL_REGIONS, PROJECT_FILE } from "./infisical.ts";
+import { createKeys, KEYS_CHECK, NotConnectedError } from "./service.ts";
+import { memoryStore } from "./store.ts";
+
+const config = {
+  name: "Budgetly",
+  slug: "budgetly",
+  posthogRegion: "us",
+  destinations: ["web"],
+} as unknown as AppConfig;
+const identity = { domain: INFISICAL_REGIONS.us, clientId: "id", clientSecret: "good-secret" };
+
+let root = "";
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "keys-"));
+});
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+function setup() {
+  const state = fakeInfisicalState();
+  const { fetch, calls } = fakeFetch(...fakeInfisical(state), ...fakeKeyServices());
+  const store = memoryStore();
+  return { state, calls, store, keys: createKeys({ root, store, fetch }) };
+}
+
+describe("keys service", () => {
+  it("connecting makes the project and folder, keeps the identity and writes .infisical.yaml", async () => {
+    const { state, store, keys } = setup();
+    expect(await keys.connection()).toBeNull();
+    const project = await keys.connect(identity, config);
+    expect(project).toEqual({ id: "proj-1", name: "Budgetly" });
+    expect(state.folders.has("proj-1:bootstrap")).toBe(true);
+    expect(JSON.parse((await store.get()) ?? "")).toEqual(identity);
+    expect(await readFile(join(root, PROJECT_FILE), "utf8")).toContain("project-id: proj-1");
+    expect(await keys.connection()).toEqual({
+      domain: INFISICAL_REGIONS.us,
+      projectId: "proj-1",
+      storedIn: "memory",
+    });
+
+    // Connecting again reuses the project and folder.
+    await keys.connect(identity, config);
+    expect(state.projects).toHaveLength(1);
+  });
+
+  it("a rejected identity is never stored", async () => {
+    const { store, keys } = setup();
+    await expect(keys.connect({ ...identity, clientSecret: "bad" }, config)).rejects.toMatchObject({
+      code: "bad-identity",
+    });
+    expect(await store.get()).toBeNull();
+  });
+
+  it("saving needs a connection", async () => {
+    const { keys } = setup();
+    await expect(
+      keys.save("posthog", { POSTHOG_PERSONAL_API_KEY: "good" }, config),
+    ).rejects.toBeInstanceOf(NotConnectedError);
+  });
+
+  it("saves a key to Infisical, checks it, and records the result without the value", async () => {
+    const { state, keys } = setup();
+    await keys.connect(identity, config);
+    const result = await keys.save(
+      "posthog",
+      { POSTHOG_PERSONAL_API_KEY: " good-phx-123 " },
+      config,
+    );
+    expect(result.ok).toBe(true);
+    expect(state.secrets.get("proj-1")?.get("POSTHOG_PERSONAL_API_KEY")).toBe("good-phx-123");
+    expect(await keys.stored()).toEqual(["POSTHOG_PERSONAL_API_KEY"]);
+    const file = await readFile(join(root, KEYS_CHECK), "utf8");
+    expect(file).not.toContain("good-phx-123");
+    expect((await keys.readCheck()).results.posthog?.ok).toBe(true);
+
+    const bad = await keys.save("hetzner", { HCLOUD_TOKEN: "revoked" }, config);
+    expect(bad.ok).toBe(false);
+    expect(state.secrets.get("proj-1")?.get("HCLOUD_TOKEN")).toBe("revoked");
+  });
+
+  it("checks every saved key the app needs and skips the rest", async () => {
+    const { state, keys } = setup();
+    await keys.connect(identity, config);
+    state.secrets.set(
+      "proj-1",
+      new Map([
+        ["CLOUDFLARE_ACCOUNT_ID", "acc"],
+        ["CLOUDFLARE_API_TOKEN", "good-cf"],
+        ["GITHUB_TOKEN", "bad"],
+        ["ASC_KEY_ID", "apple-isn't-needed-for-web"],
+      ]),
+    );
+    const check = await keys.checkAll(config);
+    expect(Object.keys(check.results).sort()).toEqual(["cloudflare", "github"]);
+    expect(check.results.cloudflare?.ok).toBe(true);
+    expect(check.results.github?.ok).toBe(false);
+  });
+
+  it("a stored identity that no longer parses counts as not connected", async () => {
+    const store = memoryStore("{not json");
+    const keys = createKeys({ root, store, fetch: fakeFetch().fetch });
+    expect(await keys.connection()).toBeNull();
+  });
+});

@@ -7,20 +7,17 @@ import {
   InfisicalError,
   keyLink,
   keysFor,
+  KeysError,
   missingKeys,
   NotConnectedError,
   type CredentialStore,
   type FetchLike,
+  type InfisicalIdentity,
   type KeysCheck,
   type KeysService,
 } from "@chainsaw/cli/keys";
 import type { AppConfig } from "@chainsaw/config/app";
-import {
-  INFISICAL_REGION_URLS,
-  type AccountsStatus,
-  type KeyActionResponse,
-  type KeysStatus,
-} from "../shared/api.ts";
+import { type AccountsStatus, type KeyActionResponse, type KeysStatus } from "../shared/api.ts";
 import { readConfig } from "./config-file.ts";
 import { readState, updateState } from "./state.ts";
 
@@ -133,6 +130,7 @@ export class KeysStep {
     const saved = new Set(stored);
     return {
       connection,
+      savedSignIn: await keys.savedSignIn(),
       problem,
       missing: missingKeys(config, passedOf(check)),
       keys: keysFor(config).map((spec) => ({
@@ -165,6 +163,7 @@ export class KeysStep {
     } catch (error) {
       if (
         error instanceof KeyStepError ||
+        error instanceof KeysError ||
         error instanceof InfisicalError ||
         error instanceof NotConnectedError
       ) {
@@ -178,9 +177,14 @@ export class KeysStep {
     }
   }
 
-  connect(region: keyof typeof INFISICAL_REGION_URLS, clientId: string, clientSecret: string) {
+  /**
+   * Connects this app: with a pasted identity, or `null` for the sign-in already on this computer.
+   * Then checks every saved key, so shared keys show as working here at once (docs/adr/0041).
+   */
+  connect(identity: InfisicalIdentity | null) {
     return this.act(async (keys, config) => {
-      await keys.connect({ domain: INFISICAL_REGION_URLS[region], clientId, clientSecret }, config);
+      await keys.connect(identity, config);
+      await keys.checkAll(config);
       return null;
     });
   }

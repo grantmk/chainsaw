@@ -1,6 +1,6 @@
 # 0039. Accounts and Keys in the Assistant: Infisical through its API, signed in with a machine identity kept in the OS keychain
 
-- **Status:** Accepted
+- **Status:** Accepted (account-wide keys kept once for every app, [0041](0041-shared-keys-across-apps.md))
 - **Date:** 2026-12-12
 - **Amends:** [0012](0012-agent-driven-provisioning.md). The secrets manager is now **Infisical** (accepted), and this ADR says how the bootstrap keys reach it. The rest of 0012's tooling (Pulumi, ensure-steps) is unchanged and still proposed.
 

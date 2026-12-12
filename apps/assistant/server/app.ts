@@ -17,6 +17,7 @@ import {
   searchKeySchema,
   SEARCH_PART,
   accountHaveSchema,
+  INFISICAL_REGION_URLS,
   saveIdentitySchema,
   saveKeySchema,
   saveServersSchema,
@@ -189,8 +190,19 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
   app.put(
     "/api/keys/infisical",
     route(async (req, res) => {
-      const { region, clientId, clientSecret } = saveIdentitySchema.parse(req.body);
-      keyAction(res, await keys.connect(region, clientId, clientSecret));
+      const body = saveIdentitySchema.parse(req.body);
+      keyAction(
+        res,
+        await keys.connect(
+          "reuse" in body
+            ? null
+            : {
+                domain: INFISICAL_REGION_URLS[body.region],
+                clientId: body.clientId,
+                clientSecret: body.clientSecret,
+              },
+        ),
+      );
     }),
   );
   app.delete(

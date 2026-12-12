@@ -326,16 +326,22 @@ export interface KeysStatus {
   missing: string[];
   /** Why Infisical couldn't be read just now, in plain words. */
   problem: string | null;
+  /** An Infisical sign-in already on this computer (from any app), so this one connects in a click. */
+  savedSignIn: { domain: string } | null;
 }
 export const INFISICAL_REGION_URLS = {
   us: "https://app.infisical.com",
   eu: "https://eu.infisical.com",
 } as const;
-export const saveIdentitySchema = z.object({
-  region: z.enum(["us", "eu"]),
-  clientId: z.string().trim().min(1).max(200),
-  clientSecret: z.string().trim().min(1).max(500),
-});
+export const saveIdentitySchema = z.union([
+  /** Use the sign-in already on this computer (docs/adr/0041). */
+  z.object({ reuse: z.literal(true) }),
+  z.object({
+    region: z.enum(["us", "eu"]),
+    clientId: z.string().trim().min(1).max(200),
+    clientSecret: z.string().trim().min(1).max(500),
+  }),
+]);
 export const saveKeySchema = z.object({
   values: z.record(z.string().max(100), z.string().max(20_000)),
 });

@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { execa } from "execa";
 import { z } from "zod";
 import { gitHubRepoOf, TEMPLATE_REPO, type AppConfig } from "@chainsaw/config/app";
-import { cleanValues, keysFor, keySpec } from "./catalog.ts";
+import { cleanValues, keysFor, keySpec, type KeySpec } from "./catalog.ts";
 import type { FetchLike } from "./fake-fetch.ts";
 import {
   createInfisical,
@@ -28,6 +28,20 @@ export const keysCheckSchema = z.object({
 });
 export type KeysCheck = z.infer<typeof keysCheckSchema>;
 export type CheckedKey = z.infer<typeof resultSchema>;
+
+/**
+ * The Infisical project every app on this computer shares for account-wide keys (docs/adr/0041).
+ * Only keys with `scope: "app"` stay in each app's own project.
+ */
+export const SHARED_PROJECT = { slug: "chainsaw-shared-keys", name: "chainsaw shared keys" };
+
+/** A problem the owner can fix, as one plain sentence. */
+export class KeysError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "KeysError";
+  }
+}
 
 export class NotConnectedError extends Error {
   constructor() {
@@ -72,11 +86,57 @@ export function createKeys({ root, store, fetch = globalThis.fetch }: KeysOption
     }
   }
 
-  async function connected(): Promise<{ client: InfisicalClient; projectId: string } | null> {
+  interface Connected {
+    client: InfisicalClient;
+    /** The app's own project (`.infisical.yaml`). */
+    projectId: string;
+    /** The project every app on this computer shares, for account-wide keys. */
+    sharedId: string;
+  }
+
+  let shared: { domain: string; id: Promise<string> } | null = null;
+  function sharedProject(client: InfisicalClient, domain: string): Promise<string> {
+    if (shared?.domain !== domain) {
+      const id = (async () => {
+        const project = await client.findOrCreateProject(SHARED_PROJECT.slug, SHARED_PROJECT.name);
+        await client.ensureFolder(project.id);
+        return project.id;
+      })();
+      shared = { domain, id };
+      // A failed lookup is asked again next time.
+      id.catch(() => {
+        if (shared?.id === id) shared = null;
+      });
+    }
+    return shared.id;
+  }
+
+  async function connected(): Promise<Connected | null> {
     const id = await identity();
     const project = await readProjectFile(root);
     if (!id || !project) return null;
-    return { client: createInfisical(id, { fetch }), projectId: project.projectId };
+    const client = createInfisical(id, { fetch });
+    return {
+      client,
+      projectId: project.projectId,
+      sharedId: await sharedProject(client, id.domain),
+    };
+  }
+
+  const projectOf = (c: Connected, spec: KeySpec) =>
+    spec.scope === "app" ? c.projectId : c.sharedId;
+
+  /** Values of the given keys, each read from the project it's kept in. */
+  async function valuesOf(c: Connected, specs: readonly KeySpec[]) {
+    const names = (scope: "app" | "shared") =>
+      specs
+        .filter((s) => (s.scope === "app" ? "app" : "shared") === scope)
+        .flatMap((s) => s.fields.map((f) => f.name));
+    const [own, common] = await Promise.all([
+      c.client.values(c.projectId, names("app")),
+      c.client.values(c.sharedId, names("shared")),
+    ]);
+    return { ...common, ...own };
   }
 
   async function readCheck(): Promise<KeysCheck> {
@@ -142,27 +202,47 @@ export function createKeys({ root, store, fetch = globalThis.fetch }: KeysOption
         : null;
     },
 
-    /** Signs in, finds or makes the app's project and its bootstrap folder, then keeps the identity. */
-    async connect(input: InfisicalIdentity, app: Pick<AppConfig, "slug" | "name">) {
-      const id = infisicalIdentitySchema.parse(input);
+    /** The Infisical sign-in already kept on this computer (by any app), without its secret. */
+    async savedSignIn(): Promise<{ domain: string } | null> {
+      const id = await identity();
+      return id ? { domain: id.domain } : null;
+    },
+
+    /**
+     * Signs in, finds or makes the app's project and the shared one, each with its bootstrap
+     * folder, then keeps the identity. `null` uses the sign-in already on this computer.
+     */
+    async connect(input: InfisicalIdentity | null, app: Pick<AppConfig, "slug" | "name">) {
+      const id = input ? infisicalIdentitySchema.parse(input) : await identity();
+      if (!id) {
+        throw new KeysError(
+          "There's no Infisical sign-in on this computer yet: paste the client ID and secret.",
+        );
+      }
       const client = createInfisical(id, { fetch });
       await client.login();
       const project = await client.findOrCreateProject(app.slug, app.name);
       await client.ensureFolder(project.id);
-      await store.set(JSON.stringify(id));
+      await sharedProject(client, id.domain);
+      if (input) await store.set(JSON.stringify(id));
       await writeProjectFile(root, { domain: id.domain, projectId: project.id });
       return project;
     },
 
-    /** Forgets the identity on this computer. The project and its keys stay in Infisical. */
+    /** Forgets the identity on this computer (for every app). The projects and keys stay. */
     async forget() {
       await store.delete();
     },
 
-    /** Names of the keys saved in Infisical (no values). */
+    /** Names of the keys saved in Infisical for this app, its own and shared (no values). */
     async stored(): Promise<string[]> {
       const c = await connected();
-      return c ? c.client.names(c.projectId) : [];
+      if (!c) return [];
+      const [own, common] = await Promise.all([
+        c.client.names(c.projectId),
+        c.client.names(c.sharedId),
+      ]);
+      return [...new Set([...own, ...common])];
     },
 
     /**
@@ -174,7 +254,7 @@ export function createKeys({ root, store, fetch = globalThis.fetch }: KeysOption
       const c = await connected();
       if (!spec || !c) return null;
       const names = spec.fields.map((f) => f.name);
-      const values = await c.client.values(c.projectId, names);
+      const values = await valuesOf(c, [spec]);
       const own: Record<string, string> = {};
       for (const name of names) {
         const value = values[name];
@@ -192,7 +272,7 @@ export function createKeys({ root, store, fetch = globalThis.fetch }: KeysOption
       return serial(async () => {
         const c = await connected();
         if (!c) throw new NotConnectedError();
-        await c.client.upsert(c.projectId, clean);
+        await c.client.upsert(projectOf(c, spec), clean);
         const result = await verifyKey(id, clean, await context(config));
         await record(c.projectId, { [id]: result });
         return result;
@@ -205,10 +285,7 @@ export function createKeys({ root, store, fetch = globalThis.fetch }: KeysOption
         const c = await connected();
         if (!c) throw new NotConnectedError();
         const specs = keysFor(config);
-        const values = await c.client.values(
-          c.projectId,
-          specs.flatMap((s) => s.fields.map((f) => f.name)),
-        );
+        const values = await valuesOf(c, specs);
         const ctx = await context(config);
         const results: Record<string, KeyResult> = {};
         const gone: string[] = [];

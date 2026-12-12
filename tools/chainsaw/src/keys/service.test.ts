@@ -6,7 +6,7 @@ import type { AppConfig } from "@chainsaw/config/app";
 import { fakeFetch } from "./fake-fetch.ts";
 import { fakeInfisical, fakeInfisicalState, fakeKeyServices } from "./fake-services.ts";
 import { INFISICAL_REGIONS, PROJECT_FILE } from "./infisical.ts";
-import { createKeys, KEYS_CHECK, NotConnectedError } from "./service.ts";
+import { createKeys, KEYS_CHECK, NotConnectedError, SHARED_PROJECT } from "./service.ts";
 import { layeredStore, memoryStore, type CredentialStore } from "./store.ts";
 import { writeFile } from "node:fs/promises";
 
@@ -30,7 +30,7 @@ function setup() {
   const state = fakeInfisicalState();
   const { fetch, calls } = fakeFetch(...fakeInfisical(state), ...fakeKeyServices());
   const store = memoryStore();
-  return { state, calls, store, keys: createKeys({ root, store, fetch }) };
+  return { state, calls, store, fetch, keys: createKeys({ root, store, fetch }) };
 }
 
 describe("keys service", () => {
@@ -48,9 +48,9 @@ describe("keys service", () => {
       storedIn: "memory",
     });
 
-    // Connecting again reuses the project and folder.
+    // Connecting again reuses the projects (the app's and the shared one) and folders.
     await keys.connect(identity, config);
-    expect(state.projects).toHaveLength(1);
+    expect(state.projects).toHaveLength(2);
   });
 
   it("a rejected identity is never stored", async () => {
@@ -71,6 +71,50 @@ describe("keys service", () => {
     expect(await keys.read("nonsense")).toBeNull();
   });
 
+  it("keeps account-wide keys in one shared project and the GitHub key in the app's own", async () => {
+    const { state, keys } = setup();
+    await keys.connect(identity, config);
+    expect(state.projects.map((p) => p.slug)).toEqual(["budgetly", SHARED_PROJECT.slug]);
+    expect(state.folders.has("proj-2:bootstrap")).toBe(true);
+    await keys.save("hetzner", { HCLOUD_TOKEN: "good-h" }, config);
+    await keys.save("github", { GITHUB_TOKEN: "good-g" }, config);
+    expect([...(state.secrets.get("proj-2")?.keys() ?? [])]).toEqual(["HCLOUD_TOKEN"]);
+    expect([...(state.secrets.get("proj-1")?.keys() ?? [])]).toEqual(["GITHUB_TOKEN"]);
+    expect((await keys.stored()).sort()).toEqual(["GITHUB_TOKEN", "HCLOUD_TOKEN"]);
+    expect(await keys.read("github")).toEqual({ GITHUB_TOKEN: "good-g" });
+  });
+
+  it("a second app connects with the sign-in already on this computer and finds the shared keys working", async () => {
+    const { state, store, keys, fetch } = setup();
+    await keys.connect(identity, config);
+    await keys.save("posthog", { POSTHOG_PERSONAL_API_KEY: "good-phx" }, config);
+    await keys.save("github", { GITHUB_TOKEN: "good-g" }, config);
+
+    const second = await mkdtemp(join(tmpdir(), "keys-second-"));
+    try {
+      const notes = { ...config, name: "Notes", slug: "notes" };
+      const other = createKeys({ root: second, store, fetch });
+      expect(await other.connection()).toBeNull();
+      expect(await other.savedSignIn()).toEqual({ domain: INFISICAL_REGIONS.us });
+      await other.connect(null, notes);
+      expect(state.projects.map((p) => p.slug)).toEqual(["budgetly", SHARED_PROJECT.slug, "notes"]);
+      const check = await other.checkAll(notes);
+      expect(check.results.posthog?.ok).toBe(true);
+      // GitHub's token belongs to the first app's repository.
+      expect(check.results.github).toBeUndefined();
+    } finally {
+      await rm(second, { recursive: true, force: true });
+    }
+  });
+
+  it("connecting without pasting needs a sign-in saved on this computer", async () => {
+    const { keys } = setup();
+    expect(await keys.savedSignIn()).toBeNull();
+    await expect(keys.connect(null, config)).rejects.toThrow(
+      "There's no Infisical sign-in on this computer yet: paste the client ID and secret.",
+    );
+  });
+
   it("saving needs a connection", async () => {
     const { keys } = setup();
     await expect(
@@ -87,7 +131,8 @@ describe("keys service", () => {
       config,
     );
     expect(result.ok).toBe(true);
-    expect(state.secrets.get("proj-1")?.get("POSTHOG_PERSONAL_API_KEY")).toBe("good-phx-123");
+    // Account-wide keys go to the shared project (made second, after the app's own).
+    expect(state.secrets.get("proj-2")?.get("POSTHOG_PERSONAL_API_KEY")).toBe("good-phx-123");
     expect(await keys.stored()).toEqual(["POSTHOG_PERSONAL_API_KEY"]);
     const file = await readFile(join(root, KEYS_CHECK), "utf8");
     expect(file).not.toContain("good-phx-123");
@@ -95,21 +140,21 @@ describe("keys service", () => {
 
     const bad = await keys.save("hetzner", { HCLOUD_TOKEN: "revoked" }, config);
     expect(bad.ok).toBe(false);
-    expect(state.secrets.get("proj-1")?.get("HCLOUD_TOKEN")).toBe("revoked");
+    expect(state.secrets.get("proj-2")?.get("HCLOUD_TOKEN")).toBe("revoked");
   });
 
   it("checks every saved key the app needs and skips the rest", async () => {
     const { state, keys } = setup();
     await keys.connect(identity, config);
     state.secrets.set(
-      "proj-1",
+      "proj-2",
       new Map([
         ["CLOUDFLARE_ACCOUNT_ID", "acc"],
         ["CLOUDFLARE_API_TOKEN", "good-cf"],
-        ["GITHUB_TOKEN", "bad"],
         ["ASC_KEY_ID", "apple-isn't-needed-for-web"],
       ]),
     );
+    state.secrets.set("proj-1", new Map([["GITHUB_TOKEN", "bad"]]));
     const check = await keys.checkAll(config);
     expect(Object.keys(check.results).sort()).toEqual(["cloudflare", "github"]);
     expect(check.results.cloudflare?.ok).toBe(true);
@@ -139,7 +184,7 @@ describe("keys service", () => {
     const { state, keys } = setup();
     await keys.connect(identity, config);
     await keys.save("posthog", { POSTHOG_PERSONAL_API_KEY: "good-phx" }, config);
-    state.secrets.get("proj-1")?.delete("POSTHOG_PERSONAL_API_KEY");
+    state.secrets.get("proj-2")?.delete("POSTHOG_PERSONAL_API_KEY");
     const check = await keys.checkAll(config);
     expect(check.results.posthog).toBeUndefined();
   });

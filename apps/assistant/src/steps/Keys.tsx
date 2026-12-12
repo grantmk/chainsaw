@@ -102,6 +102,10 @@ function InfisicalCard({
       await onChange(data);
     },
   });
+  const reuse = useMutation({
+    mutationFn: () => api<KeyActionResponse>("PUT", "/api/keys/infisical", { reuse: true }),
+    onSuccess: onChange,
+  });
   const forget = useMutation({
     mutationFn: () => api("DELETE", "/api/keys/infisical"),
     onSuccess: () => queryClient.invalidateQueries(),
@@ -118,10 +122,10 @@ function InfisicalCard({
         </div>
         <CardDescription>
           {connection
-            ? `Keys are saved in this app's Infisical project at ${connection.domain}. ${
+            ? `Keys are saved in Infisical at ${connection.domain}: the GitHub key in this app's own project, the rest once in "chainsaw shared keys", which every app on this computer uses. ${
                 connection.storedIn === "file"
                   ? "This computer has no keychain, so the sign-in is kept in a file only you can read."
-                  : "The sign-in is kept in this computer's keychain."
+                  : "The sign-in is kept in this computer's keychain, for all your apps."
               }`
             : "Infisical keeps your keys safe, so the agent can use them without ever showing them. chainsaw signs in to it with an identity you make once."}
         </CardDescription>
@@ -147,6 +151,27 @@ function InfisicalCard({
           </div>
         ) : (
           <>
+            {status.savedSignIn && (
+              <section className="space-y-2 rounded-md border p-4" data-testid="infisical-reuse">
+                <h3 className="text-sm font-medium">This computer is already signed in</h3>
+                <p className="text-sm text-muted-foreground">
+                  {`Another app on this computer connected to Infisical at ${status.savedSignIn.domain}. Connect this one with the same sign-in: the keys you saved there come with it, and only this app's GitHub key is asked for again.`}
+                </p>
+                <Button
+                  onClick={() => {
+                    reuse.mutate();
+                  }}
+                  disabled={reuse.isPending}
+                >
+                  {reuse.isPending && <Loader2 className="size-4 animate-spin" />}
+                  Connect this app
+                </Button>
+                {errorOf(reuse) && <p className="text-sm text-destructive">{errorOf(reuse)}</p>}
+                <p className="pt-2 text-sm text-muted-foreground">
+                  Or use a different Infisical identity:
+                </p>
+              </section>
+            )}
             <section className="space-y-2">
               <h3 className="text-sm font-medium">1. Sign up, or sign in</h3>
               <p className="text-sm text-muted-foreground">

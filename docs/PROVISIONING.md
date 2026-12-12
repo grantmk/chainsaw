@@ -188,7 +188,7 @@ The server key also reads the provider's price list for the Assistant's Servers 
 
 ### Where they're kept
 
-The Assistant's **Keys** step saves each one into the app's Infisical project (environment `prod`, folder `/bootstrap`) under these names, and checks it with one read-only call ([ADR 0039](adr/0039-accounts-and-keys-in-the-assistant.md)). `pnpm chainsaw keys check` runs the same checks. Keys whose destinations the app doesn't have aren't asked for.
+The Assistant's **Keys** step saves each one into Infisical (environment `prod`, folder `/bootstrap`) under these names: the GitHub key in the app's own project, every other key once in the **chainsaw shared keys** project that all your apps use ([ADR 0041](adr/0041-shared-keys-across-apps.md)). Each is checked with one read-only call ([ADR 0039](adr/0039-accounts-and-keys-in-the-assistant.md)). `pnpm chainsaw keys check` runs the same checks. Keys whose destinations the app doesn't have aren't asked for.
 
 | Key | Names in Infisical | Checked with |
 | --- | --- | --- |
@@ -231,7 +231,7 @@ The design therefore assumes keys **will** be targeted.
 4. **Prompt-injection hygiene.** A session holding bootstrap keys does **only provisioning**: no browsing arbitrary websites, no reading untrusted issues or emails. Untrusted text is the main way an agent gets tricked into misusing credentials.
 5. **Audit trail.** Every change the provisioning tool makes is appended to a log (no secret values). Cloudflare and AWS keep their own audit logs (CloudTrail) on top.
 6. **Human accounts stay locked down.** API keys bypass 2FA, so the accounts that create them need hardware-key 2FA. Revoke any key you're not using.
-7. **Per-app isolation where cheap:** separate Cloudflare zones, R2 buckets, PostHog projects, VPS projects and repos per app, so one app's credentials can't touch another's.
+7. **Per-app isolation where cheap:** separate Cloudflare zones, R2 buckets, PostHog projects and repos per app, so one app's generated credentials can't touch another's. The bootstrap keys themselves are shared by every app on the computer, and all apps' servers sit in one provider project, labelled by app ([ADR 0041](adr/0041-shared-keys-across-apps.md)).
 
 ## How a provisioning run works (⏳ planned, Phase 7; today `chainsaw` has `ship` and `setup` (run via `pnpm bootstrap`))
 

@@ -68,6 +68,7 @@ describe("Keys step", () => {
     expect((await step("keys"))?.reasons).toEqual(["Connect Infisical, where the keys are kept."]);
     const status = await keys();
     expect(status.connection).toBeNull();
+    expect(status.savedSignIn).toBeNull();
     expect(status.keys.map((k) => k.id)).toContain("cloudflare");
   });
 
@@ -118,7 +119,7 @@ describe("Keys step", () => {
     const cloudflare = body.keys.keys.find((k) => k.id === "cloudflare");
     expect(cloudflare?.fields.every((f) => f.stored)).toBe(true);
     expect(cloudflare?.result?.ok).toBe(true);
-    expect(state.secrets.get("proj-1")?.get("CLOUDFLARE_API_TOKEN")).toBe("good-cloudflare-SECRET");
+    expect(state.secrets.get("proj-2")?.get("CLOUDFLARE_API_TOKEN")).toBe("good-cloudflare-SECRET");
     const { accounts } = (await api("GET", "/api/accounts")).json as AccountsStatus;
     expect(accounts.find((a) => a.id === "cloudflare")?.proven).toBe(true);
     expect((await step("keys"))?.reasons).not.toContain("Cloudflare: no working key yet.");
@@ -144,7 +145,7 @@ describe("Keys step", () => {
   });
 
   it("Check all keys re-checks what's saved", async () => {
-    state.secrets.get("proj-1")?.set("POSTHOG_PERSONAL_API_KEY", "good-now");
+    state.secrets.get("proj-2")?.set("POSTHOG_PERSONAL_API_KEY", "good-now");
     const r = await api("POST", "/api/keys/check");
     const body = r.json as Extract<KeyActionResponse, { ok: true }>;
     expect(body.keys.keys.find((k) => k.id === "posthog")?.result?.ok).toBe(true);
@@ -168,11 +169,30 @@ describe("Keys step", () => {
     }
   });
 
+  it("a second app on this computer connects with the saved sign-in and finds the shared keys working", async () => {
+    const second = await startHarness({ keys: { fetch, store } });
+    try {
+      const before = (await second.api("GET", "/api/keys")).json as KeysStatus;
+      expect(before.connection).toBeNull();
+      expect(before.savedSignIn).toEqual({ domain: "https://app.infisical.com" });
+      const r = await second.api("PUT", "/api/keys/infisical", { reuse: true });
+      expect(r.status).toBe(200);
+      seen.push(JSON.stringify(r.json));
+      const status = (r.json as Extract<KeyActionResponse, { ok: true }>).keys;
+      expect(status.connection).not.toBeNull();
+      // Checked on connecting: the shared Cloudflare key works here too; GitHub is per app.
+      expect(status.keys.find((k) => k.id === "cloudflare")?.result?.ok).toBe(true);
+      expect(status.keys.find((k) => k.id === "github")?.result).toBeNull();
+    } finally {
+      await second.stop();
+    }
+  });
+
   it("Forget removes the identity from this computer only", async () => {
     expect((await api("DELETE", "/api/keys/infisical")).status).toBe(204);
     expect(await store.get()).toBeNull();
     expect((await keys()).connection).toBeNull();
-    expect(state.secrets.get("proj-1")?.size).toBeGreaterThan(0);
+    expect(state.secrets.get("proj-2")?.size).toBeGreaterThan(0);
   });
 
   it("never sends a key value back, nor writes one to the check file", async () => {

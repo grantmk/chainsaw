@@ -42,8 +42,9 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0036](0036-search-console-keywords.md) | Google Search Console: the search terms that bring people to the site, as an article list | Accepted (connection, report), Proposed (drafting) |
 | [0037](0037-owner-runs-everything-from-the-assistant.md) | The owner runs everything from the Assistant: buttons, not commands | Accepted |
 | [0038](0038-search-console-in-the-assistant.md) | Search Console search terms in the Assistant, read with Google's newest fields (amends 0036) | Accepted |
-| [0039](0039-accounts-and-keys-in-the-assistant.md) | Accounts and Keys in the Assistant: Infisical through its API, signed in with a machine identity kept in the OS keychain (amends 0012) | Accepted |
+| [0039](0039-accounts-and-keys-in-the-assistant.md) | Accounts and Keys in the Assistant: Infisical through its API, signed in with a machine identity kept in the OS keychain (amends 0012) | Accepted (shared keys, 0041) |
 | [0040](0040-servers-step-live-catalogue.md) | The Servers step: a provider, a place and a size from the provider's live price list | Accepted |
+| [0041](0041-shared-keys-across-apps.md) | Account-wide keys are kept once and shared by every app on the computer (amends 0039) | Accepted |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

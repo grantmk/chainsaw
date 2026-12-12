@@ -154,6 +154,12 @@ export interface KeySpec {
   needs: Destination[] | "all";
   /** Keys in the same group stand in for each other: one passing is enough. */
   oneOf?: { group: string; label: string };
+  /**
+   * `app`: kept in the app's own Infisical project because it only works for this app (GitHub's
+   * token is limited to one repository). Otherwise it covers the owner's whole account and is kept
+   * once in the shared project every app on this computer reads (docs/adr/0041).
+   */
+  scope?: "app";
 }
 
 const AWS_POLICY = JSON.stringify(
@@ -221,7 +227,7 @@ export const KEYS: KeySpec[] = [
     fields: [{ name: "HCLOUD_TOKEN", label: "API token", secret: true }],
     link: "https://console.hetzner.cloud/projects",
     howTo: [
-      "Make a project named after your app and open it.",
+      "Make a project named chainsaw (all your apps' servers go in it, labelled by app) and open it.",
       "Open Security → API tokens → Generate API token, choose Read & Write, and copy it.",
     ],
     needs: "all",
@@ -247,6 +253,7 @@ export const KEYS: KeySpec[] = [
       "Generate it and copy it.",
     ],
     needs: "all",
+    scope: "app",
   },
   {
     id: "apple",

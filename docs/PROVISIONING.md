@@ -81,7 +81,7 @@ Separately, some 🤖 actions are **gated**: the agent can do them but must stop
 | --- | --- |
 | Install toolchain versions (Node via `.nvmrc`, Rust via `rust-toolchain.toml`, Docker, Xcode command-line tools, Android SDK, Maestro) | 🤖 (Xcode itself from the App Store: 🧍) |
 | Local Docker services (Postgres, Mailpit); dev secrets from the app's keys file | 🤖 |
-| Optional Cloudflare Tunnel (`api.dev.<domain>` → your machine) | 🤖 |
+| Optional Cloudflare Tunnel (`dev.<domain>` and `dev-api.<domain>` → your machine; the Run step's **Tunnel to this computer**, [0044](adr/0044-development-copy-on-a-phone.md); the Cloudflare token needs Account · Cloudflare Tunnel · Edit) | 🤖 |
 | Signing material for local builds (Apple certificates, installed into a temporary keychain per build; Windows signing credentials; Tauri updater key) | 🤖 from the secrets manager; the updater key backup is confirmed by you |
 
 ### The release controller (on the public server): 🤖

@@ -14,13 +14,13 @@ Staging and production are separate **Kamal** destinations ([ADR 0022](adr/0022-
 
 | | development (local) | staging | production |
 | --- | --- | --- | --- |
-| API | `localhost:3000`, or this folder's port block (optional public tunnel: `api.dev.<domain>`) | `api.staging.<domain>` | `api.<domain>` |
+| API | `localhost:3000`, or this folder's port block (optional public tunnel: `dev-api.<domain>`) | `api.staging.<domain>` | `api.<domain>` |
 | Web app | `localhost` dev server | `app.staging.<domain>` | `app.<domain>` |
 | Admin | `localhost` dev server | `admin.staging.<domain>` | `admin.<domain>` |
 | Marketing site (WordPress) | Local WordPress in Docker (theme/plugin work) | Not used | `<domain>`, edited live ([0021](adr/0021-wordpress-marketing-site.md)) |
 | Web access | Your machine (tunnelled pages behind Cloudflare Access) | Cloudflare Access (you + testers), `noindex` | Public |
 
-The optional **Cloudflare Tunnel** gives local development a public HTTPS URL when it needs one: testing on a phone outside your network, OAuth redirect URIs, SES/SNS webhooks.
+The optional **Cloudflare Tunnel** gives local development a public HTTPS URL when it needs one: testing on a phone outside your network, OAuth redirect URIs, SES/SNS webhooks. The Run step's **Tunnel to this computer** opens it: `dev.<domain>` for the app's development server and `dev-api.<domain>` for the API, on the app's own Cloudflare account ([0044](adr/0044-development-copy-on-a-phone.md)).
 
 ## Principle: build once, promote the same thing
 

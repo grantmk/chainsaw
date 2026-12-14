@@ -47,6 +47,7 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0041](0041-shared-keys-across-apps.md) | Account-wide keys are kept once and shared by every app on the computer (amends 0039) | Superseded by 0042 |
 | [0042](0042-keys-in-age-encrypted-file-per-app.md) | Each app's keys in its own age-encrypted file; one age key per computer is all apps share (supersedes 0041, and Infisical in 0039 and 0012) | Accepted (where: superseded by 0043) |
 | [0043](0043-central-key-store-per-computer.md) | One central key store per computer, with a file per app, which can live in a synced folder (supersedes where 0042 kept the files) | Accepted |
+| [0044](0044-development-copy-on-a-phone.md) | The app's development copy on a phone: over the cable, Wi-Fi or the app's own Cloudflare tunnel | Accepted |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

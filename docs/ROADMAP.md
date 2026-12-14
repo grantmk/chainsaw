@@ -64,7 +64,9 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] Release controller service on the public server (`tools/chainsaw`, `ops` database, private registry): candidates, staging deploy + smoke, immediate production release, monitoring, approvals, rollbacks
 - [ ] VPS provisioning + hardening script (deploy user, SSH keys only, ufw, unattended upgrades, Docker)
 - [ ] Kamal config ([ADR 0022](adr/0022-kamal-deploys.md)): staging + production destinations, kamal-proxy with Cloudflare origin certs, accessories (Postgres, registry, release controller, xprem) named per environment, pre-deploy migration hook, secrets from the app's keys file; Cloudflare Access on staging web
-- [ ] Local development: Compose services, optional Cloudflare Tunnel, Mailpit; dev client pointed at the local API
+- [ ] Local development: Compose services, optional Cloudflare Tunnel, Mailpit; dev client pointed at the local API (the tunnel and the dev client on a phone are done, [0044](adr/0044-development-copy-on-a-phone.md))
+- [x] On your phone ([ADR 0044](adr/0044-development-copy-on-a-phone.md)): Run step card that installs Android Studio, builds and installs the development copy on a plugged-in Android phone, and opens it over the cable, Wi-Fi or the app's own Cloudflare tunnel (`dev.<domain>`, `dev-api.<domain>`); manual check 9 on a real phone still to run
+- [ ] On your phone for iPhone: `expo run:ios --device` and opening through `xcrun devicectl` (needs a Mac)
 - [ ] nginx images for the web app and admin, deployed by Kamal
 - [ ] R2 buckets (`downloads` public on `downloads.<domain>` with bucket locks on version folders; `media` public on `media.<domain>`; `backups` private with 30-day lifecycle) + scoped API tokens
 - [ ] Backups ([0025](adr/0025-backups-with-existing-tools.md)): Postgres image with WAL-G → R2, docker-db-backup (Postgres + MariaDB dumps), rclone for WordPress uploads, R2 lifecycle rules, provider snapshots, monthly restore-drill script

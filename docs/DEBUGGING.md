@@ -88,6 +88,10 @@ Gate risky features behind PostHog feature flags. A flag can turn off a broken f
 
 _Add entries here as they're found: symptom → cause → fix._
 
+- **The development copy loads its manifest through a tunnel, then can't fetch the bundle** → Metro builds the bundle address from the request host plus its own port (`https://dev.<domain>:8081/…`) → start Metro with `EXPO_PACKAGER_PROXY_URL=https://dev.<domain>` (the Run step's tunnel does, through Turborepo's `passThroughEnv` for `dev`).
+- **`https://api.dev.<domain>` has no valid certificate** → Cloudflare's free Universal SSL covers one level of subdomain only → use `dev-api.<domain>` ([0044](adr/0044-development-copy-on-a-phone.md)).
+- **Cloudflare quick tunnels (`trycloudflare.com`) answer 429, or their new hostname doesn't resolve** → account-less tunnels are rate-limited, and the local resolver caches the "not found" from asking too early → use the app's own named tunnel (Run step, **Tunnel to this computer**).
+
 - **Email templates crash with `React is not defined` when run outside `packages/emails`** → tsx applies the JSX setting only from the tsconfig of the directory it starts in → every `.tsx` template starts with `/** @jsxRuntime automatic */ /** @jsxImportSource react */` (guarded by `packages/emails/src/runtime.test.ts`).
 - **New auth plugin, but no table/column for it** → Better Auth's tables are generated → `pnpm --filter @chainsaw/api auth:schema`, then `pnpm --filter @chainsaw/db db:generate:chainsaw` (auth tables are chainsaw's set) and commit the migration.
 - **Search Console says the service account can't read the site (403, or no property found)** → the property's address doesn't match (`sc-domain:example.com` is the Domain property; `https://example.com/` and `https://www.example.com/` are separate URL-prefix properties), or the service account's email isn't a user of that property → add the email under the property's *Settings → Users and permissions*; `chooseProperty` (`tools/chainsaw/src/search-console/property.ts`) tries the Domain property, then each URL form.

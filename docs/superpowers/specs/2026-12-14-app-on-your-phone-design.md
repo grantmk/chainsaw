@@ -1,5 +1,7 @@
 # The app on your phone during development
 
+> **As built:** the tunnel is the app's own named Cloudflare Tunnel (`dev.<domain>`, `dev-api.<domain>`), not a quick tunnel, and iPhone waits for a Mac; see [ADR 0044](../../adr/0044-development-copy-on-a-phone.md) for why.
+
 ## Intent
 
 The person building an app can see it in a browser tab and a desktop window, but not on a phone, which is where most of its users will hold it. They should be able to put the app on their own phone from the Run step with a button, then see each change on the phone as the code is saved, with no commands, no QR code and no Expo account.

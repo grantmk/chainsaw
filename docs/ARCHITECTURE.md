@@ -204,7 +204,7 @@ Details: [PUBLISHING.md](PUBLISHING.md), [ADR 0010](adr/0010-desktop-direct-dist
 
 | Env (`APP_ENV`) | API | Database | OTA channel | Gets |
 | --- | --- | --- | --- | --- |
-| `development` | `localhost:3000` (or this folder's port block) on **your machine** (optional tunnel `api.dev.<domain>`) | Docker Postgres on your machine | none (dev client, live reload) | Your working copy; Mailpit catches all email |
+| `development` | `localhost:3000` (or this folder's port block) on **your machine** (optional tunnel `dev-api.<domain>`) | Docker Postgres on your machine | none (dev client, live reload) | Your working copy; Mailpit catches all email |
 | `staging` | `api.staging.<domain>` | Own Postgres (Kamal accessory on the public server) | `staging` | Candidates from `chainsaw ship`; TestFlight / Play internal |
 | `production` | `api.<domain>` | Own Postgres; continuous + nightly backups to Cloudflare R2 | `production` | Each candidate, immediately after staging smoke tests pass |
 

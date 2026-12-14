@@ -38,8 +38,8 @@ export interface ActionSpec {
   when: "start" | "stop" | "any";
   /** Parts that must be running first; they're started automatically. */
   needs?: string[];
-  /** Said on the card when it worked (e.g. "The installer is ready"). */
-  done?: string;
+  /** Said on the card when it worked (e.g. "The installer is ready"), or worked out then. */
+  done?: string | (() => string);
   /** Hidden unless this says it applies (e.g. "Show installer" once there is one). */
   available?: () => boolean;
   steps: (env: Ports) => Step[];
@@ -55,6 +55,10 @@ export interface PartSpec {
   isUp?: (env: Ports) => Promise<boolean>;
   links?: (env: Ports) => PartLink[];
   unavailable?: () => Promise<string | null>;
+  /** Looks at this computer again (e.g. which phones are plugged in) before each status. */
+  refresh?: () => Promise<void>;
+  /** What to do next, in words, from what refresh found. */
+  hint?: () => string | null;
   actions: Record<string, ActionSpec>;
 }
 
@@ -72,6 +76,16 @@ interface Job {
 }
 
 const LOG_LINES = 400;
+const EMPTY_JOB: Job = {
+  action: "",
+  activity: null,
+  running: false,
+  error: null,
+  notice: null,
+  child: null,
+  ready: false,
+  log: [],
+};
 const windows = process.platform === "win32";
 
 export class Runner {
@@ -108,6 +122,7 @@ export class Runner {
   }
 
   private async status(part: PartSpec, env: Ports): Promise<PartStatus> {
+    await part.refresh?.();
     const job = this.jobs.get(part.id);
     const [up, unavailable] = await Promise.all([
       this.isUp(part, env),
@@ -151,7 +166,26 @@ export class Runner {
       actions,
       log: job?.log ?? [],
       unavailable,
+      hint: part.hint?.() ?? null,
     };
+  }
+
+  /**
+   * Stops a service this Assistant started and starts it again (e.g. so it picks up the tunnel's
+   * addresses), or just starts it; resolves once it's up.
+   */
+  async restart(partId: string): Promise<void> {
+    const part = this.parts.find((p) => p.id === partId);
+    if (!part) throw new Error("There's no such part.");
+    const job = this.jobs.get(partId);
+    if (job?.child) await this.kill(job);
+    else if (await this.isUp(part, this.env())) {
+      throw new Error(
+        `${part.title} was started outside the Assistant (in a terminal?): stop it there, then try again.`,
+      );
+    }
+    const quiet: Job = { ...EMPTY_JOB, log: [] };
+    await this.ensureUp(partId, quiet);
   }
 
   /** Starts an action in the background; the page follows it through statuses(). */
@@ -196,7 +230,8 @@ export class Runner {
         if ("run" in step) await step.run();
         else await this.runCommand(step, job);
       }
-      if (action.done && !job.notice) job.notice = action.done;
+      const done = typeof action.done === "function" ? action.done() : action.done;
+      if (done && !job.notice) job.notice = done;
     } catch (error) {
       job.error = error instanceof Error ? error.message : String(error);
       this.write(job, `✖ ${job.error}`);

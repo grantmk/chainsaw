@@ -14,6 +14,7 @@ import {
   type Step,
 } from "./run.ts";
 import { hasKey, savedExport } from "./search-console.ts";
+import { phoneParts, type PhoneDeps } from "./phone-parts.ts";
 
 /** Ports when .env doesn't say (the same as .env.example). */
 export const DEFAULT_PORTS: Ports = {
@@ -122,9 +123,11 @@ export function searchPart(root: string): PartSpec {
   };
 }
 
-export function parts(root: string): PartSpec[] {
+/** The Run step's parts; with `phone`, the tunnel and "On your phone" after the app (docs/adr/0044). */
+export function parts(root: string, phone?: PhoneDeps): PartSpec[] {
   const hasEnv = () => existsSync(join(root, ".env"));
-  return [
+  const onPhone = phone ? phoneParts(phone) : null;
+  const all: PartSpec[] = [
     {
       id: "services",
       kind: "service",
@@ -202,6 +205,8 @@ export function parts(root: string): PartSpec[] {
               label: "Starting the app, server and admin",
               command: "pnpm",
               args: ["dev"],
+              // While the tunnel is open: the addresses the phone is sent to.
+              env: onPhone?.tunnel.env() ?? {},
               long: true,
             },
           ],
@@ -345,4 +350,7 @@ export function parts(root: string): PartSpec[] {
       },
     },
   ];
+  if (!onPhone) return all;
+  const after = all.findIndex((p) => p.id === "dev") + 1;
+  return [...all.slice(0, after), ...onPhone.parts, ...all.slice(after)];
 }

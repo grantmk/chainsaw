@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SEARCH_PART } from "../shared/api.ts";
 import { hasKey } from "./search-console.ts";
+import { phoneParts } from "./phone-parts.ts";
 import { answers, type PartSpec, type Step } from "./run.ts";
 
 const fixture = fileURLToPath(new URL("fixtures/fake-part.ts", import.meta.url));
@@ -67,6 +68,21 @@ export function fakeParts(port: number): PartSpec[] {
         },
       },
     },
+    (() => {
+      let looks = 0;
+      return {
+        id: "hinted",
+        kind: "task" as const,
+        title: "Says what to do",
+        description: "Its hint is worked out each time.",
+        refresh: () => {
+          looks += 1;
+          return Promise.resolve();
+        },
+        hint: () => `Looked at ${String(looks)} ${looks === 1 ? "time" : "times"}.`,
+        actions: {},
+      };
+    })(),
     {
       id: "todo",
       kind: "task",
@@ -123,4 +139,36 @@ export function fakeSearchPart(root: string): PartSpec {
       fromCsv: { ...action, available: () => true },
     },
   };
+}
+
+/**
+ * The phone and tunnel cards with a pretend Pixel 8 plugged in and a pretend tunnel (it needs the
+ * pretend server, standing in for the app's dev servers).
+ */
+export function fakePhoneParts(): PartSpec[] {
+  return phoneParts({
+    app: () => Promise.resolve({ name: "My App", scheme: "myapp", domain: "example.com" }),
+    devTunnel: () =>
+      Promise.resolve({
+        token: "e2e-run-token",
+        metroUrl: "https://dev.example.com",
+        apiUrl: "https://dev-api.example.com",
+      }),
+    cloudflared: () => Promise.resolve({ command: process.execPath, args: [fixture, "tunnel"] }),
+    restart: () => Promise.resolve(),
+    exec: (_file, args) =>
+      Promise.resolve(
+        args[0] === "devices"
+          ? "List of devices attached\nR5CT1 device usb:1-1 model:Pixel_8 transport_id:3\n"
+          : "",
+      ),
+    tools: () => ({
+      studio: true,
+      sdk: "/sdk",
+      adb: "/sdk/platform-tools/adb",
+      javaHome: "/studio/jbr",
+    }),
+    wifi: () => "192.168.1.20",
+    devPart: "server",
+  }).parts;
 }

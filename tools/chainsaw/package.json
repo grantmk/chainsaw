@@ -8,7 +8,8 @@
     "./keys": "./src/keys/index.ts",
     "./keys/catalog": "./src/keys/catalog.ts",
     "./servers": "./src/servers/index.ts",
-    "./servers/catalog": "./src/servers/catalog.ts"
+    "./servers/catalog": "./src/servers/catalog.ts",
+    "./tunnel": "./src/tunnel/dev-tunnel.ts"
   },
   "scripts": {
     "lint": "eslint .",

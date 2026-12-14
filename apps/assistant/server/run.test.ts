@@ -93,3 +93,36 @@ test("a check that lists things to do finishes with them, not as a failure", asy
   expect(done).toMatchObject({ error: null, notice: "It found these:" });
   expect(done.log).toContain("something went wrong here");
 });
+
+test("a card can say what to do next, worked out each time it's looked at", async () => {
+  const r = await make();
+  expect((await until(r, "hinted", () => true)).hint).toBe("Looked at 1 time.");
+  expect((await until(r, "hinted", () => true)).hint).toBe("Looked at 2 times.");
+  expect((await until(r, "server", () => true)).hint).toBeNull();
+});
+
+test("a running service restarts, and comes back up", async () => {
+  const r = await make();
+  await r.act("server", "start");
+  await until(r, "server", (p) => p.state === "running");
+  await r.restart("server");
+  const back = await until(r, "server", (p) => p.state === "running");
+  expect(back.log.filter((l) => l === "listening")).toHaveLength(1);
+});
+
+test("a stopped service is just started by a restart", async () => {
+  const r = await make();
+  await r.restart("server");
+  expect((await until(r, "server", () => true)).state).toBe("running");
+});
+
+test("something started outside the Assistant isn't restarted from here", async () => {
+  const outside = new Runner(await mkdtemp(join(tmpdir(), "run-")), fakeParts(PORT));
+  runner = outside;
+  await outside.act("server", "start");
+  await until(outside, "server", (p) => p.state === "running");
+  const other = await make();
+  runner = outside;
+  await expect(other.restart("server")).rejects.toThrow("started outside the Assistant");
+  await other.close();
+});

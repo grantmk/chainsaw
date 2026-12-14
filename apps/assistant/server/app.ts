@@ -34,6 +34,7 @@ import { TEMPLATE_REPO } from "@chainsaw/config/app";
 import { checkDomain, type Fetch } from "./domain.ts";
 import { createRepo, ghCli, githubStatus, linkRepo, RepoError, type GitHubCli } from "./github.ts";
 import { DEFAULT_PORTS, parts } from "./parts.ts";
+import { devTunnelDeps } from "./tunnel.ts";
 import { Runner, type PartSpec } from "./run.ts";
 import { ExportFileError, KeyFileError, SearchConsoleStep } from "./search-console.ts";
 import type { ClientOptions } from "@chainsaw/cli/search-console";
@@ -101,12 +102,18 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
     cli: options.github ?? ghCli(),
     templateRepo: options.templateRepo ?? TEMPLATE_REPO,
   };
-  const runner = new Runner(root, options.parts ?? parts(root), DEFAULT_PORTS);
+  const keys = new KeysStep(root, options.keys);
+  // The phone card's tunnel restarts the app's dev servers through this runner (called later).
+  const restart = (id: string): Promise<void> => runner.restart(id);
+  const runner: Runner = new Runner(
+    root,
+    options.parts ?? parts(root, devTunnelDeps(root, keys, restart, options.keys?.fetch)),
+    DEFAULT_PORTS,
+  );
   const app = express();
   const server = createServer(app);
 
   const search = new SearchConsoleStep(root, options.searchConsole);
-  const keys = new KeysStep(root, options.keys);
   const servers = new ServersStep(
     root,
     keys,

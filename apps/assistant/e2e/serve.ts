@@ -11,7 +11,7 @@ import { fakeDigitalOcean, fakeHetzner } from "@chainsaw/cli/servers";
 import { startAssistant } from "../server/app.ts";
 import { PlainMultiplexer } from "../server/terminals/plain.ts";
 import { FakeGitHub } from "../server/test-helpers.ts";
-import { fakeParts, fakeSearchPart } from "../server/test-parts.ts";
+import { fakeParts, fakePhoneParts, fakeSearchPart } from "../server/test-parts.ts";
 import { findTmux, TmuxMultiplexer } from "../server/terminals/tmux.ts";
 import {
   E2E_PART_PORT,
@@ -56,7 +56,7 @@ const assistant = await startAssistant({
   github: new FakeGitHub(),
   templateRepo: E2E_TEMPLATE_REPO,
   // Stand-ins for Docker, WordPress and the rest: the Run page drives real processes, quickly.
-  parts: [...fakeParts(E2E_PART_PORT), fakeSearchPart(root)],
+  parts: [...fakeParts(E2E_PART_PORT), ...fakePhoneParts(), fakeSearchPart(root)],
   // A stand-in Google: the service account can read the template's example.com, and acme.app,
   // the domain the Details test saves (the specs share this server).
   searchConsole: {

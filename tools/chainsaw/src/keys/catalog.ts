@@ -184,7 +184,7 @@ export const KEYS: KeySpec[] = [
     link: "https://dash.cloudflare.com/?to=/:account/api-tokens",
     howTo: [
       "Press Create Token, then Create Custom Token.",
-      "Add these permissions: Account · Account API Tokens · Edit; Account · Workers R2 Storage · Edit; Account · Access: Apps and Policies · Edit; Zone · Zone · Edit; Zone · DNS · Edit (all zones).",
+      "Add these permissions: Account · Account API Tokens · Edit; Account · Workers R2 Storage · Edit; Account · Access: Apps and Policies · Edit; Account · Cloudflare Tunnel · Edit; Zone · Zone · Edit; Zone · DNS · Edit (all zones).",
       "Create it and copy the token. The Account ID is on the account's home page, on the right.",
     ],
     needs: "all",

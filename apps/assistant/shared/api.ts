@@ -239,6 +239,8 @@ export interface PartStatus {
   log: string[];
   /** Why it can't run on this computer (e.g. Docker isn't installed), with what to do. */
   unavailable: string | null;
+  /** What to do next, in words (e.g. "Plug your phone in with a cable"). */
+  hint: string | null;
 }
 
 export interface RunResponse {

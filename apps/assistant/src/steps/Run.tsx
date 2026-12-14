@@ -65,6 +65,11 @@ function PartCard({ part }: { part: PartStatus }) {
             <AlertDescription>{part.unavailable}</AlertDescription>
           </Alert>
         )}
+        {part.hint && (
+          <p className="text-sm" data-testid="hint">
+            {part.hint}
+          </p>
+        )}
         {busy && part.activity && (
           <p className="flex items-center gap-2 text-sm" data-testid="activity">
             <Loader2 className="size-4 animate-spin" /> {part.activity}…

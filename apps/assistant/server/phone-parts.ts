@@ -24,6 +24,8 @@ export interface AppInfo {
   scheme: string;
   /** The app's own domain, or null while it's still the template's placeholder. */
   domain: string | null;
+  /** The development copy's Android package (`<androidPackage>.dev`). */
+  androidPackage: string;
 }
 
 export interface PhoneDeps {
@@ -32,8 +34,10 @@ export interface PhoneDeps {
   devTunnel: () => Promise<DevTunnel>;
   /** The cloudflared program (installed on first use) and any arguments before its own. */
   cloudflared: () => Promise<{ command: string; args: string[] }>;
-  /** Restarts a part (the app's dev servers, so they pick up or drop the tunnel's addresses). */
+  /** Restarts a part (the app's dev servers, so they pick up or drop the tunnel's address). */
   restart: (partId: string) => Promise<void>;
+  /** Whether a part's long command, started here, is up (the tunnel still connected). */
+  running: (partId: string) => boolean;
   /** Runs a program without a shell and returns what it printed. */
   exec?: (file: string, args: string[]) => Promise<string>;
   tools?: () => AndroidTools;
@@ -50,13 +54,16 @@ export interface TunnelState {
 
 const run = (file: string, args: string[]): Promise<string> =>
   new Promise((resolve, reject) => {
-    execFile(file, args, { windowsHide: true, timeout: 60_000 }, (error, stdout, stderr) => {
+    // Short: the page asks every few seconds, and a stuck adb mustn't hold up every card.
+    execFile(file, args, { windowsHide: true, timeout: 15_000 }, (error, stdout, stderr) => {
       if (error) {
         const said = `${stderr}\n${stdout}`.trim().split(/\r?\n/)[0] ?? error.message;
         reject(new Error(said || error.message));
       } else resolve(stdout);
     });
   });
+
+const NO_PHONE = "Plug your phone in with a cable first.";
 
 export function phoneParts(deps: PhoneDeps): { parts: PartSpec[]; tunnel: TunnelState } {
   const exec = deps.exec ?? run;
@@ -68,34 +75,47 @@ export function phoneParts(deps: PhoneDeps): { parts: PartSpec[]; tunnel: Tunnel
   const devPart = deps.devPart ?? "dev";
 
   let tunnelUrls: DevTunnel | null = null;
+  // The dev servers were (re)started on the tunnel's address and not yet put back.
   let tunnelOn = false;
+  const tunnelUp = () => deps.running(TUNNEL_PART);
   const tunnel: TunnelState = {
+    // Only Metro hears about the tunnel: the API, the admin and the browser tab stay on this
+    // computer (the app on the phone finds dev-api.<domain> from where it was loaded).
     env: () =>
-      tunnelOn && tunnelUrls
-        ? { EXPO_PACKAGER_PROXY_URL: tunnelUrls.metroUrl, API_URL: tunnelUrls.apiUrl }
-        : {},
+      tunnelOn && tunnelUp() && tunnelUrls ? { EXPO_PACKAGER_PROXY_URL: tunnelUrls.metroUrl } : {},
   };
 
-  // What the phone card last saw; refreshed before each status.
-  let seen: { tools: AndroidTools; phones: Phone[]; app: AppInfo | null } = {
+  // What the phone card last saw; looked at again at most every two seconds.
+  interface Seen {
+    tools: AndroidTools;
+    phones: Phone[];
+    installed: boolean;
+    app: AppInfo | null;
+    at: number;
+  }
+  let seen: Seen = {
     tools: { studio: false, sdk: null, adb: null, javaHome: null },
     phones: [],
+    installed: false,
     app: null,
+    at: 0,
   };
   const ready = () => seen.phones.find((p) => p.state === "device") ?? null;
   const devHost = () => (seen.app?.domain ? `https://dev.${seen.app.domain}` : null);
+  const canOpen = () => Boolean(seen.tools.adb && ready() && seen.installed);
 
-  const openOnPhone = (label: string, url: () => string): Step => ({
-    label,
+  /** Opens the development copy on this phone at a server; fails if the phone says it couldn't. */
+  const openOn = (serial: string, url: () => string): Step => ({
+    label: "Opening the app on your phone",
     run: async () => {
-      const phone = ready();
       const adb = seen.tools.adb;
-      if (!phone || !adb) throw new Error("Plug your phone in with a cable first.");
-      const link = devClientLink(seen.app?.scheme ?? "app", url());
-      // The phone's shell reads the command line: quoted, so `?` stays part of the link.
-      await exec(adb, [
+      if (!adb || !seen.app) throw new Error(NO_PHONE);
+      const link = devClientLink(seen.app.scheme, url());
+      // The phone's shell reads the command line: quoted, so `?` stays part of the link. Naming
+      // the package keeps a staging or store copy with the same scheme from answering.
+      const said = await exec(adb, [
         "-s",
-        phone.serial,
+        serial,
         "shell",
         "am",
         "start",
@@ -103,27 +123,37 @@ export function phoneParts(deps: PhoneDeps): { parts: PartSpec[]; tunnel: Tunnel
         "android.intent.action.VIEW",
         "-d",
         `'${link}'`,
+        seen.app.androidPackage,
       ]);
+      if (/^Error:/m.test(said)) {
+        throw new Error(
+          "Your phone couldn't open the app: press Install on your Android phone, then try again.",
+        );
+      }
     },
   });
 
-  const reverse = (port: string, phone: () => Phone | null, adb: () => string | null): Step => ({
+  const reverse = (serial: string, port: string): Step => ({
     label: `Letting your phone reach this computer's port ${port} over the cable`,
     run: async () => {
-      const p = phone();
-      const a = adb();
-      if (!p || !a) throw new Error("Plug your phone in with a cable first.");
-      await exec(a, ["-s", p.serial, "reverse", `tcp:${port}`, `tcp:${port}`]);
+      if (!seen.tools.adb) throw new Error(NO_PHONE);
+      await exec(seen.tools.adb, ["-s", serial, "reverse", `tcp:${port}`, `tcp:${port}`]);
     },
   });
 
-  const cableSteps = (env: Ports): Step[] => {
+  /** The phone this button press uses, chosen once when it's pressed. */
+  const phoneNow = (): string => {
+    const phone = ready();
+    if (!phone) throw new Error(NO_PHONE);
+    return phone.serial;
+  };
+
+  const cableSteps = (env: Ports, serial: string): Step[] => {
     const metro = env.RCT_METRO_PORT ?? "8081";
-    const api = env.PORT ?? "3000";
     return [
-      reverse(metro, ready, () => seen.tools.adb),
-      reverse(api, ready, () => seen.tools.adb),
-      openOnPhone("Opening the app on your phone", () => `http://localhost:${metro}`),
+      reverse(serial, metro),
+      reverse(serial, env.PORT ?? "3000"),
+      openOn(serial, () => `http://localhost:${metro}`),
     ];
   };
 
@@ -168,7 +198,7 @@ export function phoneParts(deps: PhoneDeps): { parts: PartSpec[]; tunnel: Tunnel
       available: () => Boolean(seen.tools.sdk && seen.tools.javaHome && ready()),
       done: "The app is on your phone and open, over the cable. Changes show up as the code is saved.",
       steps: (env) => {
-        const phone = ready();
+        const serial = phoneNow();
         return [
           {
             label: "Building the app for your phone (about ten minutes the first time)",
@@ -180,7 +210,7 @@ export function phoneParts(deps: PhoneDeps): { parts: PartSpec[]; tunnel: Tunnel
               "expo",
               "run:android",
               "--device",
-              phone?.serial ?? "",
+              serial,
               "--no-bundler",
             ],
             env: {
@@ -189,7 +219,7 @@ export function phoneParts(deps: PhoneDeps): { parts: PartSpec[]; tunnel: Tunnel
               APP_VARIANT: "development",
             },
           },
-          ...cableSteps(env),
+          ...cableSteps(env, serial),
         ];
       },
     },
@@ -197,18 +227,18 @@ export function phoneParts(deps: PhoneDeps): { parts: PartSpec[]; tunnel: Tunnel
       label: "Open over the cable",
       when: "any",
       needs: [devPart],
-      available: () => Boolean(seen.tools.adb && ready()),
+      available: canOpen,
       done: "The app is open on your phone, over the cable.",
-      steps: cableSteps,
+      steps: (env) => cableSteps(env, phoneNow()),
     },
     wifi: {
       label: "Open over Wi-Fi",
       when: "any",
       needs: [devPart],
-      available: () => Boolean(seen.tools.adb && ready()),
+      available: canOpen,
       done: "The app is open on your phone over Wi-Fi. If it can't connect, the Wi-Fi or this computer's firewall is blocking it: use the cable or the tunnel.",
       steps: (env) => [
-        openOnPhone("Opening the app on your phone", () => {
+        openOn(phoneNow(), () => {
           const address = wifi();
           if (!address) {
             throw new Error(
@@ -222,16 +252,14 @@ export function phoneParts(deps: PhoneDeps): { parts: PartSpec[]; tunnel: Tunnel
     tunnel: {
       label: "Open through the tunnel",
       when: "any",
-      needs: [TUNNEL_PART],
-      // Without a phone plugged in, the person opens it on the phone themselves.
+      // The tunnel, and the dev servers it restarted on its address.
+      needs: [TUNNEL_PART, devPart],
+      // Without the app on a plugged-in phone, the person opens it on the phone themselves.
       done: () =>
-        ready() && seen.tools.adb
+        canOpen()
           ? `The app is open on your phone through ${devHost() ?? "the tunnel"}.`
           : `The tunnel is open: on your phone, open ${seen.app?.name ?? "the app"} (Dev) and choose ${devHost() ?? "the tunnel's address"}.`,
-      steps: () =>
-        ready() && seen.tools.adb
-          ? [openOnPhone("Opening the app on your phone", () => devHost() ?? "")]
-          : [],
+      steps: () => (canOpen() ? [openOn(phoneNow(), () => devHost() ?? "")] : []),
     },
   };
 
@@ -242,17 +270,32 @@ export function phoneParts(deps: PhoneDeps): { parts: PartSpec[]; tunnel: Tunnel
     description:
       "The app on your own phone. Changes show up on it as the code is saved. Install it once (and again after a change to native code), then open it over the cable, the same Wi-Fi or the tunnel.",
     refresh: async () => {
+      if (Date.now() - seen.at < 2000) return;
       const found = tools();
+      const app = await deps.app().catch(() => null);
       let phones: Phone[] = [];
+      let installed = false;
       if (found.adb) {
         try {
           phones = parsePhones(await exec(found.adb, ["devices", "-l"]));
+          const phone = phones.find((p) => p.state === "device");
+          if (phone && app) {
+            const listed = await exec(found.adb, [
+              "-s",
+              phone.serial,
+              "shell",
+              "pm",
+              "list",
+              "packages",
+              app.androidPackage,
+            ]);
+            installed = listed.split(/\r?\n/).includes(`package:${app.androidPackage}`);
+          }
         } catch {
           phones = [];
         }
       }
-      const app = await deps.app().catch(() => null);
-      seen = { tools: found, phones, app };
+      seen = { tools: found, phones, installed, app, at: Date.now() };
     },
     hint: () => {
       const { tools: t, phones } = seen;
@@ -266,10 +309,14 @@ export function phoneParts(deps: PhoneDeps): { parts: PartSpec[]; tunnel: Tunnel
       }
       const phone = ready();
       if (phone) {
-        return `${phone.model ?? "Your phone"} is plugged in.`;
+        const name = `${phone.model ?? "Your phone"} is plugged in.`;
+        return seen.installed ? name : `${name} Press Install on your Android phone first.`;
       }
       if (phones.some((p) => p.state === "unauthorized")) {
         return "Tap Allow on your phone to let this computer reach it.";
+      }
+      if (phones.some((p) => p.state === "no-permissions")) {
+        return "This computer isn't allowed to reach the phone yet: follow developer.android.com/studio/run/device (Linux), then plug it in again.";
       }
       return "Plug your Android phone in with a cable, with USB debugging on: Settings → About phone → tap Build number seven times, then Settings → System → Developer options → USB debugging.";
     },
@@ -279,12 +326,20 @@ export function phoneParts(deps: PhoneDeps): { parts: PartSpec[]; tunnel: Tunnel
   // The tunnel's command: the token goes in its environment, never on its command line.
   const tunnelEnv: Record<string, string> = {};
   const tunnelRun: CommandStep = {
-    label: "Opening the tunnel",
+    label: "Connecting the tunnel",
     command: "",
     args: [],
     env: tunnelEnv,
     long: true,
+    waitReady: true,
     ready: /Registered tunnel connection/,
+  };
+  const backToThisComputer: Step = {
+    label: "Restarting the app without the tunnel",
+    run: async () => {
+      tunnelOn = false;
+      await deps.restart(devPart);
+    },
   };
   const tunnelPart: PartSpec = {
     id: TUNNEL_PART,
@@ -293,6 +348,9 @@ export function phoneParts(deps: PhoneDeps): { parts: PartSpec[]; tunnel: Tunnel
     description:
       "Lets your phone reach the app from any network, even mobile data, at your domain's dev address. Free, on your own Cloudflare account.",
     hint: () => {
+      if (tunnelOn && !tunnelUp()) {
+        return "The tunnel stopped, but the app still sends your phone to it: press Close the tunnel to put it back on this computer, or Open the tunnel again.";
+      }
       const host = devHost();
       return host
         ? `Your phone reaches this computer at ${host}.`
@@ -319,7 +377,12 @@ export function phoneParts(deps: PhoneDeps): { parts: PartSpec[]; tunnel: Tunnel
             label: "Restarting the app so your phone gets the tunnel's address",
             run: async () => {
               tunnelOn = true;
-              await deps.restart(devPart);
+              try {
+                await deps.restart(devPart);
+              } catch (error) {
+                tunnelOn = false;
+                throw error;
+              }
             },
           },
         ],
@@ -327,15 +390,14 @@ export function phoneParts(deps: PhoneDeps): { parts: PartSpec[]; tunnel: Tunnel
       stop: {
         label: "Close the tunnel",
         when: "stop",
-        steps: () => [
-          {
-            label: "Restarting the app without the tunnel",
-            run: async () => {
-              tunnelOn = false;
-              await deps.restart(devPart);
-            },
-          },
-        ],
+        steps: () => [backToThisComputer],
+      },
+      // The tunnel ended by itself while the app was on its address.
+      reset: {
+        label: "Close the tunnel",
+        when: "any",
+        available: () => tunnelOn && !tunnelUp(),
+        steps: () => [backToThisComputer],
       },
     },
   };

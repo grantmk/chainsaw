@@ -17,7 +17,9 @@ const READY: AndroidTools = {
   adb: "/sdk/platform-tools/adb",
   javaHome: "/studio/jbr",
 };
+const ADB = "/sdk/platform-tools/adb";
 const PIXEL = "List of devices attached\nR5CT1 device usb:1-1 model:Pixel_8 transport_id:3\n";
+const PKG = "com.example.myapp.dev";
 
 let runner: Runner | undefined;
 afterEach(async () => {
@@ -25,27 +27,60 @@ afterEach(async () => {
 });
 
 function make(
-  options: { tools?: AndroidTools; devices?: string; platform?: NodeJS.Platform } = {},
+  options: {
+    tools?: AndroidTools;
+    devices?: string;
+    platform?: NodeJS.Platform;
+    installed?: boolean;
+    /** What `am start` prints. */
+    started?: string;
+    /** The pretend cloudflared's mode ("tunnel" stays up; "dies" ends after a moment). */
+    tunnelMode?: string;
+    failRestart?: boolean;
+  } = {},
 ) {
   const calls: string[][] = [];
   const restarts: string[] = [];
   let devices = options.devices ?? PIXEL;
+  let r: Runner | null = null;
   const deps: PhoneDeps = {
-    app: () => Promise.resolve({ name: "My App", scheme: "myapp", domain: "example.com" }),
+    app: () =>
+      Promise.resolve({
+        name: "My App",
+        scheme: "myapp",
+        domain: "example.com",
+        androidPackage: PKG,
+      }),
     devTunnel: () =>
       Promise.resolve({
         token: "secret-run-token",
         metroUrl: "https://dev.example.com",
         apiUrl: "https://dev-api.example.com",
       }),
-    cloudflared: () => Promise.resolve({ command: process.execPath, args: [fixture, "tunnel"] }),
+    cloudflared: () =>
+      Promise.resolve({
+        command: process.execPath,
+        args: [fixture, options.tunnelMode ?? "tunnel"],
+      }),
     restart: (id) => {
       restarts.push(id);
-      return Promise.resolve();
+      return options.failRestart
+        ? Promise.reject(new Error("App, server and admin was started outside the Assistant."))
+        : Promise.resolve();
     },
+    running: (id) => r?.running(id) ?? false,
     exec: (file, args) => {
       calls.push([file, ...args]);
-      return Promise.resolve(args[0] === "devices" ? devices : "");
+      if (args[0] === "devices") return Promise.resolve(devices);
+      if (args.includes("pm")) {
+        return Promise.resolve(options.installed === false ? "" : `package:${PKG}\n`);
+      }
+      if (args.includes("am")) {
+        return Promise.resolve(
+          options.started ?? "Starting: Intent { act=android.intent.action.VIEW }",
+        );
+      }
+      return Promise.resolve("");
     },
     tools: () => options.tools ?? READY,
     wifi: () => "192.168.3.225",
@@ -54,7 +89,7 @@ function make(
   };
   const built = phoneParts(deps);
   const server = fakeParts(PORT).filter((p) => p.id === "server");
-  const r = new Runner(mkdtempSync(join(tmpdir(), "phone-")), [...server, ...built.parts], {
+  r = new Runner(mkdtempSync(join(tmpdir(), "phone-")), [...server, ...built.parts], {
     RCT_METRO_PORT: "8181",
     PORT: "3100",
   });
@@ -64,6 +99,7 @@ function make(
     calls,
     restarts,
     tunnel: built.tunnel,
+    adbCalls: () => calls.filter((c) => c[1] !== "devices" && !c.includes("pm")),
     unplug: () => {
       devices = "List of devices attached\n";
     },
@@ -80,12 +116,21 @@ async function until(r: Runner, id: string, ok: (p: PartStatus) => boolean): Pro
   }
 }
 const ids = (p: PartStatus) => p.actions.map((a) => a.id);
+const finished = (p: PartStatus) => p.state === "done" || p.state === "failed";
+const link = (url: string) => `'myapp://expo-development-client/?url=${encodeURIComponent(url)}'`;
 
-test("with a phone plugged in, install and all three ways to open it are offered together", async () => {
+test("with the app on a plugged-in phone, install and all three ways to open it are offered together", async () => {
   const { r } = make();
   const phone = await until(r, "phone", () => true);
   expect(ids(phone)).toEqual(["install", "cable", "wifi", "tunnel"]);
   expect(phone.hint).toBe("Pixel 8 is plugged in.");
+});
+
+test("before the app is on the phone, only install and the tunnel are offered", async () => {
+  const { r } = make({ installed: false });
+  const phone = await until(r, "phone", () => true);
+  expect(ids(phone)).toEqual(["install", "tunnel"]);
+  expect(phone.hint).toBe("Pixel 8 is plugged in. Press Install on your Android phone first.");
 });
 
 test("without Android Studio, the card offers to install it, and the tunnel is still there", async () => {
@@ -108,19 +153,18 @@ test("a phone waiting for Allow says to tap Allow", async () => {
   expect(ids(phone)).toEqual(["tunnel"]);
 });
 
-test("over the cable: both ports forwarded, then the app opened at localhost", async () => {
-  const { r, calls } = make();
+test("over the cable: both ports forwarded, then the development copy opened at localhost", async () => {
+  const { r, adbCalls } = make();
   await until(r, "phone", () => true);
   await r.act("phone", "cable");
-  const done = await until(r, "phone", (p) => p.state === "done" || p.state === "failed");
+  const done = await until(r, "phone", finished);
   expect(done.error).toBeNull();
   expect(done.notice).toBe("The app is open on your phone, over the cable.");
-  const adb = calls.filter((c) => c[1] !== "devices");
-  expect(adb).toEqual([
-    ["/sdk/platform-tools/adb", "-s", "R5CT1", "reverse", "tcp:8181", "tcp:8181"],
-    ["/sdk/platform-tools/adb", "-s", "R5CT1", "reverse", "tcp:3100", "tcp:3100"],
+  expect(adbCalls()).toEqual([
+    [ADB, "-s", "R5CT1", "reverse", "tcp:8181", "tcp:8181"],
+    [ADB, "-s", "R5CT1", "reverse", "tcp:3100", "tcp:3100"],
     [
-      "/sdk/platform-tools/adb",
+      ADB,
       "-s",
       "R5CT1",
       "shell",
@@ -129,50 +173,73 @@ test("over the cable: both ports forwarded, then the app opened at localhost", a
       "-a",
       "android.intent.action.VIEW",
       "-d",
-      "'myapp://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8181'",
+      link("http://localhost:8181"),
+      PKG,
     ],
   ]);
 });
 
+test("when the phone can't open the app, the button says so instead of claiming it worked", async () => {
+  const { r } = make({
+    started: "Starting: Intent { ... }\nError: Activity not started, unable to resolve Intent",
+  });
+  await until(r, "phone", () => true);
+  await r.act("phone", "cable");
+  const failed = await until(r, "phone", finished);
+  expect(failed.error).toBe(
+    "Your phone couldn't open the app: press Install on your Android phone, then try again.",
+  );
+});
+
 test("over Wi-Fi: the app opened at this computer's address", async () => {
-  const { r, calls } = make();
+  const { r, adbCalls } = make();
   await until(r, "phone", () => true);
   await r.act("phone", "wifi");
   await until(r, "phone", (p) => p.state === "done");
-  expect(
-    calls
-      .filter((c) => c[1] !== "devices")
-      .at(-1)
-      ?.at(-1),
-  ).toBe("'myapp://expo-development-client/?url=http%3A%2F%2F192.168.3.225%3A8181'");
+  expect(adbCalls().at(-1)?.at(-2)).toBe(link("http://192.168.3.225:8181"));
 });
 
-test("through the tunnel: it opens, the dev servers restart with its addresses, and closing it undoes that", async () => {
-  const { r, calls, restarts, tunnel } = make();
+test("through the tunnel: it connects, then the dev servers restart on its address, and closing it undoes that", async () => {
+  const { r, adbCalls, restarts, tunnel } = make();
   await until(r, "phone", () => true);
   await r.act("phone", "tunnel");
-  const done = await until(r, "phone", (p) => p.state === "done" || p.state === "failed");
+  const done = await until(r, "phone", finished);
   expect(done.notice).toBe("The app is open on your phone through https://dev.example.com.");
-  expect(
-    calls
-      .filter((c) => c[1] !== "devices")
-      .at(-1)
-      ?.at(-1),
-  ).toBe("'myapp://expo-development-client/?url=https%3A%2F%2Fdev.example.com'");
+  expect(adbCalls().at(-1)?.at(-2)).toBe(link("https://dev.example.com"));
   const open = await until(r, "tunnel", (p) => p.state === "running");
   expect(open.hint).toBe("Your phone reaches this computer at https://dev.example.com.");
   // The token reached cloudflared through its environment, and nowhere on the page.
   expect(open.log).toContain("token given");
   expect(JSON.stringify(await r.statuses())).not.toContain("secret-run-token");
   expect(restarts).toEqual(["server"]);
-  expect(tunnel.env()).toEqual({
-    EXPO_PACKAGER_PROXY_URL: "https://dev.example.com",
-    API_URL: "https://dev-api.example.com",
-  });
+  // Only Metro hears about the tunnel: the API, the admin and the browser tab stay local.
+  expect(tunnel.env()).toEqual({ EXPO_PACKAGER_PROXY_URL: "https://dev.example.com" });
 
   await r.act("tunnel", "stop");
   await until(r, "tunnel", (p) => p.state === "stopped");
   expect(restarts).toEqual(["server", "server"]);
+  expect(tunnel.env()).toEqual({});
+});
+
+test("a tunnel that stops by itself stops sending the app there, and offers to put it back", async () => {
+  const { r, restarts, tunnel } = make({ tunnelMode: "dies" });
+  await r.act("tunnel", "start");
+  await until(r, "tunnel", (p) => p.state === "running");
+  expect(tunnel.env()).toEqual({ EXPO_PACKAGER_PROXY_URL: "https://dev.example.com" });
+  const dead = await until(r, "tunnel", (p) => p.state !== "running");
+  expect(tunnel.env()).toEqual({});
+  expect(dead.hint).toMatch(/The tunnel stopped/);
+  expect(ids(dead)).toEqual(["start", "reset"]);
+  await r.act("tunnel", "reset");
+  await until(r, "tunnel", (p) => !p.actions.some((a) => a.id === "reset"));
+  expect(restarts).toEqual(["server", "server"]);
+});
+
+test("when the app can't restart on the tunnel, the tunnel card says why", async () => {
+  const { r, tunnel } = make({ failRestart: true });
+  await r.act("tunnel", "start");
+  const said = await until(r, "tunnel", (p) => p.error !== null);
+  expect(said.error).toMatch(/started outside the Assistant/);
   expect(tunnel.env()).toEqual({});
 });
 

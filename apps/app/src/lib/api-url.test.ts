@@ -16,9 +16,22 @@ test("over the cable the phone's localhost is forwarded, so it stays", () => {
   );
 });
 
-test("an address that isn't localhost (the tunnel's) is used as it is", () => {
-  expect(apiUrlFor("https://dev-api.example.com", "dev.example.com", "ios")).toBe(
+test("through the app's tunnel (dev.<domain>), the API is its dev-api.<domain> twin", () => {
+  expect(apiUrlFor("http://localhost:3000", "dev.example.com", "ios")).toBe(
     "https://dev-api.example.com",
+  );
+});
+
+test("an address that isn't localhost is used as it is", () => {
+  expect(apiUrlFor("https://api.example.com", "dev.example.com", "ios")).toBe(
+    "https://api.example.com",
+  );
+});
+
+test("something unreadable keeps the configured address instead of stopping the app", () => {
+  expect(apiUrlFor("not a url", "192.168.1.20:8081", "android")).toBe("not a url");
+  expect(apiUrlFor("http://localhost:3000", "[fe80::1%wlan0]:8081", "android")).toBe(
+    "http://localhost:3000",
   );
 });
 

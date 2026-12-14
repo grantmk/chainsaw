@@ -104,10 +104,13 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
   };
   const keys = new KeysStep(root, options.keys);
   // The phone card's tunnel restarts the app's dev servers through this runner (called later).
-  const restart = (id: string): Promise<void> => runner.restart(id);
+  const control = {
+    restart: (id: string): Promise<void> => runner.restart(id),
+    running: (id: string): boolean => runner.running(id),
+  };
   const runner: Runner = new Runner(
     root,
-    options.parts ?? parts(root, devTunnelDeps(root, keys, restart, options.keys?.fetch)),
+    options.parts ?? parts(root, devTunnelDeps(root, keys, control, options.keys?.fetch)),
     DEFAULT_PORTS,
   );
   const app = express();

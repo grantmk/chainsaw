@@ -24,6 +24,8 @@ export interface CommandStep {
   ready?: RegExp;
   /** A non-zero exit means "found things", not "broke": shown as this notice with the output. */
   findings?: string;
+  /** A long command: the next step waits for its ready line, and it fails if it ends first. */
+  waitReady?: boolean;
 }
 export interface FunctionStep {
   label: string;
@@ -160,7 +162,8 @@ export class Runner {
       description: part.description,
       state,
       activity: busy ? (job?.activity ?? null) : null,
-      error: state === "failed" ? (job?.error ?? null) : null,
+      // An error shows even while the part runs (a later step failed after its server came up).
+      error: busy ? null : (job?.error ?? null),
       notice: busy ? null : (job?.notice ?? null),
       links: up ? (part.links?.(env) ?? []) : [],
       actions,
@@ -178,14 +181,30 @@ export class Runner {
     const part = this.parts.find((p) => p.id === partId);
     if (!part) throw new Error("There's no such part.");
     const job = this.jobs.get(partId);
-    if (job?.child) await this.kill(job);
-    else if (await this.isUp(part, this.env())) {
+    if (job?.child) {
+      await this.kill(job);
+      // Its children (turbo, Metro, the API) can outlive the command for a moment: wait until
+      // nothing answers, so the new start doesn't find the old ports still taken.
+      const deadline = Date.now() + 30_000;
+      while ((await this.isUp(part, this.env())) && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      if (await this.isUp(part, this.env())) {
+        throw new Error(`${part.title} didn't stop within 30 seconds: try again.`);
+      }
+    } else if (await this.isUp(part, this.env())) {
       throw new Error(
         `${part.title} was started outside the Assistant (in a terminal?): stop it there, then try again.`,
       );
     }
     const quiet: Job = { ...EMPTY_JOB, log: [] };
     await this.ensureUp(partId, quiet);
+  }
+
+  /** Whether a long command this Assistant started for the part is up (its ready line seen). */
+  running(partId: string): boolean {
+    const job = this.jobs.get(partId);
+    return Boolean(job?.child && job.ready);
   }
 
   /** Starts an action in the background; the page follows it through statuses(). */
@@ -241,22 +260,29 @@ export class Runner {
     }
   }
 
-  /** Starts a part this action needs, if it isn't up, and waits until it is. */
+  /**
+   * Starts a part this action needs, if it isn't up, and waits until it is and its own button has
+   * finished (e.g. the tunnel restarting the app after it connects).
+   */
   private async ensureUp(partId: string, job: Job): Promise<void> {
     const part = this.parts.find((p) => p.id === partId);
     if (!part) return;
-    if (await this.isUp(part, this.env())) return;
+    const settled = async () =>
+      (await this.isUp(part, this.env())) && !this.jobs.get(partId)?.running;
+    if (await settled()) return;
     const start = Object.entries(part.actions).find(([, a]) => a.when === "start");
     if (!start) return;
     job.activity = `Starting ${part.title.toLowerCase()} first`;
     this.write(job, `▶ ${job.activity}`);
     const started = this.jobs.get(partId);
-    if (!started?.running && !started?.child) await this.act(partId, start[0]);
+    if (!started?.running && !started?.child && !(await this.isUp(part, this.env()))) {
+      await this.act(partId, start[0]);
+    }
     const deadline = Date.now() + 10 * 60_000;
     while (Date.now() < deadline) {
-      if (await this.isUp(part, this.env())) return;
+      if (await settled()) return;
       const theirs = this.jobs.get(partId);
-      if (theirs && !theirs.running && !theirs.child && theirs.error) {
+      if (theirs && !theirs.running && theirs.error) {
         throw new Error(`${part.title} didn't start: ${theirs.error}`);
       }
       await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -304,15 +330,29 @@ export class Runner {
         if (!step.ready) job.ready = true;
         child.on("exit", (code) => {
           if (job.child === child) {
+            const wasReady = job.ready;
             job.child = null;
             job.ready = false;
             job.activity = null;
-            if (code !== 0 && code !== null && !job.error) {
+            if (step.waitReady && !wasReady) {
+              reject(
+                new Error(`${step.label} stopped before it was ready. The details below say why.`),
+              );
+            } else if (code !== 0 && code !== null && !job.error) {
               job.error = `${step.label}: it stopped (exit code ${String(code)}). The details below say why.`;
             }
           }
         });
-        resolve();
+        if (!step.waitReady || job.ready) {
+          resolve();
+          return;
+        }
+        const timer = setInterval(() => {
+          if (job.ready) {
+            clearInterval(timer);
+            resolve();
+          } else if (job.child !== child) clearInterval(timer);
+        }, 100);
         return;
       }
       child.on("exit", (code) => {

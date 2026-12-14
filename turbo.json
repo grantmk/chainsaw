@@ -28,7 +28,7 @@
     "dev": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["API_URL", "EXPO_PACKAGER_PROXY_URL"]
+      "passThroughEnv": ["EXPO_PACKAGER_PROXY_URL"]
     },
     "dev:worker": {
       "cache": false,

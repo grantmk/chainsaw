@@ -60,16 +60,32 @@ test("Linux: ANDROID_HOME wins over the default place", () => {
   });
 });
 
+test("Java from JAVA_HOME when Studio's own isn't in its usual place", () => {
+  const tools = androidTools({
+    platform: "linux",
+    homeDir: "/home/me",
+    env: { JAVA_HOME: "/usr/lib/jvm/java-21" },
+    exists: has(
+      "/home/me/Android/Sdk",
+      "/home/me/Android/Sdk/platform-tools/adb",
+      "/usr/lib/jvm/java-21",
+    ),
+  });
+  expect(tools).toMatchObject({ studio: false, javaHome: "/usr/lib/jvm/java-21" });
+});
+
 test("plugged-in phones, ready or waiting for Allow", () => {
   const out = [
     "List of devices attached",
     "R5CT1234ABC            device usb:1-1 product:o1sxxx model:SM_G991B device:o1s transport_id:3",
     "emulator-5554          unauthorized usb:1-2 transport_id:4",
+    "0123456789AB           no permissions (missing udev rules? user is in the plugdev group); see [http://developer.android.com/tools/device.html] usb:1-3",
     "",
   ].join("\r\n");
   expect(parsePhones(out)).toEqual([
     { serial: "R5CT1234ABC", state: "device", model: "SM G991B" },
     { serial: "emulator-5554", state: "unauthorized", model: null },
+    { serial: "0123456789AB", state: "no-permissions", model: null },
   ]);
   expect(parsePhones("List of devices attached\n\n")).toEqual([]);
 });

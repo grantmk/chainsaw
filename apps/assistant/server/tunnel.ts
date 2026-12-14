@@ -13,20 +13,26 @@ import type { AppInfo, PhoneDeps } from "./phone-parts.ts";
 export async function appInfo(root: string): Promise<AppInfo> {
   const read = await readConfig(root);
   if (!read.ok) throw new TunnelError("Save the Details step first.");
-  const { name, scheme, domains } = read.config;
+  const { name, scheme, domains, androidPackage } = read.config;
   const placeholder = read.placeholders.some((p) => p.field === "domains");
-  return { name, scheme, domain: placeholder ? null : domains.site };
+  return {
+    name,
+    scheme,
+    domain: placeholder ? null : domains.site,
+    androidPackage: `${androidPackage}.dev`,
+  };
 }
 
 export function devTunnelDeps(
   root: string,
   keys: Pick<KeysStep, "readKey">,
-  restart: (partId: string) => Promise<void>,
+  runner: { restart: (partId: string) => Promise<void>; running: (partId: string) => boolean },
   fetch: FetchLike = globalThis.fetch,
 ): PhoneDeps {
   return {
     app: () => appInfo(root),
-    restart,
+    restart: (id) => runner.restart(id),
+    running: (id) => runner.running(id),
     cloudflared: async () => {
       await install(bin, {});
       return { command: bin, args: [] };

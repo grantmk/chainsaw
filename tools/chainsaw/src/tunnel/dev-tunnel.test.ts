@@ -76,6 +76,7 @@ test("the next time, it reuses the tunnel and its addresses, and only updates th
           type: "CNAME",
           name: call.url.searchParams.get("name"),
           content: "t1.cfargotunnel.com",
+          proxied: true,
         },
       ]),
     ),
@@ -116,4 +117,41 @@ test("a token without the tunnel permission says which permission to add", async
     }),
   );
   await expect(ensureDevTunnel({ ...base, fetch })).rejects.toThrow("Cloudflare Tunnel · Edit");
+});
+
+test("a record to the tunnel that Cloudflare doesn't proxy wouldn't work, so it says so", async () => {
+  const { fetch } = fakeFetch(
+    zone,
+    on(`GET ${CF}/accounts/acc1/cfd_tunnel`, ok([{ id: "t1", name: "my-app-dev" }])),
+    token,
+    config,
+    on(`GET ${CF}/zones/zone1/dns_records`, (call) =>
+      ok([
+        {
+          id: "r",
+          type: "CNAME",
+          name: call.url.searchParams.get("name"),
+          content: "t1.cfargotunnel.com",
+          proxied: false,
+        },
+      ]),
+    ),
+  );
+  await expect(ensureDevTunnel({ ...base, fetch })).rejects.toThrow(
+    "dev.example.com points at the tunnel but isn't proxied",
+  );
+});
+
+test("Cloudflare's own explanation is passed on", async () => {
+  const { fetch } = fakeFetch(
+    zone,
+    on(`GET ${CF}/accounts/acc1/cfd_tunnel`, ok([])),
+    on(`POST ${CF}/accounts/acc1/cfd_tunnel`, {
+      status: 400,
+      json: { success: false, errors: [{ code: 1013, message: "Tunnel name already exists" }] },
+    }),
+  );
+  await expect(ensureDevTunnel({ ...base, fetch })).rejects.toThrow(
+    "Cloudflare said: Tunnel name already exists.",
+  );
 });

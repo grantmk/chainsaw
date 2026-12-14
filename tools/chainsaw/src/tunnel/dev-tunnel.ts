@@ -40,7 +40,7 @@ export function devTunnelHosts(domain: string): { metro: string; api: string } {
 const envelope = z.object({
   success: z.boolean(),
   errors: z.array(z.object({ code: z.number(), message: z.string() })).optional(),
-  result: z.unknown(),
+  result: z.unknown().optional(),
 });
 
 async function call(
@@ -71,7 +71,13 @@ async function call(
   }
   const parsed = envelope.safeParse(await response.json().catch(() => null));
   if (!response.ok || !parsed.success || !parsed.data.success) {
-    throw new TunnelError(`Cloudflare answered ${String(response.status)}: try again in a minute.`);
+    // Cloudflare's own words name the problem (they never hold the token).
+    const said = parsed.success ? parsed.data.errors?.[0]?.message : undefined;
+    throw new TunnelError(
+      said
+        ? `Cloudflare said: ${said.replace(/\.$/, "")}.`
+        : `Cloudflare answered ${String(response.status)}: try again in a minute.`,
+    );
   }
   return parsed.data.result;
 }
@@ -84,7 +90,12 @@ function parse<T>(schema: z.ZodType<T>, data: unknown): T {
 }
 
 const idName = z.object({ id: z.string(), name: z.string() });
-const record = z.object({ id: z.string(), type: z.string(), content: z.string() });
+const record = z.object({
+  id: z.string(),
+  type: z.string(),
+  content: z.string(),
+  proxied: z.boolean().optional(),
+});
 
 export async function ensureDevTunnel(options: DevTunnelOptions): Promise<DevTunnel> {
   const { accountId, domain, slug, ports } = options;
@@ -141,6 +152,11 @@ export async function ensureDevTunnel(options: DevTunnelOptions): Promise<DevTun
         content: target,
         proxied: true,
       });
+    } else if (records.some((r) => r.type === "CNAME" && r.content === target && !r.proxied)) {
+      // Unproxied, the name resolves to the tunnel's internal address, which nothing answers.
+      throw new TunnelError(
+        `${host} points at the tunnel but isn't proxied: turn on the orange cloud for it on Cloudflare's DNS page, then try again.`,
+      );
     } else if (!records.some((r) => r.type === "CNAME" && r.content === target)) {
       throw new TunnelError(
         `${host} is already used for something else on Cloudflare, so it was left alone: remove that record on Cloudflare if it isn't needed, then try again.`,

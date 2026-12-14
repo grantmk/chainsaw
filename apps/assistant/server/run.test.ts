@@ -126,3 +126,28 @@ test("something started outside the Assistant isn't restarted from here", async 
   await expect(other.restart("server")).rejects.toThrow("started outside the Assistant");
   await other.close();
 });
+
+test("a long command can hold the next step until it's ready, and a later error shows while it runs", async () => {
+  const r = await make();
+  await r.act("patient", "start");
+  const up = await until(r, "patient", (p) => p.state === "running" && p.error !== null);
+  // The last step's error says the step before it ran only after the ready line.
+  expect(up.error).toBe("It ran after the ready line.");
+  expect(r.running("patient")).toBe(true);
+});
+
+test("a long command that ends before its ready line fails the button", async () => {
+  const r = await make();
+  await r.act("quitter", "start");
+  const failed = await until(r, "quitter", (p) => p.state === "failed");
+  expect(failed.error).toMatch(/Connecting stopped before it was ready/);
+  expect(r.running("quitter")).toBe(false);
+});
+
+test("a button that needs a part waits until that part's own steps are done", async () => {
+  const r = await make();
+  await r.act("needs-patient", "go");
+  const done = await until(r, "needs-patient", (p) => p.state === "done" || p.state === "failed");
+  expect(done.error).toBeNull();
+  expect((await until(r, "patient", () => true)).log).toContain("▶ Saying when it ran");
+});

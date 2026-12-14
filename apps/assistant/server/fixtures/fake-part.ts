@@ -15,6 +15,16 @@ if (mode === "serve") {
   process.stdout.write("Building [=>  ] 1/2\rBuilding [==> ] 2/2\r");
   process.stdout.write("     Running `target\\debug\\desktop.exe`");
   setInterval(() => undefined, 1000);
+} else if (mode === "late") {
+  // Up only after a moment, like a server that takes a while to connect.
+  setTimeout(() => {
+    console.log("INF Registered tunnel connection connIndex=0");
+  }, 800);
+  setInterval(() => undefined, 1000);
+} else if (mode === "dies") {
+  // A tunnel that connects, then drops a moment later.
+  console.log("INF Registered tunnel connection connIndex=0");
+  setTimeout(() => process.exit(1), 1500);
 } else if (mode === "tunnel") {
   // Like cloudflared once it's connected; the token arrives in its environment.
   console.log(`token ${process.env.TUNNEL_TOKEN ? "given" : "missing"}`);

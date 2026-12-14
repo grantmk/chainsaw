@@ -37,13 +37,15 @@ export function androidTools(options: {
         ? path.join(homeDir, "Library", "Android", "sdk")
         : path.join(homeDir, "Android", "Sdk"),
   ];
-  const javaHome = javas.find((p) => exists(p)) ?? null;
+  const studioJava = javas.find((p) => exists(p)) ?? null;
+  // Studio elsewhere (a tarball, JetBrains Toolbox): any Java the computer already points to.
+  const javaHome = studioJava ?? (env.JAVA_HOME && exists(env.JAVA_HOME) ? env.JAVA_HOME : null);
   const sdk = sdks.find((p): p is string => Boolean(p) && exists(p as string)) ?? null;
   const adbPath = sdk
     ? path.join(sdk, "platform-tools", platform === "win32" ? "adb.exe" : "adb")
     : null;
   return {
-    studio: javaHome !== null,
+    studio: studioJava !== null,
     sdk,
     adb: adbPath && exists(adbPath) ? adbPath : null,
     javaHome,
@@ -52,7 +54,8 @@ export function androidTools(options: {
 
 export interface Phone {
   serial: string;
-  state: "device" | "unauthorized" | "offline";
+  /** no-permissions: Linux without the udev rule that lets this user reach the phone. */
+  state: "device" | "unauthorized" | "offline" | "no-permissions";
   model: string | null;
 }
 
@@ -60,11 +63,12 @@ export interface Phone {
 export function parsePhones(output: string): Phone[] {
   const phones: Phone[] = [];
   for (const line of output.split(/\r?\n/).slice(1)) {
-    const match = /^(\S+)\s+(device|unauthorized|offline)\b(.*)$/.exec(line.trim());
+    const match = /^(\S+)\s+(device|unauthorized|offline|no permissions)\b(.*)$/.exec(line.trim());
     if (!match) continue;
-    const [, serial = "", state, rest = ""] = match;
+    const [, serial = "", said = "", rest = ""] = match;
+    const state = said === "no permissions" ? "no-permissions" : (said as Phone["state"]);
     const model = /\bmodel:(\S+)/.exec(rest)?.[1]?.replaceAll("_", " ") ?? null;
-    phones.push({ serial, state: state as Phone["state"], model });
+    phones.push({ serial, state, model });
   }
   return phones;
 }

@@ -83,6 +83,70 @@ export function fakeParts(port: number): PartSpec[] {
         actions: {},
       };
     })(),
+    (() => {
+      let after = "";
+      return {
+        id: "patient",
+        kind: "service" as const,
+        title: "Waits for its ready line",
+        description: "The step after its long command runs only once it's up.",
+        actions: {
+          start: {
+            label: "Start",
+            when: "start" as const,
+            steps: () => [
+              {
+                ...node("Connecting", "late"),
+                long: true,
+                waitReady: true,
+                ready: /Registered tunnel connection/,
+              },
+              {
+                label: "Afterwards",
+                run: () => {
+                  after = "after the ready line";
+                  return Promise.resolve();
+                },
+              },
+              {
+                label: "Saying when it ran",
+                run: () => Promise.reject(new Error(`It ran ${after}.`)),
+              },
+            ],
+          },
+          stop: { label: "Stop", when: "stop" as const, steps: () => [] },
+        },
+      };
+    })(),
+    {
+      id: "needs-patient",
+      kind: "task",
+      title: "Needs the patient one",
+      description: "Runs once the patient part has finished starting.",
+      actions: {
+        go: {
+          label: "Go",
+          when: "any",
+          needs: ["patient"],
+          steps: () => [node("Doing it")],
+        },
+      },
+    },
+    {
+      id: "quitter",
+      kind: "service",
+      title: "Exits before it's ready",
+      description: "A long command that never prints its ready line.",
+      actions: {
+        start: {
+          label: "Start",
+          when: "start",
+          steps: () => [
+            { ...node("Connecting", "fail"), long: true, waitReady: true, ready: /never/ },
+          ],
+        },
+      },
+    },
     {
       id: "todo",
       kind: "task",
@@ -147,7 +211,13 @@ export function fakeSearchPart(root: string): PartSpec {
  */
 export function fakePhoneParts(): PartSpec[] {
   return phoneParts({
-    app: () => Promise.resolve({ name: "My App", scheme: "myapp", domain: "example.com" }),
+    app: () =>
+      Promise.resolve({
+        name: "My App",
+        scheme: "myapp",
+        domain: "example.com",
+        androidPackage: "com.example.myapp.dev",
+      }),
     devTunnel: () =>
       Promise.resolve({
         token: "e2e-run-token",
@@ -156,11 +226,15 @@ export function fakePhoneParts(): PartSpec[] {
       }),
     cloudflared: () => Promise.resolve({ command: process.execPath, args: [fixture, "tunnel"] }),
     restart: () => Promise.resolve(),
+    // The pretend tunnel counts as connected once it's started (the page shows the real state).
+    running: () => true,
     exec: (_file, args) =>
       Promise.resolve(
         args[0] === "devices"
           ? "List of devices attached\nR5CT1 device usb:1-1 model:Pixel_8 transport_id:3\n"
-          : "",
+          : args.includes("pm")
+            ? "package:com.example.myapp.dev\n"
+            : "",
       ),
     tools: () => ({
       studio: true,

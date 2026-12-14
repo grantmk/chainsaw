@@ -11,7 +11,9 @@ const envFile = new URL("../../../.env", import.meta.url);
 const env = existsSync(envFile) ? parseEnv(readFileSync(envFile, "utf8")) : {};
 const picked: Record<string, string> = {};
 if (env.RCT_METRO_PORT) picked.RCT_METRO_PORT = env.RCT_METRO_PORT;
-if (env.API_URL) picked.API_URL = env.API_URL;
+// The Assistant's tunnel sets API_URL (with EXPO_PACKAGER_PROXY_URL) for this run: it wins.
+const apiUrl = process.env.API_URL ?? env.API_URL;
+if (apiUrl) picked.API_URL = apiUrl;
 
 // Run Expo's CLI with this Node directly: no shell, so it behaves the same on Windows.
 const cli = createRequire(import.meta.url).resolve("expo/bin/cli");

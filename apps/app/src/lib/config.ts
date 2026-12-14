@@ -1,5 +1,6 @@
 import Constants from "expo-constants";
 import { Platform } from "react-native";
+import { apiUrlFor } from "./api-url.ts";
 import { isDesktop } from "./desktop.ts";
 
 interface Extra {
@@ -20,7 +21,11 @@ export const config = {
   appEnv: extra.appEnv ?? "development",
   appVersion: Constants.expoConfig?.version ?? "0.0.0",
   gitSha: extra.gitSha ?? "dev",
-  apiUrl: process.env.EXPO_PUBLIC_API_URL ?? extra.apiUrl ?? "http://localhost:3000",
+  apiUrl: apiUrlFor(
+    process.env.EXPO_PUBLIC_API_URL ?? extra.apiUrl ?? "http://localhost:3000",
+    Constants.expoConfig?.hostUri,
+    Platform.OS,
+  ),
   /**
    * The distribution channel baked into the build; `web` for the web build in a browser (a desktop
    * build is the web build inside Tauri, built with its own channel: mac-direct, windows-store…).

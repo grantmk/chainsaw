@@ -74,6 +74,11 @@ export function saveHosting(
   return saveFields(root, choice, ["hosting", "servers"]);
 }
 
+/** The Look step's colours (docs/adr/0045). */
+export function saveBrand(root: string, brand: AppConfig["brand"]): Promise<SaveResponse> {
+  return saveFields(root, { brand }, ["brand"]);
+}
+
 async function saveFields(
   root: string,
   patch: Partial<AppConfig>,

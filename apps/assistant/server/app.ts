@@ -1,5 +1,6 @@
 // The Assistant's local server: API, UI and terminal WebSockets on one 127.0.0.1 port.
 import { createServer, type Server } from "node:http";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { WebSocketServer, type WebSocket } from "ws";
@@ -14,6 +15,9 @@ import {
   terminalClientMessageSchema,
   typeTextSchema,
   searchExportSchema,
+  LOOK_PREVIEWS,
+  saveColoursSchema,
+  saveIconSchema,
   searchKeySchema,
   SEARCH_PART,
   accountHaveSchema,
@@ -40,6 +44,8 @@ import { ExportFileError, KeyFileError, SearchConsoleStep } from "./search-conso
 import type { ClientOptions } from "@chainsaw/cli/search-console";
 import { KeysStep, type KeysOptions } from "./keys.ts";
 import { ServersStep } from "./servers.ts";
+import { LookStep } from "./look.ts";
+import { APP_IMAGES } from "@chainsaw/cli/look";
 import { checkRequest, guard } from "./security.ts";
 import { readState, updateState } from "./state.ts";
 import { ideaPrompt, STEPS, stepStatuses } from "./steps.ts";
@@ -142,7 +148,42 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
       res.status(result.ok ? 202 : 409).json(result);
     }),
   );
+  const look = new LookStep(root);
+  // The app's icon picture: up to a few MB, like the export above.
+  app.put(
+    "/api/look/icon",
+    express.json({ limit: "8mb" }),
+    route(async (req, res) => {
+      const { base64 } = saveIconSchema.parse(req.body);
+      const result = await look.saveIcon(new Uint8Array(Buffer.from(base64, "base64")));
+      res.status(result.ok ? 200 : 422).json(result);
+    }),
+  );
   app.use(express.json({ limit: "100kb" }));
+
+  // Look step (docs/adr/0045)
+  app.get(
+    "/api/look",
+    route(async (_req, res) => res.json(await look.status())),
+  );
+  app.put(
+    "/api/look/colours",
+    route(async (req, res) => {
+      const result = await look.saveColours(saveColoursSchema.parse(req.body));
+      res.status(result.ok ? 200 : 422).json(result);
+    }),
+  );
+  app.get("/api/look/preview/:name", (req, res) => {
+    const name = LOOK_PREVIEWS.find((n) => n === req.params.name);
+    if (!name) {
+      res.status(404).end();
+      return;
+    }
+    res.set("cache-control", "no-store");
+    res.sendFile(join(root, APP_IMAGES, name), (error) => {
+      if (error && !res.headersSent) res.status(404).end();
+    });
+  });
 
   // Search terms (docs/adr/0038)
   app.get(

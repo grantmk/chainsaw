@@ -1,6 +1,7 @@
 // Browser-safe entry: the app identity schema and helpers, without the server env schema.
 export {
   appConfigSchema,
+  brandSchema,
   DESCRIPTION_MAX,
   DESTINATIONS,
   STORE_DESTINATIONS,

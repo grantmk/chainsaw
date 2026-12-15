@@ -1,6 +1,6 @@
 // Request/response shapes between the Assistant's server and its UI (one definition for both).
 import { z } from "zod";
-import { DESTINATIONS, type AppConfig, type Placeholder } from "@chainsaw/config/app";
+import { brandSchema, DESTINATIONS, type AppConfig, type Placeholder } from "@chainsaw/config/app";
 import type { SearchTermsReport } from "@chainsaw/cli/search-console/report";
 import {
   PROVIDERS,
@@ -413,3 +413,25 @@ export const saveServersSchema = z.object({
 export type SaveServers = z.infer<typeof saveServersSchema>;
 export type ServersActionResponse =
   { ok: true; servers: ServersStatus } | { ok: false; error: string };
+
+// The Look step (docs/adr/0045): brand colours and the one picture every icon is made from.
+export const saveColoursSchema = brandSchema;
+export type SaveColours = z.infer<typeof saveColoursSchema>;
+export const saveIconSchema = z.object({ base64: z.string().max(7_000_000) });
+
+/** The icons the Assistant shows as previews, by name. */
+export const LOOK_PREVIEWS = [
+  "icon.png",
+  "android-icon-foreground.png",
+  "android-icon-background.png",
+  "splash-icon.png",
+  "favicon.png",
+] as const;
+export type LookPreview = (typeof LOOK_PREVIEWS)[number];
+
+export interface LookStatus {
+  brand: SaveColours;
+  /** Changes whenever the icons are made again, so previews reload. Null until there's a picture. */
+  iconVersion: string | null;
+}
+export type LookActionResponse = { ok: true; look: LookStatus } | { ok: false; error: string };

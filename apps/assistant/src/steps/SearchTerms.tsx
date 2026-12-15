@@ -17,21 +17,12 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, base64 } from "@/lib/api";
 import { CopyButton, FilePicker, LinkButton } from "@/components/actions";
 import { BUSY, Log } from "./Run.tsx";
 
 const ENABLE_API = "https://console.cloud.google.com/apis/library/searchconsole.googleapis.com";
 const CREATE_ACCOUNT = "https://console.cloud.google.com/iam-admin/serviceaccounts/create";
-
-function base64(bytes: ArrayBuffer): string {
-  const all = new Uint8Array(bytes);
-  let text = "";
-  for (let i = 0; i < all.length; i += 0x8000) {
-    text += String.fromCharCode(...all.subarray(i, i + 0x8000));
-  }
-  return btoa(text);
-}
 
 export function SearchTermsStep() {
   const queryClient = useQueryClient();

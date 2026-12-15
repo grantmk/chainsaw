@@ -25,6 +25,8 @@ export const APP_OWNED = [
   "docs/SPEC.md",
   "docs/app/",
   "apps/app/assets/",
+  // Made from the app's picture on the Look step (docs/adr/0045).
+  "apps/desktop/src-tauri/icons/",
   // The marketing site's look is each app's own; the chainsaw-site plugin stays the template's.
   "apps/site/theme/",
   "packages/db/app-migrations/",

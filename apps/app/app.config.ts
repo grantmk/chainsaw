@@ -3,6 +3,8 @@
  * APP_VARIANT picks the installable variant: development (.dev), staging (.staging) or production,
  * so all three can sit side by side on one device (docs/ENVIRONMENTS.md).
  */
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import type { ConfigContext, ExpoConfig } from "expo/config";
 import appConfig from "../../chainsaw.config.ts";
 
@@ -10,8 +12,12 @@ type Variant = "development" | "staging" | "production";
 const variant = (process.env.APP_VARIANT ?? "development") as Variant;
 const suffix = { development: ".dev", staging: ".staging", production: "" }[variant];
 const nameSuffix = { development: " (Dev)", staging: " (Staging)", production: "" }[variant];
+// The Look step's picture (docs/adr/0045) makes images/icon.png; until then iOS shows the template's
+// layered Icon Composer icon.
+const ownIcon = (projectRoot: string) =>
+  ["icon.svg", "icon.png"].some((name) => existsSync(join(projectRoot, "assets/brand", name)));
 
-export default ({ config }: ConfigContext): ExpoConfig => ({
+export default ({ config, projectRoot }: ConfigContext): ExpoConfig => ({
   ...config,
   name: `${appConfig.name}${nameSuffix}`,
   slug: appConfig.slug,
@@ -22,7 +28,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   userInterfaceStyle: "automatic",
   ios: {
     bundleIdentifier: `${appConfig.bundleId}${suffix}`,
-    icon: "./assets/expo.icon",
+    icon: ownIcon(projectRoot) ? "./assets/images/icon.png" : "./assets/expo.icon",
     supportsTablet: true,
   },
   android: {

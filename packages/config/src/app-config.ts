@@ -48,6 +48,8 @@ const providerId = z
   .regex(/^[a-z0-9][a-z0-9.-]{0,62}$/, "must be the provider's id, e.g. fsn1 or cx33");
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "must be a #rrggbb colour");
+/** The app's two colours: buttons and the splash screen, and the background behind the icon. */
+export const brandSchema = z.object({ primary: hexColor, background: hexColor });
 
 export const appConfigSchema = z
   .object({
@@ -83,7 +85,7 @@ export const appConfigSchema = z
     emailFrom: z.string().regex(/^.+ <[^@\s]+@[^@\s]+>$/, 'must look like "Name <email@domain>"'),
     /** PostHog cloud region, chosen when the app is set up (affects GDPR and the privacy policy). */
     posthogRegion: z.enum(["us", "eu"]),
-    brand: z.object({ primary: hexColor, background: hexColor }),
+    brand: brandSchema,
     /** SSH hostnames of the public server(s); staging and production may be the same machine. */
     servers: z.object({ staging: hostname, production: hostname }),
     /**

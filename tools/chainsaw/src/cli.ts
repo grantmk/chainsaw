@@ -5,6 +5,7 @@ import { platformCheck } from "./platform-check.ts";
 import { setup } from "./setup.ts";
 import { DAY_CHOICES, searchTerms } from "./search-console/run.ts";
 import { keysCheck, keychainTest } from "./keys/cli.ts";
+import { icons } from "./look/cli.ts";
 import { ship } from "./ship.ts";
 import { describeUpdate, update } from "./update.ts";
 
@@ -63,6 +64,15 @@ program
       ...(opts.csv ? { csv: opts.csv } : {}),
       ...(opts.out ? { outDir: opts.out } : {}),
     });
+  });
+
+program
+  .command("icons")
+  .description(
+    "Make every app and desktop icon from apps/app/assets/brand/icon.png (or .svg) and the brand colours (ADR 0045)",
+  )
+  .action(async () => {
+    await icons(process.cwd());
   });
 
 const keys = program

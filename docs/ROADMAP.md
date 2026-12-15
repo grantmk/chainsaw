@@ -111,7 +111,9 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [x] Accounts and Keys steps ([ADR 0039](adr/0039-accounts-and-keys-in-the-assistant.md)): accounts by destination with sign-up links, costs and lead times (D-U-N-S first); each bootstrap key saved from the page and checked with one read-only call; `chainsaw keys check`
 - [x] Servers step ([ADR 0040](adr/0040-servers-step-live-catalogue.md)): Hetzner or DigitalOcean, a place near the users and a size from the provider's live price list (read with the saved key), one shared server or a separate staging server; saved as hosting and servers in chainsaw.config.ts; nothing bought until Provision
 - [x] Keys in each app's own age-encrypted file ([ADR 0042](adr/0042-keys-in-age-encrypted-file-per-app.md), replacing Infisical and the shared keys of 0041): one age key per computer in the keychain, a recovery key the owner confirms saving before any key is saved, **Restore** on another computer; one central store per computer that every copy of chainsaw reads, movable into a synced folder, with conflicted copies shown ([ADR 0043](adr/0043-central-key-store-per-computer.md))
-- [ ] Steps 4, 9–10: Look, Provision, Ship, each with its check and its buttons on the same runner
+- [x] Look step ([ADR 0045](adr/0045-look-step-icons-from-one-picture.md)): brand colours and one square picture; every app and desktop icon made from it (sharp + `tauri icon`), previews of the made files; done when the app has its own picture
+- [ ] Look step, later: store screenshots, the marketing site logo, the admin favicon
+- [ ] Steps 9–10: Provision, Ship, each with its check and its buttons on the same runner
 - [ ] Fill in the template owner's affiliate links (`apps/assistant/assistant.config.ts`) and the disclosure wording
 - [ ] `create-chainsaw` npm package (`npm create chainsaw@latest my-app`: `git clone` the template with its history, rename `origin` to `upstream`, install, open the Assistant; not giget, whose history-less copy can't merge template updates, [ADR 0030](adr/0030-each-app-its-own-github-repo.md)); publishing needs the owner's go-ahead and npm account
 - [ ] Tooling respects `destinations` (skip desktop/store fields and builds that aren't destinations)
@@ -142,6 +144,12 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [ ] Playwright `webServer` config so e2e starts the API, worker and web build itself
 - [ ] Align `apps/app` tsconfig strictness with the rest (`exactOptionalPropertyTypes` etc.) once Expo's types allow it
 - [ ] `chainsaw ship`: read the shipping branch from config / `origin/HEAD` instead of assuming `main`; test on Windows (PowerShell)
+
+## Later: checks on real phones (assumed working for now)
+- [ ] Android phone over the cable: **Install on your Android phone**, then open it (manual check 9 in PLATFORMS.md); the phone asks "Allow USB debugging" the first time
+- [ ] Android phone over Wi-Fi and over the app's Cloudflare tunnel (`dev.<domain>`, needs the domain on Cloudflare and its key)
+- [ ] iPhone: the development copy on a real iPhone (needs a Mac, see "On your phone for iPhone" above)
+- [ ] Sign in end to end on a phone (email code from the test mailbox, then the signed-in screen)
 
 ## Optional modules (add when an app needs them)
 - Push notifications (expo-notifications device tokens + our backend sending directly to APNs/FCM; no Expo push service)

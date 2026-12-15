@@ -38,3 +38,13 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
   }
   return parsed as T;
 }
+
+/** A file's bytes as base64, for the JSON bodies that carry uploads. */
+export function base64(bytes: ArrayBuffer): string {
+  const all = new Uint8Array(bytes);
+  let text = "";
+  for (let i = 0; i < all.length; i += 0x8000) {
+    text += String.fromCharCode(...all.subarray(i, i + 0x8000));
+  }
+  return btoa(text);
+}

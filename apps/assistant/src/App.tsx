@@ -11,6 +11,7 @@ import { DetailsStep } from "./steps/Details.tsx";
 import { GitHubStep } from "./steps/GitHub.tsx";
 import { IdeaStep } from "./steps/Idea.tsx";
 import { KeysStep } from "./steps/Keys.tsx";
+import { LookStep } from "./steps/Look.tsx";
 import { RunStep } from "./steps/Run.tsx";
 import { SearchTermsStep } from "./steps/SearchTerms.tsx";
 import { ServersStep } from "./steps/Servers.tsx";
@@ -127,6 +128,7 @@ export function App() {
                 />
               )}
               {step === "idea" && <IdeaStep />}
+              {step === "look" && <LookStep />}
               {step === "accounts" && (
                 <AccountsStep
                   onKeys={() => {

@@ -11,13 +11,14 @@ import { githubReasons } from "./github.ts";
 import type { KeysStep } from "./keys.ts";
 import { DEFAULT_PORTS } from "./parts.ts";
 import { answers } from "./run.ts";
+import { lookReasons } from "./look.ts";
 import { serversReasons } from "./servers.ts";
 
 export const STEPS: { id: StepId; title: string; built: boolean }[] = [
   { id: "details", title: "Details", built: true },
   { id: "github", title: "GitHub", built: true },
   { id: "idea", title: "Idea", built: true },
-  { id: "look", title: "Look", built: false },
+  { id: "look", title: "Look", built: true },
   { id: "accounts", title: "Accounts", built: true },
   { id: "keys", title: "Keys", built: true },
   { id: "servers", title: "Servers", built: true },
@@ -81,6 +82,7 @@ export async function stepStatuses(
     details: detailsReasons(config),
     github: await githubReasons(root, templateRepo),
     idea: await ideaReasons(root),
+    look: await lookReasons(root),
     accounts: await keys.accountReasons(),
     keys: await keys.keyReasons(),
     servers: await serversReasons(root),

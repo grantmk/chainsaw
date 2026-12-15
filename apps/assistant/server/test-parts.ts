@@ -241,6 +241,8 @@ export function fakePhoneParts(): PartSpec[] {
       sdk: "/sdk",
       adb: "/sdk/platform-tools/adb",
       javaHome: "/studio/jbr",
+      sdkmanager: null,
+      cmake: true,
     }),
     wifi: () => "192.168.1.20",
     devPart: "server",

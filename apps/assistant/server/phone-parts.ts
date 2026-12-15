@@ -9,7 +9,9 @@ import type { DevTunnel } from "@chainsaw/cli/tunnel";
 import type { ActionSpec, CommandStep, PartSpec, Ports, Step } from "./run.ts";
 import {
   androidTools,
+  cmakeSteps,
   devClientLink,
+  installEnv,
   parsePhones,
   wifiAddress,
   type AndroidTools,
@@ -94,7 +96,7 @@ export function phoneParts(deps: PhoneDeps): { parts: PartSpec[]; tunnel: Tunnel
     at: number;
   }
   let seen: Seen = {
-    tools: { studio: false, sdk: null, adb: null, javaHome: null },
+    tools: { studio: false, sdk: null, adb: null, javaHome: null, sdkmanager: null, cmake: true },
     phones: [],
     installed: false,
     app: null,
@@ -200,6 +202,7 @@ export function phoneParts(deps: PhoneDeps): { parts: PartSpec[]; tunnel: Tunnel
       steps: (env) => {
         const serial = phoneNow();
         return [
+          ...cmakeSteps(seen.tools, platform),
           {
             label: "Building the app for your phone (about ten minutes the first time)",
             command: "pnpm",
@@ -213,11 +216,7 @@ export function phoneParts(deps: PhoneDeps): { parts: PartSpec[]; tunnel: Tunnel
               serial,
               "--no-bundler",
             ],
-            env: {
-              ANDROID_HOME: seen.tools.sdk ?? "",
-              JAVA_HOME: seen.tools.javaHome ?? "",
-              APP_VARIANT: "development",
-            },
+            env: installEnv(seen.tools, platform),
           },
           ...cableSteps(env, serial),
         ];

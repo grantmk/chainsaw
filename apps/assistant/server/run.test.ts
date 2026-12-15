@@ -1,4 +1,4 @@
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
@@ -151,3 +151,33 @@ test("a button that needs a part waits until that part's own steps are done", as
   expect(done.error).toBeNull();
   expect((await until(r, "patient", () => true)).log).toContain("▶ Saying when it ran");
 });
+
+// cmd.exe splits a batch file's arguments at ; , and = unless they're quoted (sdkmanager.bat
+// takes "cmake;3.31.6").
+test.runIf(process.platform === "win32")(
+  "Windows: an argument with a semicolon reaches a .bat script whole",
+  async () => {
+    const dir = await mkdtemp(join(tmpdir(), "bat-"));
+    const script = join(dir, "say.bat");
+    await writeFile(script, "@echo off\r\necho got %~1\r\n");
+    runner = new Runner(dir, [
+      {
+        id: "bat",
+        kind: "task",
+        title: "Batch",
+        description: "Runs a .bat script.",
+        actions: {
+          run: {
+            label: "Run",
+            primary: true,
+            when: "any",
+            steps: () => [{ label: "Saying", command: script, args: ["cmake;3.31.6"] }],
+          },
+        },
+      },
+    ]);
+    await runner.act("bat", "run");
+    const done = await until(runner, "bat", (p) => p.state === "done" || p.state === "failed");
+    expect(done.log).toContain("got cmake;3.31.6");
+  },
+);

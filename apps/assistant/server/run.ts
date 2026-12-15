@@ -293,8 +293,9 @@ export class Runner {
   private runCommand(step: CommandStep, job: Job): Promise<void> {
     return new Promise((resolve, reject) => {
       // Windows: pnpm is a .cmd script, so it runs through the shell, as one quoted command line.
+      // A batch script's arguments also split at ; , and = unless quoted.
       const quote = (arg: string) =>
-        /[\s&()^|<>"]/.test(arg) ? `"${arg.replaceAll('"', '\\"')}"` : arg;
+        /[\s&()^|<>";,=]/.test(arg) ? `"${arg.replaceAll('"', '\\"')}"` : arg;
       const options: SpawnOptionsWithStdioTuple<StdioNull, StdioPipe, StdioPipe> = {
         cwd: step.cwd ?? this.root,
         // No colours or progress bars: the page shows the output as plain lines.

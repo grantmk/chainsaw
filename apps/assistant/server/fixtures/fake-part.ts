@@ -24,7 +24,7 @@ if (mode === "serve") {
 } else if (mode === "dies") {
   // A tunnel that connects, then drops a moment later.
   console.log("INF Registered tunnel connection connIndex=0");
-  setTimeout(() => process.exit(1), 1500);
+  setTimeout(() => process.exit(1), 3000);
 } else if (mode === "tunnel") {
   // Like cloudflared once it's connected; the token arrives in its environment.
   console.log(`token ${process.env.TUNNEL_TOKEN ? "given" : "missing"}`);

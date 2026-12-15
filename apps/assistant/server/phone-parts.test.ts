@@ -16,6 +16,8 @@ const READY: AndroidTools = {
   sdk: "/sdk",
   adb: "/sdk/platform-tools/adb",
   javaHome: "/studio/jbr",
+  sdkmanager: null,
+  cmake: true,
 };
 const ADB = "/sdk/platform-tools/adb";
 const PIXEL = "List of devices attached\nR5CT1 device usb:1-1 model:Pixel_8 transport_id:3\n";
@@ -134,7 +136,14 @@ test("before the app is on the phone, only install and the tunnel are offered", 
 });
 
 test("without Android Studio, the card offers to install it, and the tunnel is still there", async () => {
-  const none = { studio: false, sdk: null, adb: null, javaHome: null };
+  const none = {
+    studio: false,
+    sdk: null,
+    adb: null,
+    javaHome: null,
+    sdkmanager: null,
+    cmake: true,
+  };
   const { r } = make({ tools: none });
   const phone = await until(r, "phone", () => true);
   expect(ids(phone)).toEqual(["studio", "tunnel"]);
@@ -142,7 +151,9 @@ test("without Android Studio, the card offers to install it, and the tunnel is s
 });
 
 test("Studio installed but not set up yet says to finish its first run", async () => {
-  const { r } = make({ tools: { studio: true, sdk: null, adb: null, javaHome: "/jbr" } });
+  const { r } = make({
+    tools: { studio: true, sdk: null, adb: null, javaHome: "/jbr", sdkmanager: null, cmake: true },
+  });
   expect((await until(r, "phone", () => true)).hint).toMatch(/Open Android Studio once/);
 });
 
@@ -257,13 +268,21 @@ test("the tunnel without a phone plugged in says how to open the app on the phon
 test("closing the Assistant closes the tunnel", async () => {
   const { r } = make();
   await r.act("tunnel", "start");
-  await until(r, "tunnel", (p) => p.state === "running");
+  // Started all the way: connected, and the dev servers restarted on its address.
+  await until(r, "tunnel", (p) => p.state === "running" && p.actions.length > 0);
   await r.close();
   expect((await until(r, "tunnel", () => true)).state).toBe("stopped");
 });
 
 test("Linux has no installer button: the card links Android Studio's page", async () => {
-  const none = { studio: false, sdk: null, adb: null, javaHome: null };
+  const none = {
+    studio: false,
+    sdk: null,
+    adb: null,
+    javaHome: null,
+    sdkmanager: null,
+    cmake: true,
+  };
   const { r } = make({ tools: none, platform: "linux" });
   const phone = await until(r, "phone", () => true);
   expect(ids(phone)).toEqual(["tunnel"]);

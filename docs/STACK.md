@@ -50,6 +50,7 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Local state | Zustand | Only for state that isn't server state |
 | Forms + validation | react-hook-form + the shared Zod schemas (add when the first real form needs it) | One schema validates on both client and server |
 | Secure storage | expo-secure-store (native), httpOnly cookies (web/desktop) | Handled by the Better Auth Expo plugin |
+| Online/offline state | expo-network | The Better Auth Expo plugin loads it to refresh the session when the phone comes back online |
 | Native builds + store upload | `expo prebuild` + Gradle / Xcode, **fastlane** (open source) for signing, TestFlight/App Store and Play uploads. No EAS, no Expo account | [0020](adr/0020-no-expo-paid-services.md) |
 | OTA updates | `expo-updates` client + **xprem** (open source, MIT, self-hosted Expo Updates server) as a Kamal accessory; storage on R2; signed updates | Ships JS-only fixes to iOS/Android without store review ([0018](adr/0018-self-hosted-ota-updates.md)) |
 | Push notifications | expo-notifications device tokens, sent directly to APNs/FCM (no Expo push service) | Optional module, see ROADMAP |

@@ -106,6 +106,44 @@ add_action('wp_head', function (): void {
     echo '<style id="chainsaw-site">' . $css . "</style>\n";
 });
 
+/**
+ * The app's icon, made on the Assistant's Look step (docs/adr/0045) into the theme's assets
+ * folder. WordPress's own Site Icon and Logo settings win when someone sets them in wp-admin.
+ */
+function chainsaw_site_asset(string $name): ?string
+{
+    return is_file(get_theme_file_path('assets/' . $name))
+        ? get_theme_file_uri('assets/' . $name) . '?v=' . filemtime(get_theme_file_path('assets/' . $name))
+        : null;
+}
+
+add_action('wp_head', function (): void {
+    if (has_site_icon()) {
+        return;
+    }
+    $icon = chainsaw_site_asset('icon.png');
+    $touch = chainsaw_site_asset('apple-touch-icon.png');
+    if ($icon) {
+        printf('<link rel="icon" type="image/png" sizes="512x512" href="%s">' . "\n", esc_url($icon));
+    }
+    if ($touch) {
+        printf('<link rel="apple-touch-icon" href="%s">' . "\n", esc_url($touch));
+    }
+});
+
+add_filter('render_block_core/site-title', function (string $html): string {
+    $logo = chainsaw_site_asset('icon.png');
+    if (!$logo || has_custom_logo()) {
+        return $html;
+    }
+    $img = sprintf(
+        '<img class="chainsaw-logo" src="%s" alt="" width="32" height="32" style="vertical-align:middle;margin-right:.5rem;border-radius:22%%">',
+        esc_url($logo)
+    );
+    // Inside the link to the home page, before the name.
+    return preg_replace('/(<a\b[^>]*>)/', '$1' . $img, $html, 1) ?? $html;
+});
+
 /** PostHog page views (docs/adr/0006), when the server sets CHAINSAW_POSTHOG_KEY in wp-config. */
 add_action('wp_head', function (): void {
     if (!defined('CHAINSAW_POSTHOG_KEY') || !CHAINSAW_POSTHOG_KEY) {

@@ -66,3 +66,9 @@ Follow `docs/PROVISIONING.md` with the owner's bootstrap keys: everything an API
 ## 8. Build
 
 Take the first ticket. Every feature follows `/chainsaw-feature`; every bug starts with a failing test (`/tdd`, `/diagnosing-bugs`); nothing is done until `/verification-before-completion` passes; ship with `pnpm chainsaw ship`.
+
+## 9. Store screenshots
+
+Before the first store submission: take screenshots of the app's main screens with Maestro or Playwright on the simulator, emulator and web build, then put each in a device frame at the store's exact size with `pnpm chainsaw frame <png...> --size <size> --caption "<one short line>"`. Sizes: `app-store-iphone`, `app-store-ipad` (only if the app runs on iPad), `play-phone`, `mac-app-store`, for the app's `destinations`. The frame is the newest one `react-mockframe` draws, on the brand colour (see `docs/PUBLISHING.md`, ADR 0046). Write captions in the owner's words from `docs/SPEC.md`, and show the owner the results.
+
+**Done when** every store in `destinations` has its framed screenshots in `store/screenshots/` and the owner has seen them.

@@ -12,6 +12,8 @@ export const BRAND_DIR = "apps/app/assets/brand";
 export const ICON_NAMES = ["icon.svg", "icon.png"] as const;
 /** What Expo reads (apps/app/app.config.ts). */
 export const APP_IMAGES = "apps/app/assets/images";
+/** What the marketing site's plugin shows as its logo and site icon (the theme is app-owned). */
+export const SITE_ASSETS = "apps/site/theme/assets";
 /** What Tauri reads (apps/desktop/src-tauri/tauri.conf.json). */
 export const DESKTOP_ICONS = "apps/desktop/src-tauri/icons";
 
@@ -121,7 +123,8 @@ function androidLayer(layer: Buffer): Promise<Buffer> {
 /**
  * Makes every icon from the app's picture: the main icon (iPhone and the stores; opaque, the
  * background colour behind see-through parts), Android's adaptive layers and themed icon, the
- * splash picture, the web favicon, and Tauri's desktop set. Returns the repo paths it wrote.
+ * splash picture, the web favicon, the marketing site's logo and home-screen icon, and Tauri's
+ * desktop set. Returns the repo paths it wrote.
  */
 export async function makeIcons(root: string, brand: Brand): Promise<string[]> {
   const source = await iconSource(root);
@@ -146,6 +149,20 @@ export async function makeIcons(root: string, brand: Brand): Promise<string[]> {
   for (const [name, bytes] of Object.entries(files)) {
     await sharp(await bytes).toFile(join(root, APP_IMAGES, name));
     written.push(`${APP_IMAGES}/${name}`);
+  }
+
+  const site: Record<string, Promise<Buffer>> = {
+    "icon.png": sharp(picture).resize(512, 512).png().toBuffer(),
+    "apple-touch-icon.png": sharp(picture)
+      .flatten({ background: brand.background })
+      .resize(180, 180)
+      .png()
+      .toBuffer(),
+  };
+  await mkdir(join(root, SITE_ASSETS), { recursive: true });
+  for (const [name, bytes] of Object.entries(site)) {
+    await sharp(await bytes).toFile(join(root, SITE_ASSETS, name));
+    written.push(`${SITE_ASSETS}/${name}`);
   }
 
   // Tauri wants a PNG or SVG it can read; the full-size PNG works for both kinds of picture. It

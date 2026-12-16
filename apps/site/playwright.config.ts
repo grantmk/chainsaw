@@ -13,6 +13,8 @@ export default defineConfig({
   testDir: "./e2e",
   timeout: 60_000,
   retries: 0,
+  // One at a time: the icon test puts stand-in files in the theme and removes them afterwards.
+  workers: 1,
   use: {
     baseURL: process.env.E2E_BASE_URL ?? `http://localhost:${env.SITE_PORT ?? "8090"}`,
     trace: "off",

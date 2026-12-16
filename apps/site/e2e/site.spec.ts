@@ -1,3 +1,7 @@
+import { existsSync } from "node:fs";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import appConfig from "../../../chainsaw.config.ts";
 import { appLinks } from "@chainsaw/config";
@@ -12,6 +16,41 @@ test("the home page links to every place the app is available", async ({ page })
     if (link.url) await expect(item).toHaveAttribute("href", link.url);
     else await expect(item).toContainText("Coming soon");
   }
+});
+
+test.describe("the app's icon", () => {
+  // The Look step writes these into the theme; the template has none, so a stand-in is used.
+  const assets = fileURLToPath(new URL("../theme/assets/", import.meta.url));
+  const hadOwn = existsSync(assets);
+  const pixel = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  test.beforeAll(async () => {
+    if (hadOwn) return;
+    await mkdir(assets, { recursive: true });
+    for (const name of ["icon.png", "apple-touch-icon.png"]) {
+      await writeFile(join(assets, name), pixel);
+    }
+  });
+  test.afterAll(async () => {
+    if (!hadOwn) await rm(assets, { recursive: true, force: true });
+  });
+
+  test("shows beside the site's name and as the site icon", async ({ page }) => {
+    await page.goto("/");
+    const logo = page.locator("header .wp-block-site-title a img.chainsaw-logo");
+    await expect(logo).toBeVisible();
+    await expect
+      .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    for (const rel of ["icon", "apple-touch-icon"]) {
+      const href = await page.locator(`link[rel="${rel}"]`).getAttribute("href");
+      const res = await page.request.get(href ?? "");
+      expect(res.status(), rel).toBe(200);
+      expect(res.headers()["content-type"], rel).toBe("image/png");
+    }
+  });
 });
 
 test("the download page offers the Mac and Windows builds", async ({ page }) => {

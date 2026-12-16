@@ -37,7 +37,7 @@ Desktop build flavours, signing and update feeds: [ADR 0010](adr/0010-desktop-di
 - [ ] **Sign in with Apple** offered wherever another third-party login (e.g. Google) is offered on Apple platforms.
 - [ ] **Privacy disclosures:** Apple privacy "nutrition labels" plus an iOS privacy manifest (`PrivacyInfo.xcprivacy`), Google Play Data safety form. PostHog and other SDKs must be declared.
 - [ ] **App Tracking Transparency** prompt *only* if you track users across other companies' apps or sites. First-party PostHog analytics normally doesn't need it. Re-check if ad SDKs are added.
-- [ ] Store assets: icon, screenshots per device size, short and long description, keywords, age rating questionnaire.
+- [ ] Store assets: icon, screenshots per device size, short and long description, keywords, age rating questionnaire. The icon comes from the Assistant's Look step ([ADR 0045](adr/0045-look-step-icons-from-one-picture.md)). The app's agent takes the screenshots and frames them with `pnpm chainsaw frame` ([ADR 0046](adr/0046-store-screenshots-in-device-frames.md)): the newest device frame on the brand colour, at the size each store asks for (`app-store-iphone` 1320 × 2868, `app-store-ipad` 2064 × 2752, `play-phone` 1080 × 1920, `mac-app-store` 2880 × 1800), with an optional caption. Newer devices arrive with updates to `react-mockframe`.
 - [ ] A demo account for app reviewers if the app needs login.
 
 ## iOS (App Store)

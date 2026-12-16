@@ -5,7 +5,7 @@ import { platformCheck } from "./platform-check.ts";
 import { setup } from "./setup.ts";
 import { DAY_CHOICES, searchTerms } from "./search-console/run.ts";
 import { keysCheck, keychainTest } from "./keys/cli.ts";
-import { icons } from "./look/cli.ts";
+import { frame, icons } from "./look/cli.ts";
 import { ship } from "./ship.ts";
 import { describeUpdate, update } from "./update.ts";
 
@@ -74,6 +74,29 @@ program
   .action(async () => {
     await icons(process.cwd());
   });
+
+program
+  .command("frame")
+  .description(
+    "Put store screenshots in the newest device frame on the brand colour, at the store's exact size (ADR 0046)",
+  )
+  .argument("<screenshots...>", "PNG screenshots from the simulator, emulator or browser")
+  .requiredOption(
+    "--size <size>",
+    "app-store-iphone (1320×2868), app-store-ipad (2064×2752), play-phone (1080×1920) or mac-app-store (2880×1800)",
+  )
+  .option("--device <name>", 'another frame, e.g. "iPhone 17" or "Galaxy S25"')
+  .option("--color <color>", "the device's colour, e.g. silver")
+  .option("--caption <text>", "a short line above the device")
+  .option("--out <dir>", "where to write them (default: next to each screenshot)")
+  .action(
+    async (
+      screenshots: string[],
+      opts: { size: string; device?: string; color?: string; caption?: string; out?: string },
+    ) => {
+      await frame(process.cwd(), screenshots, opts);
+    },
+  );
 
 const keys = program
   .command("keys")

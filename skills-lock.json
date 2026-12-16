@@ -7,7 +7,7 @@
       "sourceType": "node_modules"
     },
     "chainsaw-kickoff": {
-      "computedHash": "d4e323ba2a4948690d435259ed9fb928465f113fbd7ed48a0fae28399bb7612f",
+      "computedHash": "7e7775221ea7930680bd4e4dca1abae0f3a04769a8175e5b6262b05fe5b87f4d",
       "skillPath": "skills/chainsaw-kickoff/SKILL.md",
       "source": "@chainsaw/agent-skills",
       "sourceType": "node_modules"

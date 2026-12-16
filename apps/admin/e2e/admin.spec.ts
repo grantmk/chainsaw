@@ -10,6 +10,15 @@ async function signIn(page: Page, email: string) {
   await page.getByTestId("sign-in").click();
 }
 
+test("the tab shows the app's own icon", async ({ page }) => {
+  await page.goto("/");
+  const href = await page.locator('link[rel="icon"]').getAttribute("href");
+  expect(href).toBeTruthy();
+  const icon = await page.request.get(new URL(href ?? "", page.url()).href);
+  expect(icon.status()).toBe(200);
+  expect(icon.headers()["content-type"]).toBe("image/png");
+});
+
 test("an admin signs in with an emailed code and sees the dashboard", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (e) => pageErrors.push(String(e)));

@@ -50,7 +50,8 @@ This file is the single source of truth for what chainsaw uses. Each row links t
 | Local state | Zustand | Only for state that isn't server state |
 | Forms + validation | react-hook-form + the shared Zod schemas (add when the first real form needs it) | One schema validates on both client and server |
 | Secure storage | expo-secure-store (native), httpOnly cookies (web/desktop) | Handled by the Better Auth Expo plugin |
-| Icons and splash picture | One square picture in `assets/brand/` → **sharp** (Expo's icon, Android adaptive and themed layers, splash, favicon) + Tauri's `tauri icon` (desktop set); made by the Assistant's Look step or `chainsaw icons` | [0045](adr/0045-look-step-icons-from-one-picture.md) |
+| Icons and splash picture | One square picture in `assets/brand/` → **sharp** (Expo's icon, Android adaptive and themed layers, splash, favicon) + Tauri's `tauri icon` (desktop set); made by the Assistant's Look step or `chainsaw icons`; also the marketing site's logo and the admin's favicon | [0045](adr/0045-look-step-icons-from-one-picture.md) |
+| Store screenshot frames | **react-mockframe** (MIT, devices drawn in CSS, no Apple artwork) rendered in headless Chromium by `chainsaw frame`, at each store's exact size on the brand colour | [0046](adr/0046-store-screenshots-in-device-frames.md) |
 | Online/offline state | expo-network | The Better Auth Expo plugin loads it to refresh the session when the phone comes back online |
 | Native builds + store upload | `expo prebuild` + Gradle / Xcode, **fastlane** (open source) for signing, TestFlight/App Store and Play uploads. No EAS, no Expo account | [0020](adr/0020-no-expo-paid-services.md) |
 | OTA updates | `expo-updates` client + **xprem** (open source, MIT, self-hosted Expo Updates server) as a Kamal accessory; storage on R2; signed updates | Ships JS-only fixes to iOS/Android without store review ([0018](adr/0018-self-hosted-ota-updates.md)) |

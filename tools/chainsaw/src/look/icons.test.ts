@@ -3,7 +3,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
-import { APP_IMAGES, BRAND_DIR, checkIcon, DESKTOP_ICONS, iconSource, makeIcons } from "./icons.ts";
+import {
+  APP_IMAGES,
+  BRAND_DIR,
+  checkIcon,
+  DESKTOP_ICONS,
+  iconSource,
+  makeIcons,
+  SITE_ASSETS,
+} from "./icons.ts";
 
 const brand = { primary: "#4F46E5", background: "#FFEECC" };
 
@@ -127,6 +135,16 @@ describe("makeIcons", () => {
     expect((await pixel(join(images, "android-icon-monochrome.png"), 0, 0))[3]).toBe(0);
 
     expect((await sharp(join(images, "favicon.png")).metadata()).width).toBe(48);
+
+    // The marketing site: the logo keeps its see-through parts; the home-screen icon doesn't.
+    const site = join(root, SITE_ASSETS);
+    expect((await sharp(join(site, "icon.png")).metadata()).width).toBe(512);
+    expect((await pixel(join(site, "icon.png"), 0, 0))[3]).toBe(0);
+    expect((await sharp(join(site, "apple-touch-icon.png")).metadata()).width).toBe(180);
+    expect(await pixel(join(site, "apple-touch-icon.png"), 0, 0)).toEqual([0xff, 0xee, 0xcc, 255]);
+    expect(written).toEqual(
+      expect.arrayContaining([`${SITE_ASSETS}/icon.png`, `${SITE_ASSETS}/apple-touch-icon.png`]),
+    );
 
     const desktop = await readdir(join(root, DESKTOP_ICONS));
     expect(desktop).toEqual(expect.arrayContaining(["icon.ico", "icon.icns", "32x32.png"]));

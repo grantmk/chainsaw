@@ -129,3 +129,59 @@ test("Servers: pick a place and size from Hetzner's live price list and save it"
   await expect(page.getByTestId("servers-summary")).toContainText("server.budgetly.io");
   await expect(page.getByText("Saved", { exact: true })).toHaveCount(0);
 });
+
+test("Provision: sets up what's free, asks before buying the server, then finishes", async ({
+  page,
+}) => {
+  await page.goto(`/?token=${E2E_TOKEN}`);
+  const put = (path: string, data: unknown) =>
+    page.request.put(path, { data, headers: { origin } }).then((r) => {
+      expect(r.status(), path).toBe(200);
+      return r;
+    });
+  // After the Servers test: this computer's key and the Hetzner key are saved, the domain is
+  // budgetly.io. Save the Cloudflare key, and the server again for the new domain.
+  await put("/api/keys/cloudflare", {
+    values: { CLOUDFLARE_ACCOUNT_ID: "acc-e2e", CLOUDFLARE_API_TOKEN: "good-cloudflare-e2e-TOKEN" },
+  });
+  await put("/api/servers", {
+    provider: "hetzner",
+    location: "fsn1",
+    production: "cx33",
+    staging: null,
+  });
+
+  await page
+    .getByRole("navigation", { name: "Steps" })
+    .getByRole("button", { name: /Provision/ })
+    .click();
+  await expect(page.getByRole("heading", { name: "Provision" })).toBeVisible();
+  await expect(page.getByTestId("not-done")).toContainText("Press Check");
+
+  await page.getByRole("button", { name: "Set up" }).click();
+  const approval = page.getByTestId("provision-approval");
+  await expect(approval).toContainText(
+    "Buy a Hetzner CX33 server in Falkenstein, DE for staging and production, at €7.10 a month?",
+  );
+  await expect(page.getByTestId("provision-domain")).toContainText("Waiting on you");
+  await expect(page.getByTestId("provision-domain")).toContainText(
+    "change its nameservers to ada.ns.cloudflare.com and bob.ns.cloudflare.com",
+  );
+  await expect(page.getByTestId("provision-firewall")).toContainText("Done");
+  await expect(page.getByTestId("provision-changed")).toContainText("made the deploy key");
+
+  await approval.getByRole("button", { name: "Yes, go ahead" }).click();
+  await expect(page.getByText("Everything here is set up.")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("provision-dns")).toContainText(
+    "server.budgetly.io point at your servers.",
+  );
+  await expect(page.getByTestId("provision-ready-production")).toContainText("Docker 29.1.3");
+  await expect(
+    page
+      .getByRole("navigation", { name: "Steps" })
+      .getByRole("button", { name: /Provision/ })
+      .getByLabel("done"),
+  ).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("good-cloudflare-e2e-TOKEN");
+  await expect(page.locator("body")).not.toContainText("PRIVATE KEY");
+});

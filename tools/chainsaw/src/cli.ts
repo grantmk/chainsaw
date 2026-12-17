@@ -5,6 +5,7 @@ import { platformCheck } from "./platform-check.ts";
 import { setup } from "./setup.ts";
 import { DAY_CHOICES, searchTerms } from "./search-console/run.ts";
 import { keysCheck, keychainTest } from "./keys/cli.ts";
+import { provisionCli } from "./provision/cli.ts";
 import { frame, icons } from "./look/cli.ts";
 import { ship } from "./ship.ts";
 import { describeUpdate, update } from "./update.ts";
@@ -116,6 +117,21 @@ keys
   .description("Write, read and delete a throwaway entry in this computer's keychain")
   .action(async () => {
     process.exitCode = await keychainTest();
+  });
+
+program
+  .command("provision")
+  .description(
+    "Set up the domain on Cloudflare, the deploy key, firewall, servers and their DNS names (ADR 0047); without --apply, only check",
+  )
+  .option(
+    "--apply",
+    "make the changes (stops at each one that costs money or changes something live)",
+    false,
+  )
+  .option("--approve <gate...>", "approve a gate the plan printed (its exact terms)", [])
+  .action(async (opts: { apply: boolean; approve: string[] }) => {
+    process.exitCode = await provisionCli(process.cwd(), opts);
   });
 
 program

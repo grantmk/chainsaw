@@ -234,14 +234,31 @@ The design therefore assumes keys **will** be targeted.
 6. **Human accounts stay locked down.** API keys bypass 2FA, so the accounts that create them need hardware-key 2FA. Revoke any key you're not using.
 7. **Every app separate:** its own keys file, Cloudflare zone, R2 buckets, PostHog project, repository, server provider project and database, so one app's credentials can't touch another's. Only this computer's age key is shared ([ADR 0042](adr/0042-keys-in-age-encrypted-file-per-app.md)).
 
-## How a provisioning run works (⏳ planned, Phase 7; today `chainsaw` has `ship` and `setup` (run via `pnpm bootstrap`))
+## How a provisioning run works
+
+Built so far ([ADR 0047](adr/0047-provision-step-ensure-steps.md)): the Assistant's **Provision** step, and the same code as a command for the agent:
 
 ```
-pnpm chainsaw provision --env development           # preview: what exists, what will change, what needs you
-pnpm chainsaw provision --env development --apply   # do it, stopping at gates and human steps
-# then the same for --env staging and --env production
+pnpm chainsaw provision                                    # check: what exists, what will change, what needs you
+pnpm chainsaw provision --apply                            # do it, stopping at gates and at steps waiting on you
+pnpm chainsaw provision --apply --approve "<gate id>"      # go ahead with one gate, on exactly the terms printed
 ```
 
+The steps so far, in order. Each finds what exists by its name (`<slug>-production`, `<slug>-deploy`, the firewall `<slug>`), so running again only makes what's missing:
+
+| Step | Kind | What it does |
+| --- | --- | --- |
+| Your domain on Cloudflare | 🤝 | Adds the zone (free), then waits until you change the nameservers at the registrar to the two it shows |
+| Deploy key | 🤖 | An ed25519 SSH key, kept in the app's keys file as `DEPLOY_SSH_PRIVATE_KEY` / `DEPLOY_SSH_PUBLIC_KEY` |
+| Deploy key on your server provider | 🤖 | Adds it to Hetzner or DigitalOcean as `<slug>-deploy` |
+| Firewall | 🤖 | The provider's firewall `<slug>`: SSH, HTTP and HTTPS in, nothing else |
+| Server (or Production and Staging servers) | 🤖 **gated** | Buys the size and place saved on the Servers step, at the price read from your account just then; first boot makes the `deploy` user (deploy key only, in the `docker` group), turns off root and password logins, installs Docker and unattended upgrades, and turns on ufw |
+| Server names in DNS | 🤖 (gated to change a name that points elsewhere) | `server.<domain>` (and `staging-server.<domain>`) as A and AAAA records, not proxied |
+| Server set up | 🤖 | Connects as `deploy` with the deploy key, waits for the first boot to finish and checks Docker. The server's host key is remembered in the keys file (`SERVER_HOST_KEY_<id>`); a different one later is refused |
+
+Every change is a line in `<slug>.provision.log` next to the app's keys file (no secret values). The Assistant keeps the last check in `.chainsaw/provision.json` (git-ignored) to show the step's status without network.
+
+Still to build, as more steps on the same list (Phase 7):
 1. Read `chainsaw.config.ts` (app identity) and check which bootstrap keys are available.
 2. Check the current state of every service through its API.
 3. Show the plan: 🤖 steps it will run, 🤝/🧍 steps it needs from you, gated steps needing approval.

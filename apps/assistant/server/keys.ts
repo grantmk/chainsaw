@@ -48,6 +48,11 @@ export class KeysStep {
     this.options = options;
   }
 
+  /** The keys service itself, for the Provision step's own calls (docs/adr/0047). */
+  keysService(): Promise<KeysService> {
+    return this.keys();
+  }
+
   /** The keychain is probed once, on first use, not at start-up. */
   private keys(): Promise<KeysService> {
     this.service ??= (async () =>

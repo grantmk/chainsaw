@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { brandSchema, DESTINATIONS, type AppConfig, type Placeholder } from "@chainsaw/config/app";
 import type { SearchTermsReport } from "@chainsaw/cli/search-console/report";
+import type { PlanEntry } from "@chainsaw/cli/provision";
 import {
   PROVIDERS,
   type Provider,
@@ -435,3 +436,22 @@ export interface LookStatus {
   iconVersion: string | null;
 }
 export type LookActionResponse = { ok: true; look: LookStatus } | { ok: false; error: string };
+
+// The Provision step (docs/adr/0047): the plan in words, progress while it runs, and each gate's
+// question for the owner to approve. No key or secret value ever reaches the page.
+export type { PlanEntry, PlanState } from "@chainsaw/cli/provision";
+export interface ProvisionStatus {
+  running: boolean;
+  /** The last few things done or being done, newest last. */
+  progress: string[];
+  /** What the last run changed. */
+  changed: string[];
+  /** Why the last run couldn't go on at all, in plain words. */
+  problem: string | null;
+  checkedAt: string | null;
+  plan: PlanEntry[];
+}
+export const startProvisionSchema = z.object({
+  /** Gate ids the owner approved on the page, exact terms included. */
+  approved: z.array(z.string().max(500)).max(20).default([]),
+});

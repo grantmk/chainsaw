@@ -15,7 +15,7 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0009](0009-windows-installers-on-s3.md) | Windows Store installers hosted on S3, not the VPS | Superseded by 0011 |
 | [0010](0010-desktop-direct-distribution.md) | Desktop: store builds plus signed direct downloads, Tauri updater, one feed per channel | Accepted (hosting superseded by 0011) |
 | [0011](0011-cloudflare-r2-instead-of-s3.md) | Cloudflare R2 instead of Amazon S3 for downloads and backups | Accepted |
-| [0012](0012-agent-driven-provisioning.md) | Agent-driven provisioning from high-privilege bootstrap keys | Accepted (guardrails; where keys live, 0042), Proposed (tooling) |
+| [0012](0012-agent-driven-provisioning.md) | Agent-driven provisioning from high-privilege bootstrap keys | Accepted (guardrails; where keys live, 0042; tooling replaced by 0047) |
 | [0013](0013-environments-and-automatic-promotion.md) | Development, staging and production with automatic promotion | Accepted (refined by 0017, 0019, 0022, 0023) |
 | [0014](0014-content-data-promotion.md) | Content data: authored in development, promoted as releases | Superseded by 0023 |
 | [0015](0015-release-console-in-admin.md) | Release console in the admin dashboard | Proposed |
@@ -50,6 +50,7 @@ Each significant choice gets a short record: the context, the decision, what was
 | [0044](0044-development-copy-on-a-phone.md) | The app's development copy on a phone: over the cable, Wi-Fi or the app's own Cloudflare tunnel | Accepted |
 | [0045](0045-look-step-icons-from-one-picture.md) | The Look step: every icon made from one picture and the brand colours | Accepted |
 | [0046](0046-store-screenshots-in-device-frames.md) | Store screenshots in device frames: the app's agent takes them, `chainsaw frame` frames them | Accepted |
+| [0047](0047-provision-step-ensure-steps.md) | Provision step: ensure-steps with approvals, not Pulumi (for now) | Accepted |
 
 **Statuses:** Proposed → Accepted → (later) Superseded by NNNN. Don't edit an accepted decision's reasoning after the fact. If the decision changes, write a new ADR that supersedes it.
 

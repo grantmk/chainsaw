@@ -62,7 +62,7 @@ How the template gets built, in order. Each phase ends with something that runs.
 - [ ] **xprem** OTA server ([0018](adr/0018-self-hosted-ota-updates.md)): Kamal accessory, R2 storage, code-signing key from the app's keys file, dashboard behind Cloudflare Access; `chainsaw ship` publishes, the release controller remaps channels; end-to-end test (staging build → publish → receive → roll back)
 - [ ] Desktop builds in `chainsaw ship` (Mac local or Mac build host over SSH): App Store `.pkg` + Developer ID notarized `.dmg`; Windows cross-compile (Store + direct `.exe`, signed with `jsign`); upload to R2 `candidates/`
 - [ ] Release controller service on the public server (`tools/chainsaw`, `ops` database, private registry): candidates, staging deploy + smoke, immediate production release, monitoring, approvals, rollbacks
-- [ ] VPS provisioning + hardening script (deploy user, SSH keys only, ufw, unattended upgrades, Docker)
+- [x] VPS provisioning + hardening (cloud-init on first boot: deploy user, SSH keys only, ufw, unattended upgrades, Docker; [ADR 0047](adr/0047-provision-step-ensure-steps.md))
 - [ ] Kamal config ([ADR 0022](adr/0022-kamal-deploys.md)): staging + production destinations, kamal-proxy with Cloudflare origin certs, accessories (Postgres, registry, release controller, xprem) named per environment, pre-deploy migration hook, secrets from the app's keys file; Cloudflare Access on staging web
 - [ ] Local development: Compose services, optional Cloudflare Tunnel, Mailpit; dev client pointed at the local API (the tunnel and the dev client on a phone are done, [0044](adr/0044-development-copy-on-a-phone.md))
 - [x] On your phone ([ADR 0044](adr/0044-development-copy-on-a-phone.md)): Run step card that installs Android Studio, builds and installs the development copy on a plugged-in Android phone, and opens it over the cable, Wi-Fi or the app's own Cloudflare tunnel (`dev.<domain>`, `dev-api.<domain>`); manual check 9 on a real phone still to run
@@ -89,9 +89,10 @@ How the template gets built, in order. Each phase ends with something that runs.
 ## Phase 7: Agent-driven provisioning ([PROVISIONING.md](PROVISIONING.md), [ADR 0012](adr/0012-agent-driven-provisioning.md))
 _Build alongside phases 2–6: each phase's infrastructure becomes a provisioning step as soon as it exists._
 - [x] Choose the secrets manager; define the bootstrap key list and the names they're stored under ([ADR 0039](adr/0039-accounts-and-keys-in-the-assistant.md); kept in each app's age-encrypted file, [ADR 0042](adr/0042-keys-in-age-encrypted-file-per-app.md))
-- [ ] Keys and Servers against real accounts: manual checks 14 and 15 in PLATFORMS.md (needs the owner's service accounts)
-- [ ] `tools/chainsaw` CLI skeleton: step model (needs / produces / kind / gate), plan vs apply, resume, audit log
-- [ ] Pulumi project (state in R2) for Cloudflare, VPS, AWS SES/SNS/IAM, GitHub
+- [ ] Keys, Servers and Provision against real accounts: manual checks 14 and 15 in PLATFORMS.md (needs the owner's service accounts; check 15 buys a server)
+- [x] `tools/chainsaw` step model ([ADR 0047](adr/0047-provision-step-ensure-steps.md)): ensure-steps with kind, order, read-only check and apply; plan vs apply; gates approved on their exact terms; resumable; audit log next to the keys file
+- [x] Cloudflare zone, deploy key, provider firewall, server(s), server names in DNS, first-boot check (ensure-steps, [ADR 0047](adr/0047-provision-step-ensure-steps.md))
+- [ ] AWS SES/SNS/IAM, GitHub branch protection, R2 buckets, Cloudflare Access as more ensure-steps (Pulumi if the dependencies grow, [ADR 0047](adr/0047-provision-step-ensure-steps.md))
 - [ ] Ensure-steps: PostHog projects, iOS certificates/profiles + Android upload keystore, App Store Connect (bundle IDs, certs, profiles, metadata, TestFlight), Play (listing, tracks, data safety), Partner Center (submission updates)
 - [ ] Human-step handling: exact instructions + drafted answers (privacy labels, data safety, content rating) + check through the API + resume
 - [ ] Mint scoped credentials and sync to the server/local machine; post-setup "rotate these bootstrap keys" report
@@ -113,7 +114,8 @@ _Build alongside phases 2–6: each phase's infrastructure becomes a provisionin
 - [x] Keys in each app's own age-encrypted file ([ADR 0042](adr/0042-keys-in-age-encrypted-file-per-app.md), replacing Infisical and the shared keys of 0041): one age key per computer in the keychain, a recovery key the owner confirms saving before any key is saved, **Restore** on another computer; one central store per computer that every copy of chainsaw reads, movable into a synced folder, with conflicted copies shown ([ADR 0043](adr/0043-central-key-store-per-computer.md))
 - [x] Look step ([ADR 0045](adr/0045-look-step-icons-from-one-picture.md)): brand colours and one square picture; every app and desktop icon made from it (sharp + `tauri icon`), previews of the made files; done when the app has its own picture
 - [x] Look step, more places: the marketing site's logo and site icon, the admin's favicon; `chainsaw frame` puts the agent's store screenshots in the newest device frame at each store's size ([ADR 0046](adr/0046-store-screenshots-in-device-frames.md))
-- [ ] Steps 9–10: Provision, Ship, each with its check and its buttons on the same runner
+- [x] Provision step ([ADR 0047](adr/0047-provision-step-ensure-steps.md)): **Check** and **Set up**, progress while it runs, an approval card for each change that costs money or moves a live name, exact instructions while it waits on you (the nameservers); done when every step is done
+- [ ] Ship step, with its check and its buttons on the same runner
 - [ ] Fill in the template owner's affiliate links (`apps/assistant/assistant.config.ts`) and the disclosure wording
 - [ ] `create-chainsaw` npm package (`npm create chainsaw@latest my-app`: `git clone` the template with its history, rename `origin` to `upstream`, install, open the Assistant; not giget, whose history-less copy can't merge template updates, [ADR 0030](adr/0030-each-app-its-own-github-repo.md)); publishing needs the owner's go-ahead and npm account
 - [ ] Tooling respects `destinations` (skip desktop/store fields and builds that aren't destinations)

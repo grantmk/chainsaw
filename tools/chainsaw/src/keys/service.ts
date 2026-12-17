@@ -1,7 +1,7 @@
 // The Keys step's logic, shared by the Assistant and `chainsaw keys` (docs/adr/0042, 0043): this
 // computer's age key, saving a key into the app's file in the central store, and checking keys.
 // No key value is returned to a caller outside this process, logged, or written unencrypted.
-import { readFile } from "node:fs/promises";
+import { appendFile, readFile } from "node:fs/promises";
 import { execa } from "execa";
 import { z } from "zod";
 import { gitHubRepoOf, TEMPLATE_REPO, type AppConfig } from "@chainsaw/config/app";
@@ -181,6 +181,31 @@ export function createKeys({ root, store, home, fetch = globalThis.fetch }: Keys
     async read(slug: string, id: string): Promise<Record<string, string> | null> {
       const spec = keySpec(id);
       return spec ? valuesFor(spec, await values(slug)) : null;
+    },
+
+    /** Any saved value by name, bootstrap or generated (provisioning's own calls; never logged). */
+    async value(slug: string, name: string): Promise<string | undefined> {
+      const found = (await values(slug))[name];
+      return found === "" ? undefined : found;
+    },
+
+    /** Saves values provisioning generated (the deploy key, host keys) into the app's file. */
+    saveValues(config: AppConfig, input: Record<string, string>): Promise<void> {
+      return serial(async () => {
+        const secret = await secretOrThrow();
+        const file = await own(config.slug);
+        await keyStore.claim(config.slug, file.who);
+        await writeKeysFile(file.keys, secret, {
+          ...(await readKeysFile(file.keys, secret)),
+          ...input,
+        });
+      });
+    },
+
+    /** Appends one line to the app's provision log, next to its keys file (docs/adr/0047). */
+    async log(slug: string, line: string): Promise<void> {
+      const { log } = await own(slug);
+      await appendFile(log, `${new Date().toISOString()} ${line}\n`);
     },
 
     /** Saves one key's values into the app's keys file, then checks it. */

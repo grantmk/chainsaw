@@ -95,7 +95,7 @@ chainsaw/
 │   ├── kamal/                    # config/deploy.yml + deploy.staging.yml / deploy.production.yml, hooks (pre-deploy migrations), secrets from the app's keys file
 │   └── vps/                      # Provisioning/hardening, backup + restore scripts
 ├── tools/
-│   └── chainsaw/       # `chainsaw provision` (Pulumi + store/PostHog steps) `chainsaw ship` (local pipeline: test, build, upload candidate) and `chainsaw release` (release controller service on the server + CLI)
+│   └── chainsaw/       # `chainsaw provision` (src/provision: ensure-steps with approvals, ADR 0047) `chainsaw ship` (local pipeline: test, build, upload candidate) and `chainsaw release` (release controller service on the server + CLI)
 ├── chainsaw.config.ts  # App identity: name, slug, bundle IDs, domains, colours
 ├── promotion.config.ts # Promotion policy: pause switch, rollout steps, health thresholds, approvals
 ├── docs/               # You are here (adr/ = chainsaw's decisions, agents/ = config read by agent skills, app/ = the app's own docs)
@@ -166,7 +166,7 @@ In an app, every path is template-owned, app-owned or shared ([ADR 0031](adr/003
 1. Clone chainsaw with its history (not a GitHub template copy, which can't merge later updates: [ADR 0030](adr/0030-each-app-its-own-github-repo.md)), `pnpm install`, then `pnpm assistant`. The **Assistant** walks the steps below in the browser and hands the thinking work (the idea, the spec, provisioning) to your coding agent in a terminal next to it. Without the Assistant, `/chainsaw-kickoff` in your coding agent covers the same ground. On Windows, all of this runs natively in PowerShell, with psmux keeping the terminals running ([ADR 0029](adr/0029-native-windows-powershell-psmux.md)).
 2. Keep chainsaw as a git remote named `upstream`, so later improvements can be merged with `pnpm chainsaw update` (fetch, merge, `pnpm install`, `pnpm check`; [ADR 0031](adr/0031-copied-template-with-ownership-split.md)).
 3. Fill in the Assistant's **Details** step (name, description, destinations, organisation, domain), which writes `chainsaw.config.ts`. The **Servers** step writes `hosting` and `servers`. Edit the file directly for the rest (PostHog region, brand colours) until those steps exist. ⏳ `npm create chainsaw@latest` will replace step 1.
-4. Have the agent run `pnpm chainsaw provision --env staging` (then `production`) with the bootstrap keys available from the secrets manager. It sets up every service and walks you through the human-only steps ([PROVISIONING.md](PROVISIONING.md)).
+4. Press **Set up** on the Assistant's Provision step (or have the agent run `pnpm chainsaw provision --apply`) with the bootstrap keys saved on the Keys step. It sets up every service built so far, asks before anything costs money, and tells you exactly what to do for the human-only steps ([PROVISIONING.md](PROVISIONING.md)).
 5. `pnpm bootstrap` (creates `.env` with this folder's own block of local ports, starts Postgres + Mailpit, migrates, seeds), then `pnpm dev` (API, worker, Expo). Local development needs no cloud keys, and several projects can run side by side.
 6. Build app-specific features (recipe below). Keep general improvements generic so they can go back upstream to chainsaw.
 

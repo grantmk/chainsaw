@@ -80,6 +80,19 @@ describe("keys service", () => {
     expect(await keys.read(SLUG, "nonsense")).toBeNull();
   });
 
+  it("keeps provisioning's generated values beside the saved keys, and logs without values", async () => {
+    const { keys } = await ready();
+    await keys.save("hetzner", { HCLOUD_TOKEN: "good-hz" }, config);
+    await keys.saveValues(config, { DEPLOY_SSH_PRIVATE_KEY: "-----BEGIN secret" });
+    expect(await keys.value(SLUG, "DEPLOY_SSH_PRIVATE_KEY")).toBe("-----BEGIN secret");
+    expect(await keys.value(SLUG, "HCLOUD_TOKEN")).toBe("good-hz");
+    expect(await keys.value(SLUG, "NOT_SAVED")).toBeUndefined();
+    expect(await readFile(keysPath(), "utf8")).not.toContain("BEGIN secret");
+    await keys.log(SLUG, "deploy-key: made the deploy key");
+    const log = await readFile(join(home, "keys", `${SLUG}.provision.log`), "utf8");
+    expect(log).toMatch(/^\d{4}-\d\d-\d\dT[\d:.]+Z deploy-key: made the deploy key\n$/);
+  });
+
   it("another app on this computer has its own file, and can't open this one's", async () => {
     const { store, fetch, keys } = await ready();
     await keys.save("hetzner", { HCLOUD_TOKEN: "good-h" }, config);

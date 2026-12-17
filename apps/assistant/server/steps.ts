@@ -12,6 +12,7 @@ import type { KeysStep } from "./keys.ts";
 import { DEFAULT_PORTS } from "./parts.ts";
 import { answers } from "./run.ts";
 import { lookReasons } from "./look.ts";
+import { provisionReasons } from "./provision.ts";
 import { serversReasons } from "./servers.ts";
 
 export const STEPS: { id: StepId; title: string; built: boolean }[] = [
@@ -23,7 +24,7 @@ export const STEPS: { id: StepId; title: string; built: boolean }[] = [
   { id: "keys", title: "Keys", built: true },
   { id: "servers", title: "Servers", built: true },
   { id: "run", title: "Run on this computer", built: true },
-  { id: "provision", title: "Provision", built: false },
+  { id: "provision", title: "Provision", built: true },
   { id: "ship", title: "Ship", built: false },
   { id: "search", title: "Search terms", built: true },
 ];
@@ -87,6 +88,7 @@ export async function stepStatuses(
     keys: await keys.keyReasons(),
     servers: await serversReasons(root),
     run: await runReasons(root),
+    provision: await provisionReasons(root),
     search: await searchReasons(root),
   };
   return STEPS.map(({ id, title, built }) => {

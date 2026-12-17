@@ -28,6 +28,7 @@ describe("the central key store", () => {
     const paths = await store.paths("budgetly");
     expect(paths.keys).toBe(join(home, "keys", "budgetly.age"));
     expect(paths.check).toBe(join(home, "keys", "budgetly.check.json"));
+    expect(paths.log).toBe(join(home, "keys", "budgetly.provision.log"));
   });
 
   it("lets copies of the same app share a slug and refuses it to another app", async () => {
@@ -56,6 +57,7 @@ describe("the central key store", () => {
     const from = await store.paths("budgetly");
     await writeKeysFile(from.keys, secret, { HCLOUD_TOKEN: "good-h" });
     await writeFile(from.check, "{}");
+    await writeFile(from.log, "domain: added budgetly.app to Cloudflare\n");
     await store.rename("budgetly", "pennywise", budgetly);
     const to = await store.paths("pennywise");
     expect(await readKeysFile(to.keys, secret)).toEqual({ HCLOUD_TOKEN: "good-h" });
@@ -64,6 +66,7 @@ describe("the central key store", () => {
       "apps.json",
       "pennywise.age",
       "pennywise.check.json",
+      "pennywise.provision.log",
     ]);
     expect(await store.takenBy("budgetly", { repo: "octo/x", root: "/x" })).toBeNull();
     expect(await store.takenBy("pennywise", { repo: "octo/x", root: "/x" })).toBe("octo/budgetly");
@@ -110,8 +113,10 @@ describe("the central key store", () => {
     await store.claim("budgetly", budgetly);
     await writeKeysFile((await store.paths("budgetly")).keys, secret, { A: "1" });
     await writeFile((await store.paths("budgetly")).check, "{}");
+    await writeFile((await store.paths("budgetly")).log, "firewall: made it\n");
     const result = await store.move(elsewhere, secret);
     expect(result.setAside).toEqual([]);
+    expect(await readFile((await store.paths("budgetly")).log, "utf8")).toBe("firewall: made it\n");
     expect(await store.dir()).toBe(join(elsewhere, "chainsaw"));
     expect(await store.synced()).toBe(true);
     expect(await readKeysFile((await store.paths("budgetly")).keys, secret)).toEqual({ A: "1" });

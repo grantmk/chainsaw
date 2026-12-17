@@ -7,7 +7,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fakeFetch, fakeKeyServices, memoryStore } from "@chainsaw/cli/keys";
-import { fakeDigitalOcean, fakeHetzner } from "@chainsaw/cli/servers";
+import {
+  fakeCloudflare,
+  fakeDigitalOceanWorld,
+  fakeHetznerWorld,
+  fakeSsh,
+  fakeWorld,
+} from "@chainsaw/cli/provision/fake";
 import { startAssistant } from "../server/app.ts";
 import { PlainMultiplexer } from "../server/terminals/plain.ts";
 import { FakeGitHub } from "../server/test-helpers.ts";
@@ -47,6 +53,8 @@ const program = await findTmux();
 const multiplexer = program
   ? new TmuxMultiplexer({ root, program, socket })
   : new PlainMultiplexer({ root });
+// What Provision makes in the stand-in accounts; the nameservers count as changed on the second look.
+const world = fakeWorld({ zoneActiveAfterReads: 2 });
 const assistant = await startAssistant({
   root,
   port: E2E_PORT,
@@ -76,8 +84,14 @@ const assistant = await startAssistant({
     store: memoryStore(),
     home: join(root, ".chainsaw-home"),
     // The server providers' price lists come before the key checks' simpler Hetzner stand-in.
-    fetch: fakeFetch(...fakeHetzner(), ...fakeDigitalOcean(), ...fakeKeyServices()).fetch,
+    fetch: fakeFetch(
+      ...fakeCloudflare(world),
+      ...fakeHetznerWorld(world),
+      ...fakeDigitalOceanWorld(world),
+      ...fakeKeyServices(),
+    ).fetch,
   },
+  provision: { ssh: fakeSsh(world), waits: { startMs: 2_000, setupMs: 2_000, pollMs: 10 } },
 });
 console.log(`e2e Assistant on ${assistant.url} (root ${root})`);
 

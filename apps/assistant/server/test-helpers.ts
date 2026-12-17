@@ -1,5 +1,6 @@
 // Shared by the server tests: a temp repo root and a raw HTTP client that can set Host/Origin
 // (fetch can't), so the security checks can be tested as a browser or attacker would hit them.
+import type { ProvisionStepOptions } from "./provision.ts";
 import { copyFile, mkdtemp, rm } from "node:fs/promises";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
@@ -162,6 +163,7 @@ export async function startHarness(
     searchConsole?: ClientOptions;
     /** Defaults to a memory store and a fetch that reaches nothing: tests never touch the keychain. */
     keys?: KeysOptions;
+    provision?: ProvisionStepOptions;
   } = {},
 ): Promise<Harness> {
   const { root, cleanup } = await tempRoot();
@@ -178,6 +180,7 @@ export async function startHarness(
       github: options.github ?? new FakeGitHub(),
       ...(options.templateRepo === undefined ? {} : { templateRepo: options.templateRepo }),
       ...(options.searchConsole === undefined ? {} : { searchConsole: options.searchConsole }),
+      ...(options.provision === undefined ? {} : { provision: options.provision }),
       // The key's public facts go in the temp root, never the real ~/.chainsaw.
       keys: {
         store: memoryStore(),

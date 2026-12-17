@@ -15,6 +15,7 @@ import { LookStep } from "./steps/Look.tsx";
 import { RunStep } from "./steps/Run.tsx";
 import { SearchTermsStep } from "./steps/SearchTerms.tsx";
 import { ServersStep } from "./steps/Servers.tsx";
+import { ProvisionStep } from "./steps/Provision.tsx";
 import { TerminalPanel } from "./terminal/TerminalPanel.tsx";
 import { TerminalsProvider } from "./terminal/terminals.tsx";
 
@@ -30,7 +31,8 @@ const SUMMARIES: Record<StepId, string> = {
   servers:
     "Where your app runs online: a provider, a place near your users and a size, priced live from your account.",
   run: "Start, stop and open every part of the app on this computer. chainsaw does the work in the background; each card says what it's doing.",
-  provision: "Your agent sets up staging, then production, from your keys.",
+  provision:
+    "Sets up your domain, deploy key, firewall and server from your keys, asking before anything costs money.",
   ship: "Build, test and release with chainsaw ship.",
   search:
     "The Google searches that bring people to your website, and which articles to write next.",
@@ -145,6 +147,7 @@ export function App() {
                 />
               )}
               {step === "run" && <RunStep />}
+              {step === "provision" && <ProvisionStep />}
               {step === "search" && <SearchTermsStep />}
               {current?.status === "coming" && (
                 <p className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">

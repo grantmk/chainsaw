@@ -98,7 +98,12 @@ export function createKeyStore({ home = chainsawHome() }: { home?: string } = {}
 
   async function paths(slug: string) {
     const d = await dir();
-    return { keys: join(d, `${slug}.age`), check: join(d, `${slug}.check.json`) };
+    return {
+      keys: join(d, `${slug}.age`),
+      check: join(d, `${slug}.check.json`),
+      /** What provisioning changed, one line each, no secret values (docs/adr/0047). */
+      log: join(d, `${slug}.provision.log`),
+    };
   }
 
   async function conflicts(slug: string): Promise<string[]> {
@@ -141,6 +146,7 @@ export function createKeyStore({ home = chainsawHome() }: { home?: string } = {}
       for (const [src, dest] of [
         [a.keys, b.keys],
         [a.check, b.check],
+        [a.log, b.log],
       ] as const) {
         if ((await exists(src)) && !(await exists(dest))) await moveFile(src, dest);
       }
@@ -199,10 +205,11 @@ export function createKeyStore({ home = chainsawHome() }: { home?: string } = {}
         await copyFile(join(from, f), join(to, f));
         await readKeysFile(join(to, f), secret);
         copied.push(f);
-        const check = `${slug}.check.json`;
-        if (files.includes(check) && !(await exists(join(to, check)))) {
-          await copyFile(join(from, check), join(to, check));
-          copied.push(check);
+        for (const extra of [`${slug}.check.json`, `${slug}.provision.log`]) {
+          if (files.includes(extra) && !(await exists(join(to, extra)))) {
+            await copyFile(join(from, extra), join(to, extra));
+            copied.push(extra);
+          }
         }
       }
       const theirs = await readJson(join(to, "apps.json"), appsSchema, {});

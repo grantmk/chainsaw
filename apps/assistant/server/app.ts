@@ -26,6 +26,7 @@ import {
   restoreLockSchema,
   saveKeySchema,
   saveServersSchema,
+  startProvisionSchema,
   type AgentsResponse,
   type IdeaResponse,
   type RepoActionResponse,
@@ -44,6 +45,7 @@ import { ExportFileError, KeyFileError, SearchConsoleStep } from "./search-conso
 import type { ClientOptions } from "@chainsaw/cli/search-console";
 import { KeysStep, type KeysOptions } from "./keys.ts";
 import { ServersStep } from "./servers.ts";
+import { ProvisionStep, type ProvisionStepOptions } from "./provision.ts";
 import { LookStep } from "./look.ts";
 import { APP_IMAGES } from "@chainsaw/cli/look";
 import { checkRequest, guard } from "./security.ts";
@@ -71,6 +73,8 @@ export interface AssistantOptions {
   searchConsole?: ClientOptions;
   /** How the Keys step reaches Infisical and the key services, and where it keeps the identity. */
   keys?: KeysOptions;
+  /** How the Provision step reaches the services and servers (tests pass stand-ins). */
+  provision?: ProvisionStepOptions;
 }
 
 export interface RunningAssistant {
@@ -128,6 +132,11 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
     keys,
     options.keys?.fetch ? { fetch: options.keys.fetch } : {},
   );
+
+  const provisioning = new ProvisionStep(root, keys, {
+    ...(options.keys?.fetch ? { fetch: options.keys.fetch } : {}),
+    ...options.provision,
+  });
 
   app.disable("x-powered-by");
   app.use(guard({ port: options.port, token: options.token }));
@@ -309,6 +318,23 @@ export async function startAssistant(options: AssistantOptions): Promise<Running
     route(async (req, res) => {
       const result = await servers.save(saveServersSchema.parse(req.body));
       res.status(result.ok ? 200 : 422).json(result);
+    }),
+  );
+
+  // Provision (docs/adr/0047)
+  app.get(
+    "/api/provision",
+    route(async (_req, res) => res.json(await provisioning.status())),
+  );
+  app.post(
+    "/api/provision/check",
+    route(async (_req, res) => res.json(await provisioning.check())),
+  );
+  app.post(
+    "/api/provision/start",
+    route(async (req, res) => {
+      const { approved } = startProvisionSchema.parse(req.body);
+      res.json(await provisioning.start(approved));
     }),
   );
 

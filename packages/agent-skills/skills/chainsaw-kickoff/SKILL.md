@@ -59,7 +59,7 @@ Edit `chainsaw.config.ts`: name, description, destinations, slug, scheme, bundle
 
 ## 7. Provision
 
-Follow `docs/PROVISIONING.md` with the owner's bootstrap keys: everything an API allows, then the human-only checklist with drafted answers. Use `/wizard` for any step only the owner can perform.
+The owner presses **Set up** on the Assistant's Provision step; without the Assistant, run `pnpm chainsaw provision` (check only), then `--apply`. Never pass `--approve` without the owner's yes to the exact question the plan printed: those steps cost money or change a live domain. For what the steps don't cover yet, follow `docs/PROVISIONING.md` with the owner's bootstrap keys: everything an API allows, then the human-only checklist with drafted answers. Use `/wizard` for any step only the owner can perform.
 
 **Done when** staging is reachable and every remaining human step is listed for the owner.
 
